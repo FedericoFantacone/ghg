@@ -1,0 +1,69 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GHG.AntiCheat.Core", "src\GHG.AntiCheat.Core\GHG.AntiCheat.Core.csproj", "{B3347D3D-55AC-495A-9743-B0A97652AD3A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GHG.AntiCheat", "src\GHG.AntiCheat\GHG.AntiCheat.csproj", "{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GHG.AntiCheat.SelfTest", "src\GHG.AntiCheat.SelfTest\GHG.AntiCheat.SelfTest.csproj", "{FB9657A1-D114-42A6-9EB6-E2601D888148}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Debug|Any CPU.ActiveCfg = Debug|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Debug|Any CPU.Build.0 = Debug|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Debug|x64.ActiveCfg = Debug|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Debug|x64.Build.0 = Debug|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Debug|x86.ActiveCfg = Debug|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Debug|x86.Build.0 = Debug|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Release|Any CPU.ActiveCfg = Release|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Release|Any CPU.Build.0 = Release|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Release|x64.ActiveCfg = Release|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Release|x64.Build.0 = Release|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Release|x86.ActiveCfg = Release|x86
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A}.Release|x86.Build.0 = Release|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Debug|Any CPU.ActiveCfg = Debug|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Debug|Any CPU.Build.0 = Debug|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Debug|x64.ActiveCfg = Debug|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Debug|x64.Build.0 = Debug|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Debug|x86.ActiveCfg = Debug|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Debug|x86.Build.0 = Debug|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Release|Any CPU.ActiveCfg = Release|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Release|Any CPU.Build.0 = Release|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Release|x64.ActiveCfg = Release|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Release|x64.Build.0 = Release|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Release|x86.ActiveCfg = Release|x86
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6}.Release|x86.Build.0 = Release|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Debug|Any CPU.ActiveCfg = Debug|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Debug|Any CPU.Build.0 = Debug|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Debug|x64.ActiveCfg = Debug|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Debug|x64.Build.0 = Debug|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Debug|x86.ActiveCfg = Debug|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Debug|x86.Build.0 = Debug|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Release|Any CPU.ActiveCfg = Release|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Release|Any CPU.Build.0 = Release|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Release|x64.ActiveCfg = Release|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Release|x64.Build.0 = Release|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Release|x86.ActiveCfg = Release|x86
+		{FB9657A1-D114-42A6-9EB6-E2601D888148}.Release|x86.Build.0 = Release|x86
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B3347D3D-55AC-495A-9743-B0A97652AD3A} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{BB8CB9A4-2F76-4587-997D-8F784AF8D7E6} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{FB9657A1-D114-42A6-9EB6-E2601D888148} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+	EndGlobalSection
+EndGlobal

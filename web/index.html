@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08050f">
+  <title>Gran Hermano Gaming — CS 1.6 | GHG AntiCheat</title>
+  <meta name="description" content="Comunidad argentina de Counter-Strike 1.6. Servidores MIX con y sin recoil y GHG AntiCheat, nuestro sistema de protección para Windows 10 y 11.">
+  <meta property="og:title" content="Gran Hermano Gaming — CS 1.6 | GHG AntiCheat">
+  <meta property="og:description" content="Servidores MIX, comunidad activa y GHG AntiCheat para Windows 10 y 11.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/brand/ghg-banner.svg">
+  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+
+  <header class="site-header" id="header">
+    <div class="container header-inner">
+      <a class="brand" href="#inicio" aria-label="Gran Hermano Gaming — Inicio">
+        <img class="brand-mark" src="assets/brand/ghg-mark.svg" alt="" width="72" height="28">
+        <span class="brand-text">
+          <strong>GRAN HERMANO</strong>
+          <small>G A M I N G</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" id="mainNav" aria-label="Navegación principal">
+        <a href="#inicio">Inicio</a>
+        <a href="#servidores">Servidores</a>
+        <a href="#anticheat">AntiCheat</a>
+        <a href="#descargar">Descargar</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="status-pill" href="#descargar" aria-label="Estado del anti-cheat: versión estable">
+          <span class="dot"></span>
+          <span id="headerVersion">v1.0.0</span>
+        </a>
+        <a class="btn btn-primary btn-sm" href="#descargar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 18v2h16v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Descargar
+        </a>
+        <button class="menu-toggle" id="menuToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="mainNav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================= HERO ============================= -->
+    <section class="hero" id="inicio">
+      <div class="hero-stripes" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="hero-glow" aria-hidden="true"></div>
+
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow reveal"><span class="eyebrow-dot"></span> Comunidad CS 1.6 · Argentina</p>
+
+          <div class="hero-wordmark reveal" aria-label="Gran Hermano Gaming">
+            <div class="wordmark-ghg" aria-hidden="true">
+              <span>G</span><span class="accent">H</span><span>G</span>
+            </div>
+            <div class="wordmark-name">GRAN HERMANO</div>
+            <div class="wordmark-rule" aria-hidden="true">
+              <i></i><span>G A M I N G</span><i></i>
+            </div>
+          </div>
+
+          <h1 class="reveal">Jugá limpio.<br><span class="gradient-text">Ganá siempre.</span></h1>
+          <p class="hero-lead reveal">
+            Servidores MIX estables, comunidad activa y <strong>GHG AntiCheat</strong>:
+            nuestro sistema de protección propio para Counter-Strike 1.6 en Windows 10 y 11.
+          </p>
+
+          <div class="hero-actions reveal">
+            <a class="btn btn-primary btn-lg" href="#descargar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 18v2h16v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Descargar GHG AntiCheat
+            </a>
+            <a class="btn btn-ghost btn-lg" href="#servidores">Ver servidores</a>
+          </div>
+
+          <div class="hero-meta reveal">
+            <span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4zM9 20h6M12 16v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              Windows 10 / 11
+            </span>
+            <span class="sep"></span>
+            <span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              Steam y No-Steam
+            </span>
+            <span class="sep"></span>
+            <span id="heroVersion">v1.0.0</span>
+          </div>
+        </div>
+
+        <!-- Mini dashboard -->
+        <div class="hero-panel reveal" aria-label="Vista previa de GHG AntiCheat">
+          <div class="panel-topbar">
+            <div class="panel-brand">
+              <img src="assets/brand/ghg-mark.svg" alt="" width="48" height="18">
+              <span>ANTICHEAT</span>
+            </div>
+            <div class="panel-live"><span class="dot"></span> EN LÍNEA</div>
+          </div>
+
+          <div class="panel-status">
+            <div class="shield">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <path d="M32 4 54 12v16c0 13-9.2 24.2-22 28C19.2 52.2 10 41 10 28V12L32 4z" fill="none" stroke="url(#shieldGrad)" stroke-width="2.5"/>
+                <path d="m22 31 7 7 14-15" fill="none" stroke="#b9ffd9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <defs>
+                  <linearGradient id="shieldGrad" x1="10" y1="4" x2="54" y2="58">
+                    <stop offset="0" stop-color="#b9ffd9"/>
+                    <stop offset="1" stop-color="#6dffb0"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span class="shield-ring"></span>
+              <span class="shield-ring ring-2"></span>
+            </div>
+            <div>
+              <p class="panel-label">Estado de seguridad</p>
+              <p class="panel-state">CLEAN</p>
+              <p class="panel-sub">Sin anomalías detectadas</p>
+            </div>
+            <span class="score">100<small>/100</small></span>
+          </div>
+
+          <div class="panel-rows">
+            <div class="panel-row">
+              <span class="row-icon"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 9h6v6H9z" fill="currentColor" opacity=".55"/></svg></span>
+              <span class="row-name">Counter-Strike 1.6</span>
+              <span class="row-value good">hl.exe · PID 4812</span>
+            </div>
+            <div class="panel-row">
+              <span class="row-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+              <span class="row-name">Instalación</span>
+              <span class="row-value">No-Steam detectado</span>
+            </div>
+            <div class="panel-row">
+              <span class="row-icon"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>
+              <span class="row-name">Módulos del juego</span>
+              <span class="row-value good">24 verificados</span>
+            </div>
+            <div class="panel-row">
+              <span class="row-icon"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>
+              <span class="row-name">Backend</span>
+              <span class="row-value good">Conectado · 42 ms</span>
+            </div>
+          </div>
+
+          <div class="panel-scanline" aria-hidden="true"></div>
+          <div class="panel-footer">
+            <span>GHG AC <b>1.0.0</b></span>
+            <span class="panel-events">0 eventos críticos</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="hero-stats reveal">
+          <div class="stat"><strong>3</strong><span>Servidores MIX</span></div>
+          <div class="stat"><strong>24/7</strong><span>Comunidad activa</span></div>
+          <div class="stat"><strong>100%</strong><span>Protección propia</span></div>
+          <div class="stat"><strong>W10/11</strong><span>Compatibilidad</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= TICKER ============================= -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>GRAN HERMANO GAMING</span><i>◆</i>
+        <span>COUNTER-STRIKE 1.6</span><i>◆</i>
+        <span>GHG ANTICHEAT</span><i>◆</i>
+        <span>JUGÁ LIMPIO</span><i>◆</i>
+        <span>GRAN HERMANO GAMING</span><i>◆</i>
+        <span>COUNTER-STRIKE 1.6</span><i>◆</i>
+        <span>GHG ANTICHEAT</span><i>◆</i>
+        <span>JUGÁ LIMPIO</span><i>◆</i>
+      </div>
+    </div>
+
+    <!-- ============================= SERVIDORES ============================= -->
+    <section class="section servers" id="servidores">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="kicker"><span>01</span> Servidores oficiales</p>
+            <h2>Elegí tu modo.<br><span class="muted">Entrá a jugar.</span></h2>
+          </div>
+          <p class="section-aside">
+            Tres servidores MIX de Counter-Strike 1.6. Copiá la IP y conectate desde consola
+            o usá el botón directo con Steam.
+          </p>
+        </div>
+
+        <div class="server-grid">
+          <article class="server-card reveal" data-server="1">
+            <div class="server-head">
+              <span class="server-index">01</span>
+              <span class="tag tag-hot">RECOIL</span>
+            </div>
+            <h3>MIX 1 <span>RECOIL</span></h3>
+            <p class="server-desc">Modo clásico con retroceso real. La experiencia competitiva original de CS 1.6.</p>
+            <div class="server-ip">
+              <span class="ip-label">IP</span>
+              <code>45.235.98.64:27015</code>
+            </div>
+            <div class="server-actions">
+              <button class="btn btn-primary btn-block copy-btn" data-ip="45.235.98.64:27015" data-connect="steam://connect/45.235.98.64:27015">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-5M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                Conectar
+              </button>
+              <button class="btn btn-square copy-only" data-copy="45.235.98.64:27015" aria-label="Copiar IP del servidor MIX 1" title="Copiar IP">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              </button>
+            </div>
+          </article>
+
+          <article class="server-card featured reveal" data-server="2">
+            <span class="featured-badge">MÁS JUGADO</span>
+            <div class="server-head">
+              <span class="server-index">02</span>
+              <span class="tag tag-violet">NO RECOIL</span>
+            </div>
+            <h3>MIX 2 <span>NO RECOIL</span></h3>
+            <p class="server-desc">Puntería limpia y spray controlado. Ideal para jugadores que buscan partidas rápidas.</p>
+            <div class="server-ip">
+              <span class="ip-label">IP</span>
+              <code>45.235.99.18:27043</code>
+            </div>
+            <div class="server-actions">
+              <button class="btn btn-primary btn-block copy-btn" data-ip="45.235.99.18:27043" data-connect="steam://connect/45.235.99.18:27043">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-5M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                Conectar
+              </button>
+              <button class="btn btn-square copy-only" data-copy="45.235.99.18:27043" aria-label="Copiar IP del servidor MIX 2" title="Copiar IP">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              </button>
+            </div>
+          </article>
+
+          <article class="server-card reveal" data-server="3">
+            <div class="server-head">
+              <span class="server-index">03</span>
+              <span class="tag tag-violet">NO RECOIL</span>
+            </div>
+            <h3>MIX 3 <span>NO RECOIL</span></h3>
+            <p class="server-desc">Segunda sala sin recoil para que nunca falte lugar. Misma configuración, más acción.</p>
+            <div class="server-ip">
+              <span class="ip-label">IP</span>
+              <code>45.235.99.18:27016</code>
+            </div>
+            <div class="server-actions">
+              <button class="btn btn-primary btn-block copy-btn" data-ip="45.235.99.18:27016" data-connect="steam://connect/45.235.99.18:27016">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-5M12 3l7 3v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                Conectar
+              </button>
+              <button class="btn btn-square copy-only" data-copy="45.235.99.18:27016" aria-label="Copiar IP del servidor MIX 3" title="Copiar IP">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <p class="server-note reveal">
+          <span class="dot"></span>
+          Para conectarte desde consola: <code>connect 45.235.98.64:27015</code>
+          <button class="inline-copy" data-copy="connect 45.235.98.64:27015">Copiar comando</button>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================= ANTICHEAT ============================= -->
+    <section class="section anticheat" id="anticheat">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <p class="kicker"><span>02</span> Tecnología GHG</p>
+            <h2>Protección real.<br><span class="muted">Sin excusas.</span></h2>
+          </div>
+          <p class="section-aside">
+            GHG AntiCheat inspecciona el juego desde adentro y desde afuera: procesos,
+            módulos, memoria e integridad de archivos, con reportes en tiempo real.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature feature-hero reveal">
+            <div class="feature-icon large">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l16 6v11c0 10.5-6.8 18.8-16 21-9.2-2.2-16-10.5-16-21V10l16-6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 24 5.5 5.5L32 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <h3>Detección de inyecciones en <code>hl.exe</code></h3>
+            <p>
+              Analiza los módulos cargados, hilos remotos y regiones de memoria ejecutables
+              para identificar DLLs externas y técnicas de inyección sospechosas.
+            </p>
+            <div class="feature-tags">
+              <span>Module scan</span><span>Remote threads</span><span>RWX memory</span>
+            </div>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 9h18v14H7zM12 13h8v6h-8z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4" stroke="currentColor" stroke-width="1.8"/></svg>
+            </div>
+            <h3>Identificación del juego</h3>
+            <p>Encuentra <code>hl.exe</code>, obtiene PID, ruta, versión y distingue instalaciones Steam de No-Steam.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 7h20v5H6zM6 14h20v5H6zM6 21h13v5H6z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="25" cy="23.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            </div>
+            <h3>Procesos sospechosos</h3>
+            <p>Registra los procesos activos y compara contra una base de herramientas conocidas de trampas y depuración.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l11 4v8c0 8-4.7 13.4-11 16C9.7 28.4 5 23 5 15V7l11-4z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 16h10M16 11v10" stroke="currentColor" stroke-width="1.8"/></svg>
+            </div>
+            <h3>Integridad de archivos</h3>
+            <p>Calcula SHA-256 de los archivos clave de CS 1.6 y los compara contra la referencia limpia.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M4 16h24" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="16" r="2.5" fill="currentColor"/></svg>
+            </div>
+            <h3>Clasificación clara</h3>
+            <p>Cuatro niveles de riesgo: CLEAN, WARNING, SUSPICIOUS y DETECTED, con puntaje de seguridad.</p>
+          </article>
+
+          <article class="feature reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23l7-7 5 4 10-11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 9h5v5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 27h22" stroke="currentColor" stroke-width="1.8"/></svg>
+            </div>
+            <h3>Reportes y actualizaciones</h3>
+            <p>Envía reportes al backend, guarda evidencia local y verifica nuevas versiones automáticamente.</p>
+          </article>
+        </div>
+
+        <div class="levels reveal">
+          <div class="levels-copy">
+            <p class="kicker"><span>03</span> Motor de clasificación</p>
+            <h3>Un veredicto claro,<br>sin falsos positivos.</h3>
+            <p>Cada hallazgo suma evidencia. El estado final se calcula combinando severidad, contexto y ubicación del módulo o proceso detectado.</p>
+          </div>
+          <div class="levels-list">
+            <div class="level-row" data-level="clean">
+              <span class="level-dot"></span>
+              <div><strong>CLEAN</strong><p>No se encontraron anomalías.</p></div>
+              <span class="level-score">100</span>
+            </div>
+            <div class="level-row" data-level="warning">
+              <span class="level-dot"></span>
+              <div><strong>WARNING</strong><p>Elementos que requieren revisión.</p></div>
+              <span class="level-score">70</span>
+            </div>
+            <div class="level-row" data-level="suspicious">
+              <span class="level-dot"></span>
+              <div><strong>SUSPICIOUS</strong><p>Indicadores de posible cheat.</p></div>
+              <span class="level-score">40</span>
+            </div>
+            <div class="level-row" data-level="detected">
+              <span class="level-dot"></span>
+              <div><strong>DETECTED</strong><p>Modificación prohibida confirmada.</p></div>
+              <span class="level-score">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= DESCARGA ============================= -->
+    <section class="section download" id="descargar">
+      <div class="container download-inner">
+        <div class="download-copy reveal">
+          <p class="kicker"><span>04</span> Descarga oficial</p>
+          <h2>Tu CS 1.6,<br><span class="gradient-text">bajo protección.</span></h2>
+          <p>
+            Instalá GHG AntiCheat, dejalo corriendo en segundo plano y jugá tranquilo.
+            Detecta el juego automáticamente y empieza a monitorear.
+          </p>
+
+          <ul class="download-list">
+            <li><span class="check">✓</span> Windows 10 y Windows 11 · 64 y 32 bits</li>
+            <li><span class="check">✓</span> Compatible con Steam y versiones No-Steam</li>
+            <li><span class="check">✓</span> Monitoreo en segundo plano y reportes al backend</li>
+            <li><span class="check">✓</span> Actualizaciones automáticas verificadas con SHA-256</li>
+          </ul>
+
+          <div class="download-actions">
+            <a class="btn btn-primary btn-lg" id="downloadBtn" href="downloads/GHG-AntiCheat.exe" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 18v2h16v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Descargar para Windows
+            </a>
+            <a class="btn btn-ghost btn-lg" href="#faq">Cómo funciona</a>
+          </div>
+
+          <p class="download-meta">
+            <span id="downloadVersion">GHG AntiCheat v1.0.0</span>
+            <span class="sep"></span>
+            <span>Windows 10/11 · x86/x64</span>
+            <span class="sep"></span>
+            <span id="downloadSize">Ejecutable portable</span>
+          </p>
+        </div>
+
+        <div class="download-card reveal">
+          <div class="download-card-glow" aria-hidden="true"></div>
+          <div class="file-card">
+            <div class="file-head">
+              <div class="file-icon">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h20l10 10v26H10z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M30 6v10h10M17 26h14M17 32h14M17 20h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </div>
+              <div>
+                <p class="file-name">GHG-AntiCheat.exe</p>
+                <p class="file-info">Firma GHG · Cliente portable</p>
+              </div>
+            </div>
+
+            <div class="file-details">
+              <div><span>Versión</span><strong id="fileVersion">1.0.0</strong></div>
+              <div><span>Plataforma</span><strong>Windows 10/11</strong></div>
+              <div><span>Arquitectura</span><strong>x86 (WOW64)</strong></div>
+              <div><span>Estado</span><strong class="text-green">Estable</strong></div>
+            </div>
+
+            <div class="file-hash">
+              <span>SHA-256</span>
+              <code id="fileHash">Se publica con cada release</code>
+              <button class="inline-copy" id="copyHash" data-copy="" hidden>Copiar</button>
+            </div>
+
+            <div class="file-warning">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 17H3L12 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 9v5M12 17h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <p>Descargá únicamente desde <strong>granhermanogaming.com</strong>. Si Windows SmartScreen muestra una advertencia, verificá la firma y el hash del archivo.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= FAQ ============================= -->
+    <section class="section faq" id="faq">
+      <div class="container faq-inner">
+        <div class="faq-head reveal">
+          <p class="kicker"><span>05</span> Preguntas frecuentes</p>
+          <h2>Todo lo que<br><span class="muted">necesitás saber.</span></h2>
+          <p>¿Falta algo? Escribinos en el Discord de la comunidad.</p>
+          <a class="btn btn-ghost" href="#inicio">Volver arriba</a>
+        </div>
+
+        <div class="faq-list reveal">
+          <details class="faq-item" open>
+            <summary>¿Qué es GHG AntiCheat?<span class="faq-plus"></span></summary>
+            <div class="faq-body">
+              <p>Es nuestra aplicación de escritorio para Windows que monitorea Counter-Strike 1.6. Detecta el proceso del juego, inspecciona módulos y memoria, revisa la integridad de archivos y envía reportes de seguridad a nuestro backend.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>¿Funciona con Steam y con No-Steam?<span class="faq-plus"></span></summary>
+            <div class="faq-body">
+              <p>Sí. Identifica automáticamente si tu instalación es de Steam o No-Steam y se adapta a cada caso. En instalaciones de Steam prioriza el monitoreo externo para evitar conflictos con VAC; la inyección de módulos se reserva para entornos No-Steam o servidores sin VAC.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>¿Tengo que dejarlo abierto mientras juego?<span class="faq-plus"></span></summary>
+            <div class="faq-body">
+              <p>Sí. GHG AntiCheat se ejecuta en segundo plano y sigue monitoreando aunque minimices la ventana. Podés cerrarlo cuando no estés jugando.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>¿Qué significa cada estado de seguridad?<span class="faq-plus"></span></summary>
+            <div class="faq-body">
+              <p><strong>CLEAN</strong>: sin anomalías. <strong>WARNING</strong>: hay elementos a revisar. <strong>SUSPICIOUS</strong>: indicadores de posible trampa. <strong>DETECTED</strong>: se confirmó una modificación prohibida. El estado se acompaña de un puntaje y del detalle de cada hallazgo.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>¿Qué datos se envían al backend?<span class="faq-plus"></span></summary>
+            <div class="faq-body">
+              <p>Se envía el estado del análisis, la versión del cliente, el identificador de instalación, datos del proceso del juego y los hallazgos detectados. No se recopilan archivos personales ni capturas de pantalla. El detalle completo está en la política de privacidad.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>¿Cómo se actualiza la aplicación?<span class="faq-plus"></span></summary>
+            <div class="faq-body">
+              <p>Al iniciar, GHG AntiCheat consulta el manifiesto oficial de versiones. Si hay una actualización disponible, la descarga, verifica su hash SHA-256 y te ofrece instalarla. También podés buscar actualizaciones manualmente desde la aplicación.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-top">
+      <div class="footer-brand">
+        <img src="assets/brand/ghg-mark.svg" alt="GHG" width="84" height="32">
+        <p>Comunidad argentina de Counter-Strike 1.6.<br>Jugá limpio. Ganá siempre.</p>
+      </div>
+      <div class="footer-links">
+        <div>
+          <span>Comunidad</span>
+          <a href="#servidores">Servidores</a>
+          <a href="#descargar">Descargar AC</a>
+          <a href="#faq">Preguntas frecuentes</a>
+        </div>
+        <div>
+          <span>Legal</span>
+          <a href="privacy.html">Privacidad</a>
+          <a href="terms.html">Términos</a>
+          <a href="mailto:contacto@granhermanogaming.com">Contacto</a>
+        </div>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© <span id="year">2026</span> Gran Hermano Gaming. No afiliado a Valve Corporation. Counter-Strike y Half-Life son marcas de Valve.</p>
+      <p>Hecho con <span class="heart">♥</span> en Argentina</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GHG">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a0e2d"/>
+      <stop offset="1" stop-color="#07040d"/>
+    </linearGradient>
+    <linearGradient id="purple" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c59bff"/>
+      <stop offset="1" stop-color="#7a25ef"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#8a3dff" stroke-opacity="0.45"/>
+  <g transform="skewX(-8)">
+    <text x="6" y="46" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="33" letter-spacing="-3" fill="#f3f0f8">G<tspan fill="url(#purple)">H</tspan>G</text>
+  </g>
+</svg>

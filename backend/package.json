@@ -1,0 +1,17 @@
+{
+  "name": "ghg-anticheat-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend de GHG AntiCheat en Cloudflare Workers + D1",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute ghg-anticheat --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute ghg-anticheat --remote --file=schema.sql",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

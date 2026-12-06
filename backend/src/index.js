@@ -1,0 +1,661 @@
+/*
+ * GHG AntiCheat · Cloudflare Worker
+ *
+ * Endpoints:
+ *   GET  /api/v1/health
+ *   GET  /api/v1/version/latest
+ *   POST /api/v1/reports        (X-GHG-Key)
+ *   POST /api/v1/heartbeat      (X-GHG-Key)
+ *   GET  /api/v1/admin/overview        (Bearer ADMIN_KEY)
+ *   GET  /api/v1/admin/clients         (Bearer ADMIN_KEY)
+ *   GET  /api/v1/admin/reports         (Bearer ADMIN_KEY)
+ *   GET  /api/v1/admin/reports/:id     (Bearer ADMIN_KEY)
+ *   POST /api/v1/admin/release         (Bearer ADMIN_KEY)
+ */
+
+const MAX_BODY_BYTES = 256 * 1024;
+const MAX_EVENTS = 80;
+const LEVELS = new Set(["CLEAN", "WARNING", "SUSPICIOUS", "DETECTED"]);
+const SEVERITIES = new Set(["INFO", "WARNING", "SUSPICIOUS", "CRITICAL"]);
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, X-GHG-Key, Authorization",
+  "Access-Control-Max-Age": "86400",
+};
+
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
+    try {
+      return await route(request, env);
+    } catch (error) {
+      const status = Number(error?.status) || 500;
+      if (status >= 500) console.error("ghg-api", error);
+      return json(
+        { ok: false, error: status >= 500 ? "internal_error" : String(error?.message ?? "error") },
+        status
+      );
+    }
+  },
+};
+
+async function route(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  const method = request.method;
+
+  if (method === "GET" && (path === "/" || path === "/api/v1/health")) {
+    let database = "unknown";
+    try {
+      const row = await env.DB.prepare("SELECT 1 AS ok").first();
+      database = row?.ok === 1 ? "ok" : "error";
+    } catch {
+      database = "error";
+    }
+
+    return json({
+      ok: true,
+      service: "ghg-anticheat-api",
+      environment: env.ENVIRONMENT ?? "development",
+      database,
+      time: new Date().toISOString(),
+    });
+  }
+
+  if (method === "GET" && path === "/api/v1/version/latest") {
+    return latestRelease(env);
+  }
+
+  if ((method === "GET" || method === "HEAD") && path === "/api/v1/download") {
+    return downloadClient(request, env);
+  }
+
+  if (method === "POST" && path === "/api/v1/reports") {
+    requireKey(request, env);
+    return receiveReport(request, env);
+  }
+
+  if (method === "POST" && path === "/api/v1/heartbeat") {
+    requireKey(request, env);
+    return receiveHeartbeat(request, env);
+  }
+
+  if (path.startsWith("/api/v1/admin/")) {
+    requireAdmin(request, env);
+
+    if (method === "GET" && path === "/api/v1/admin/overview") {
+      return adminOverview(env);
+    }
+
+    if (method === "GET" && path === "/api/v1/admin/clients") {
+      return adminClients(env, url);
+    }
+
+    if (method === "GET" && path === "/api/v1/admin/reports") {
+      return adminReports(env, url);
+    }
+
+    const reportMatch = path.match(/^\/api\/v1\/admin\/reports\/(\d+)$/);
+    if (method === "GET" && reportMatch) {
+      return adminReportDetail(env, Number(reportMatch[1]));
+    }
+
+    if (method === "POST" && path === "/api/v1/admin/release") {
+      return publishRelease(request, env);
+    }
+  }
+
+  return json({ ok: false, error: "not_found" }, 404);
+}
+
+/* ------------------------------- Releases ------------------------------- */
+
+async function latestRelease(env) {
+  const row = await env.DB.prepare(
+    `SELECT version, url, sha256, size, notes, published_at
+       FROM releases
+      WHERE active = 1
+      ORDER BY published_at DESC
+      LIMIT 1`
+  ).first();
+
+  const release = row
+    ? {
+        version: row.version,
+        url: row.url,
+        sha256: row.sha256 || "",
+        size: row.size ?? 0,
+        notes: row.notes ?? "",
+        publishedAt: row.published_at,
+      }
+    : {
+        version: "1.0.0",
+        url: "https://api.granhermanogaming.com/api/v1/download",
+        sha256: "",
+        size: 0,
+        notes: "GHG AntiCheat",
+        publishedAt: "2026-01-01T00:00:00Z",
+      };
+
+  return json(
+    { release, ...release },
+    200,
+    { "Cache-Control": "public, max-age=300" }
+  );
+}
+
+async function downloadClient(request, env) {
+  if (!env.BUCKET) {
+    throw httpError(503, "download_bucket_not_configured");
+  }
+
+  const key = env.DOWNLOAD_KEY || "GHG-AntiCheat.exe";
+  const range = request.headers.get("Range");
+  const object = await env.BUCKET.get(key, range ? { range: request.headers } : undefined);
+
+  if (!object) {
+    throw httpError(404, "download_not_found");
+  }
+
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("Content-Type", "application/octet-stream");
+  headers.set("Content-Disposition", `attachment; filename="${key}"`);
+  headers.set("ETag", object.httpEtag);
+  headers.set("Accept-Ranges", "bytes");
+  headers.set("Cache-Control", "public, max-age=300");
+  headers.set("Access-Control-Allow-Origin", "*");
+
+  let status = 200;
+  if (range && object.range && object.range.offset !== undefined) {
+    const start = object.range.offset;
+    const length = object.range.length ?? object.size - start;
+    const end = start + length - 1;
+    headers.set("Content-Range", `bytes ${start}-${end}/${object.size}`);
+    headers.set("Content-Length", String(length));
+    status = 206;
+  } else {
+    headers.set("Content-Length", String(object.size));
+  }
+
+  return new Response(request.method === "HEAD" ? null : object.body, { status, headers });
+}
+
+async function publishRelease(request, env) {  const body = await readJson(request);
+
+  const version = clean(body.version, 32);
+  const url = clean(body.url, 512);
+  const sha256 = clean(body.sha256, 64)?.toLowerCase();
+  const size = Number.isFinite(body.size) ? Math.max(0, Math.trunc(body.size)) : 0;
+  const notes = clean(body.notes, 4000) ?? "";
+
+  if (!version || !/^\d+(\.\d+){1,3}(-[A-Za-z0-9.-]+)?$/.test(version)) {
+    throw httpError(400, "invalid_version");
+  }
+  if (!url || !/^https:\/\//i.test(url)) {
+    throw httpError(400, "invalid_url");
+  }
+  if (!sha256 || !/^[a-f0-9]{64}$/.test(sha256)) {
+    throw httpError(400, "invalid_sha256");
+  }
+
+  const publishedAt = new Date().toISOString();
+
+  await env.DB.batch([
+    env.DB.prepare("UPDATE releases SET active = 0 WHERE active = 1"),
+    env.DB.prepare(
+      `INSERT INTO releases (version, url, sha256, size, notes, published_at, active)
+       VALUES (?, ?, ?, ?, ?, ?, 1)
+       ON CONFLICT(version) DO UPDATE SET
+         url = excluded.url,
+         sha256 = excluded.sha256,
+         size = excluded.size,
+         notes = excluded.notes,
+         published_at = excluded.published_at,
+         active = 1`
+    ).bind(version, url, sha256, size, notes, publishedAt),
+  ]);
+
+  return json({ ok: true, release: { version, url, sha256, size, notes, publishedAt } });
+}
+
+/* -------------------------------- Reports ------------------------------- */
+
+async function receiveReport(request, env) {
+  const body = await readJson(request);
+  const report = validateReport(body);
+  const now = new Date().toISOString();
+  const country = request.cf?.country ? String(request.cf.country).slice(0, 2) : null;
+
+  const inserted = await env.DB.prepare(
+    `INSERT INTO reports (
+        install_id, machine_hash, steam_id, received_at, client_version,
+        status, score, summary, game_found, game_pid, game_process, game_path,
+        installation, event_count, finding_count, country, payload_json
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(
+      report.installId,
+      report.machineHash,
+      report.steamId,
+      now,
+      report.clientVersion,
+      report.status,
+      report.score,
+      report.summary,
+      report.game.found ? 1 : 0,
+      report.game.pid,
+      report.game.process,
+      report.game.path,
+      report.game.installation,
+      report.events.length,
+      report.findings.length,
+      country,
+      JSON.stringify(body).slice(0, MAX_BODY_BYTES)
+    )
+    .run();
+
+  const reportId = inserted.meta.last_row_id;
+  const statements = [];
+
+  const eventStatement = env.DB.prepare(
+    `INSERT INTO events (report_id, install_id, occurred_at, severity, category, message, detail)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  );
+
+  for (const event of report.events) {
+    statements.push(
+      eventStatement.bind(
+        reportId,
+        report.installId,
+        event.timestamp,
+        event.severity,
+        event.category,
+        event.message,
+        event.detail
+      )
+    );
+  }
+
+  statements.push(
+    env.DB.prepare(
+      `INSERT INTO clients (
+          install_id, machine_hash, steam_id, first_seen, last_seen, client_version,
+          last_status, last_score, game_found, game_pid, game_process, game_path,
+          installation, windows_user, windows_version, is_elevated, total_reports, last_country
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+       ON CONFLICT(install_id) DO UPDATE SET
+          machine_hash = excluded.machine_hash,
+          steam_id = COALESCE(excluded.steam_id, clients.steam_id),
+          last_seen = excluded.last_seen,
+          client_version = excluded.client_version,
+          last_status = excluded.last_status,
+          last_score = excluded.last_score,
+          game_found = excluded.game_found,
+          game_pid = excluded.game_pid,
+          game_process = excluded.game_process,
+          game_path = excluded.game_path,
+          installation = excluded.installation,
+          windows_user = excluded.windows_user,
+          windows_version = excluded.windows_version,
+          is_elevated = excluded.is_elevated,
+          last_country = excluded.last_country,
+          total_reports = clients.total_reports + 1`
+    ).bind(
+      report.installId,
+      report.machineHash,
+      report.steamId,
+      now,
+      now,
+      report.clientVersion,
+      report.status,
+      report.score,
+      report.game.found ? 1 : 0,
+      report.game.pid,
+      report.game.process,
+      report.game.path,
+      report.game.installation,
+      report.player.windowsUser,
+      report.player.windowsVersion,
+      report.player.isElevated ? 1 : 0,
+      country
+    )
+  );
+
+  await env.DB.batch(statements);
+
+  return json({ ok: true, reportId, receivedAt: now });
+}
+
+async function receiveHeartbeat(request, env) {
+  const body = await readJson(request);
+  const installId = requireInstallId(body.installId);
+  const machineHash = clean(body.machineHash, 64) ?? "";
+  const status = normalizeLevel(body.status);
+  const score = clampScore(body.score);
+  const now = new Date().toISOString();
+  const country = request.cf?.country ? String(request.cf.country).slice(0, 2) : null;
+
+  await env.DB.prepare(
+    `INSERT INTO clients (
+        install_id, machine_hash, steam_id, first_seen, last_seen, client_version,
+        last_status, last_score, game_found, game_pid, game_process, game_path,
+        installation, windows_user, windows_version, is_elevated, total_reports, last_country
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+     ON CONFLICT(install_id) DO UPDATE SET
+        machine_hash = excluded.machine_hash,
+        steam_id = COALESCE(excluded.steam_id, clients.steam_id),
+        last_seen = excluded.last_seen,
+        client_version = excluded.client_version,
+        last_status = excluded.last_status,
+        last_score = excluded.last_score,
+        game_found = excluded.game_found,
+        game_pid = excluded.game_pid,
+        game_process = excluded.game_process,
+        game_path = excluded.game_path,
+        installation = excluded.installation,
+        windows_version = excluded.windows_version,
+        is_elevated = excluded.is_elevated,
+        last_country = excluded.last_country`
+  )
+    .bind(
+      installId,
+      machineHash,
+      clean(body.steamId, 24),
+      now,
+      now,
+      clean(body.clientVersion, 32),
+      status,
+      score,
+      body.gameFound ? 1 : 0,
+      Number.isFinite(body.gamePid) ? Math.trunc(body.gamePid) : null,
+      clean(body.gameProcess, 64),
+      clean(body.gamePath, 1024),
+      clean(body.installation, 32),
+      null,
+      clean(body.windowsVersion, 160),
+      body.isElevated ? 1 : 0,
+      country
+    )
+    .run();
+
+  return json({ ok: true, serverTime: now });
+}
+
+/* --------------------------------- Admin -------------------------------- */
+
+async function adminOverview(env) {
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  const [clients, active, reports, detections, latest] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS count FROM clients").first(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM clients WHERE last_seen >= ?").bind(dayAgo).first(),
+    env.DB.prepare("SELECT COUNT(*) AS count FROM reports").first(),
+    env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM reports WHERE status IN ('SUSPICIOUS','DETECTED') AND received_at >= ?"
+    )
+      .bind(dayAgo)
+      .first(),
+    env.DB.prepare(
+      "SELECT id, install_id, status, score, received_at FROM reports ORDER BY id DESC LIMIT 1"
+    ).first(),
+  ]);
+
+  return json({
+    ok: true,
+    clients: clients?.count ?? 0,
+    active24h: active?.count ?? 0,
+    reports: reports?.count ?? 0,
+    detections24h: detections?.count ?? 0,
+    latestReport: latest ?? null,
+  });
+}
+
+async function adminClients(env, url) {
+  const limit = clampLimit(url.searchParams.get("limit"));
+  const status = normalizeLevel(url.searchParams.get("status"), null);
+  const search = clean(url.searchParams.get("q"), 64);
+
+  let sql = "SELECT * FROM clients";
+  const filters = [];
+  const values = [];
+
+  if (status) {
+    filters.push("last_status = ?");
+    values.push(status);
+  }
+  if (search) {
+    filters.push("(install_id LIKE ? OR steam_id LIKE ? OR windows_user LIKE ?)");
+    const term = `%${search}%`;
+    values.push(term, term, term);
+  }
+  if (filters.length) sql += ` WHERE ${filters.join(" AND ")}`;
+  sql += " ORDER BY last_seen DESC LIMIT ?";
+  values.push(limit);
+
+  const result = await env.DB.prepare(sql).bind(...values).all();
+  return json({ ok: true, clients: result.results ?? [] });
+}
+
+async function adminReports(env, url) {
+  const limit = clampLimit(url.searchParams.get("limit"));
+  const status = normalizeLevel(url.searchParams.get("status"), null);
+  const installId = clean(url.searchParams.get("installId"), 64);
+
+  let sql = `SELECT id, install_id, machine_hash, steam_id, received_at, client_version,
+                    status, score, summary, game_found, game_pid, game_process, game_path,
+                    installation, event_count, finding_count, country
+               FROM reports`;
+  const filters = [];
+  const values = [];
+
+  if (status) {
+    filters.push("status = ?");
+    values.push(status);
+  }
+  if (installId) {
+    filters.push("install_id = ?");
+    values.push(installId);
+  }
+  if (filters.length) sql += ` WHERE ${filters.join(" AND ")}`;
+  sql += " ORDER BY id DESC LIMIT ?";
+  values.push(limit);
+
+  const result = await env.DB.prepare(sql).bind(...values).all();
+  return json({ ok: true, reports: result.results ?? [] });
+}
+
+async function adminReportDetail(env, id) {
+  const report = await env.DB.prepare("SELECT * FROM reports WHERE id = ?").bind(id).first();
+  if (!report) return json({ ok: false, error: "not_found" }, 404);
+
+  const events = await env.DB.prepare(
+    "SELECT occurred_at, severity, category, message, detail FROM events WHERE report_id = ? ORDER BY id ASC"
+  )
+    .bind(id)
+    .all();
+
+  let payload = null;
+  try {
+    payload = JSON.parse(report.payload_json);
+  } catch {
+    payload = null;
+  }
+
+  return json({ ok: true, report, events: events.results ?? [], payload });
+}
+
+/* ------------------------------- Validation ----------------------------- */
+
+function validateReport(body) {
+  if (!body || typeof body !== "object") throw httpError(400, "invalid_body");
+  if (body.schema !== undefined && body.schema !== 1) throw httpError(400, "unsupported_schema");
+
+  const installId = requireInstallId(body.installId);
+  const machineHash = clean(body.machineHash, 64);
+  if (!machineHash) throw httpError(400, "invalid_machine_hash");
+
+  const security = body.security ?? {};
+  const status = normalizeLevel(security.level);
+  const score = clampScore(security.score);
+  const game = body.game ?? {};
+  const player = body.player ?? {};
+
+  const events = Array.isArray(body.events)
+    ? body.events
+        .slice(0, MAX_EVENTS)
+        .map((event) => ({
+          timestamp: normalizeTimestamp(event?.timestamp),
+          severity: normalizeSeverity(event?.severity),
+          category: clean(event?.category, 48) ?? "general",
+          message: clean(event?.message, 500) ?? "Evento",
+          detail: clean(event?.detail, 2000),
+        }))
+    : [];
+
+  const findings = Array.isArray(security.findings)
+    ? security.findings.slice(0, MAX_EVENTS).map((finding) => ({
+        code: clean(finding?.code, 48) ?? "UNKNOWN",
+        title: clean(finding?.title, 200) ?? "",
+        level: normalizeLevel(finding?.level),
+        detail: clean(finding?.detail, 1000) ?? "",
+      }))
+    : [];
+
+  return {
+    installId,
+    machineHash,
+    steamId: clean(body.steamId, 24),
+    clientVersion: clean(body.clientVersion, 32) ?? "unknown",
+    status,
+    score,
+    summary: clean(security.summary, 300) ?? "",
+    findings,
+    events,
+    player: {
+      windowsUser: clean(player.windowsUser, 64),
+      windowsVersion: clean(player.windowsVersion, 160),
+      architecture: clean(player.architecture, 32),
+      isElevated: player.isElevated === true,
+    },
+    game: {
+      found: game.found === true,
+      pid: Number.isFinite(game.pid) ? Math.trunc(game.pid) : null,
+      process: clean(game.process, 64),
+      path: clean(game.path, 1024),
+      installation: clean(game.installation, 32),
+    },
+  };
+}
+
+function requireInstallId(value) {
+  const installId = clean(value, 64)?.toLowerCase();
+  if (!installId || !/^[a-z0-9-]{8,64}$/.test(installId)) {
+    throw httpError(400, "invalid_install_id");
+  }
+  return installId;
+}
+
+function normalizeLevel(value, fallback = "CLEAN") {
+  if (typeof value !== "string") return fallback;
+  const level = value.toUpperCase();
+  return LEVELS.has(level) ? level : fallback;
+}
+
+function normalizeSeverity(value) {
+  if (typeof value !== "string") return "INFO";
+  const severity = value.toUpperCase();
+  return SEVERITIES.has(severity) ? severity : "INFO";
+}
+
+function normalizeTimestamp(value) {
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    if (!Number.isNaN(parsed)) return new Date(parsed).toISOString();
+  }
+  return new Date().toISOString();
+}
+
+function clampScore(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 100;
+  return Math.max(0, Math.min(100, Math.trunc(number)));
+}
+
+function clampLimit(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 50;
+  return Math.max(1, Math.min(200, Math.trunc(number)));
+}
+
+function clean(value, maxLength) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).replace(/[\u0000-\u001F\u007F]/g, " ").trim();
+  if (!text) return null;
+  return text.slice(0, maxLength);
+}
+
+/* --------------------------------- Utils -------------------------------- */
+
+function requireKey(request, env) {
+  if (!env.API_KEY) throw httpError(503, "api_key_not_configured");
+  const provided = request.headers.get("X-GHG-Key") ?? "";
+  if (!safeEqual(provided, env.API_KEY)) throw httpError(401, "unauthorized");
+}
+
+function requireAdmin(request, env) {
+  if (!env.ADMIN_KEY) throw httpError(503, "admin_key_not_configured");
+  const header = request.headers.get("Authorization") ?? "";
+  const provided = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!safeEqual(provided, env.ADMIN_KEY)) throw httpError(401, "unauthorized");
+}
+
+function safeEqual(a, b) {
+  const left = String(a);
+  const right = String(b);
+  if (left.length !== right.length) return false;
+
+  let diff = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    diff |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return diff === 0;
+}
+
+async function readJson(request) {
+  const length = Number(request.headers.get("Content-Length") ?? "0");
+  if (length > MAX_BODY_BYTES) throw httpError(413, "body_too_large");
+
+  const text = await request.text();
+  if (text.length > MAX_BODY_BYTES) throw httpError(413, "body_too_large");
+  if (!text) throw httpError(400, "empty_body");
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw httpError(400, "invalid_json");
+  }
+}
+
+function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...CORS_HEADERS,
+      ...extraHeaders,
+    },
+  });
+}
+
+function httpError(status, code) {
+  const error = new Error(code);
+  error.status = status;
+  return error;
+}

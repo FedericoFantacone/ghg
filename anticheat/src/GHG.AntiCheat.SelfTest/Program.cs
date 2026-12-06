@@ -1,0 +1,380 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using GHG.AntiCheat.Core.Configuration;
+using GHG.AntiCheat.Core.Infrastructure;
+using GHG.AntiCheat.Core.Models;
+using GHG.AntiCheat.Core.Services;
+
+namespace GHG.AntiCheat.SelfTest;
+
+internal static class Program
+{
+    private static readonly List<string> Failures = new();
+    private static readonly List<string> Passed = new();
+    private static readonly List<string> Skipped = new();
+
+    private static int Main()
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+        AppLogger.Initialize();
+
+        Console.WriteLine("==============================================");
+        Console.WriteLine(" GHG AntiCheat · Self-test del núcleo");
+        Console.WriteLine("==============================================");
+        Console.WriteLine();
+
+        TestEnvironment();
+        TestSecurityEngine();
+        TestFileIntegrity();
+        TestReportPayload();
+        TestNativeInspectors();
+        TestLiveSystem();
+
+        Console.WriteLine();
+        Console.WriteLine("----------------------------------------------");
+        Console.WriteLine($"Pruebas correctas: {Passed.Count}");
+        Console.WriteLine($"Pruebas fallidas:  {Failures.Count}");
+        if (Skipped.Count > 0)
+            Console.WriteLine($"Pruebas omitidas:  {Skipped.Count}");
+
+        if (Failures.Count > 0)
+        {
+            Console.WriteLine();
+            foreach (var failure in Failures) Console.WriteLine($"  ✗ {failure}");
+            Console.WriteLine();
+            return 1;
+        }
+
+        Console.WriteLine("Resultado: OK");
+        return 0;
+    }
+
+    private static void TestEnvironment()
+    {
+        Section("Entorno");
+
+        var isX86 = !Environment.Is64BitProcess;
+        Check(isX86, "El proceso de prueba se ejecuta en x86 (requerido para hl.exe de 32 bits).",
+            $"El proceso es {(isX86 ? "x86" : "64 bits")}.");
+
+        Check(OperatingSystem.IsWindows(), "Sistema operativo Windows detectado.", "Se requiere Windows 10/11.");
+        Check(!Environment.Is64BitOperatingSystem || isX86,
+            "Compatibilidad WOW64 válida para leer un proceso de 32 bits.", "Arquitectura incompatible.");
+
+        Console.WriteLine($"  Usuario:        {EnvironmentInfo.WindowsUser}");
+        Console.WriteLine($"  Windows:        {EnvironmentInfo.WindowsVersion}");
+        Console.WriteLine($"  Arquitectura:   {EnvironmentInfo.Architecture}");
+        Console.WriteLine($"  Administrador:  {(EnvironmentInfo.IsElevated() ? "sí" : "no")}");
+        Console.WriteLine($"  Datos locales:  {AppPaths.Root}");
+    }
+
+    private static void TestSecurityEngine()
+    {
+        Section("Motor de clasificación");
+
+        var engine = new SecurityEngine();
+
+        var clean = engine.Evaluate(Array.Empty<Finding>());
+        Check(clean.Level == SecurityLevel.Clean && clean.Score == 100,
+            "Sin hallazgos se clasifica CLEAN con puntaje 100.",
+            $"Resultado inesperado: {clean.Level} ({clean.Score}).");
+
+        var findings = new List<Finding>
+        {
+            new("TEST_WARNING", "Aviso de prueba", SecurityLevel.Warning, "detalle"),
+            new("TEST_SUSPICIOUS", "Sospecha de prueba", SecurityLevel.Suspicious, "detalle"),
+            new("TEST_DETECTED", "Detección de prueba", SecurityLevel.Detected, "detalle"),
+            new("TEST_DETECTED", "Detección de prueba", SecurityLevel.Detected, "detalle")
+        };
+
+        var assessment = engine.Evaluate(findings);
+        Check(assessment.Level == SecurityLevel.Detected, "Un hallazgo DETECTED eleva el nivel global.",
+            $"Nivel obtenido: {assessment.Level}.");
+        Check(assessment.Score <= 35, "El puntaje se limita cuando hay una detección confirmada.",
+            $"Puntaje obtenido: {assessment.Score}.");
+        Check(assessment.Findings.Count == 3, "Los hallazgos duplicados se deduplican.",
+            $"Cantidad obtenida: {assessment.Findings.Count}.");
+
+        var events = engine.ToEvents(assessment);
+        Check(events.Count == 3 && events.All(e => e.Timestamp != default),
+            "Los hallazgos se convierten en eventos con marca de tiempo.",
+            $"Eventos obtenidos: {events.Count}.");
+    }
+
+    private static void TestFileIntegrity()
+    {
+        Section("Integridad de archivos (instalación simulada)");
+
+        var root = Path.Combine(Path.GetTempPath(), $"ghg-selftest-{Guid.NewGuid():N}");
+        var baselineFile = Path.Combine(root, "baseline.json");
+        var install = Path.Combine(root, "Half-Life");
+        var clientDlls = Path.Combine(install, "cstrike", "cl_dlls");
+
+        try
+        {
+            Directory.CreateDirectory(clientDlls);
+            File.WriteAllText(Path.Combine(install, "hl.exe"), "original-executable");
+            File.WriteAllText(Path.Combine(install, "hw.dll"), "hardware-renderer");
+            File.WriteAllText(Path.Combine(clientDlls, "client.dll"), "client-module");
+            File.WriteAllText(Path.Combine(clientDlls, "extra_cheat.dll"), "unexpected");
+
+            var game = new GameInfo
+            {
+                Found = true,
+                Pid = 4242,
+                ProcessName = "hl",
+                InstallDirectory = install,
+                ExecutablePath = Path.Combine(install, "hl.exe"),
+                InstallationKind = InstallationKind.NoSteam
+            };
+
+            var service = new FileIntegrityService(baselineFile);
+            var first = service.Scan(game, allowBaseline: true);
+
+            Check(first.BaselineCreated, "Se creó la línea base SHA-256 en el primer escaneo limpio.",
+                "No se creó la línea base.");
+            Check(first.CheckedFiles >= 3, "Se hashearon los archivos principales de la instalación.",
+                $"Solo se verificaron {first.CheckedFiles} archivos.");
+            Check(first.Findings.Any(f => f.Code == "FILE_EXTRA_DLL"),
+                "Se detectó una DLL no estándar en cstrike/cl_dlls.",
+                "No se detectó la DLL adicional.");
+            Check(File.Exists(baselineFile), "El archivo baseline.json se guardó en disco.",
+                "No se encontró baseline.json.");
+
+            File.WriteAllText(Path.Combine(install, "hl.exe"), "tampered-executable");
+            File.Delete(Path.Combine(install, "hw.dll"));
+
+            var reloaded = new FileIntegrityService(baselineFile);
+            var second = reloaded.Scan(game, allowBaseline: false);
+
+            Check(second.Findings.Any(f => f.Code == "FILE_MODIFIED"),
+                "Se detectó la modificación de hl.exe por hash.",
+                "No se detectó la modificación de hl.exe.");
+            Check(second.Findings.Any(f => f.Code == "FILE_MISSING"),
+                "Se detectó la ausencia de un archivo de referencia.",
+                "No se detectó el archivo faltante.");
+            Check(!second.BaselineCreated, "La línea base existente no se sobrescribe.",
+                "La línea base se recreó inesperadamente.");
+        }
+        catch (Exception ex)
+        {
+            Check(false, "La prueba de integridad se ejecutó sin excepciones.", ex.Message);
+        }
+        finally
+        {
+            try { Directory.Delete(root, true); } catch { /* ignore */ }
+        }
+    }
+
+    private static void TestReportPayload()
+    {
+        Section("Serialización de reportes");
+
+        var payload = new ReportPayload
+        {
+            InstallId = "selftest",
+            MachineHash = "hash",
+            ClientVersion = "1.0.0",
+            Security = new SecurityPayload
+            {
+                Level = "CLEAN",
+                Score = 100,
+                Summary = "Sin anomalías"
+            },
+            Game = new GamePayload
+            {
+                Found = true,
+                Pid = 4242,
+                Process = "hl",
+                Installation = "No-Steam"
+            },
+            Events =
+            {
+                new EventPayload
+                {
+                    Timestamp = DateTimeOffset.Now,
+                    Severity = "Info",
+                    Category = "selftest",
+                    Message = "Evento de prueba"
+                }
+            }
+        };
+
+        try
+        {
+            var json = JsonSerializer.Serialize(payload, AppSettings.JsonOptions);
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+
+            Check(root.TryGetProperty("installId", out _), "El JSON usa camelCase para installId.",
+                "Falta la propiedad installId.");
+            Check(root.TryGetProperty("security", out var security) &&
+                  security.TryGetProperty("score", out var score) && score.GetInt32() == 100,
+                "El bloque de seguridad se serializa correctamente.",
+                "El bloque de seguridad no es válido.");
+            Check(json.Length > 200, "El reporte contiene todos los bloques esperados.",
+                "El reporte es demasiado corto.");
+        }
+        catch (Exception ex)
+        {
+            Check(false, "El reporte se serializa sin excepciones.", ex.Message);
+        }
+    }
+
+    private static void TestNativeInspectors()
+    {
+        Section("Inspectores nativos (proceso x86 de prueba)");
+
+        Process? child = null;
+        try
+        {
+            var systemDirectory = Environment.SystemDirectory;
+            var cmd = Path.Combine(systemDirectory, "cmd.exe");
+            if (!File.Exists(cmd)) cmd = "cmd.exe";
+
+            child = Process.Start(new ProcessStartInfo
+            {
+                FileName = cmd,
+                Arguments = "/c ping -n 8 127.0.0.1 >nul",
+                CreateNoWindow = true,
+                UseShellExecute = false
+            });
+
+            if (child is null)
+            {
+                Check(false, "Se inició un proceso x86 de prueba.", "No se pudo iniciar cmd.exe.");
+                return;
+            }
+
+            Thread.Sleep(700);
+            child.Refresh();
+            if (child.HasExited)
+            {
+                Check(false, "El proceso x86 de prueba sigue activo.", "cmd.exe terminó antes de la inspección.");
+                return;
+            }
+
+            var game = new GameInfo
+            {
+                Found = true,
+                Pid = child.Id,
+                ProcessName = "cmd",
+                ExecutablePath = cmd,
+                InstallDirectory = Path.GetDirectoryName(cmd) ?? string.Empty
+            };
+
+            var modules = new ModuleInspector().Scan(game);
+            Check(!modules.CouldNotReadModules,
+                "Se pueden enumerar módulos de un proceso x86 no elevado.",
+                "No se pudieron leer los módulos del proceso de prueba.");
+            Check(modules.Modules.Count > 0,
+                "El inspector devolvió módulos del proceso de prueba.",
+                "La lista de módulos está vacía.");
+            Console.WriteLine($"  Módulos:        {modules.Modules.Count}");
+
+            var memory = new MemoryInspector().Scan(game, modules.Modules);
+            Check(!memory.AccessDenied,
+                "Se puede consultar la memoria de un proceso x86 no elevado.",
+                "El inspector de memoria no tuvo acceso al proceso de prueba.");
+            Check(memory.ThreadsReadable > 0,
+                "Se pudieron abrir hilos del proceso de prueba.",
+                "No se pudo abrir ningún hilo del proceso de prueba.");
+            Console.WriteLine($"  Hilos:          {memory.ThreadCount} ({memory.ThreadsReadable} legibles)");
+        }
+        catch (Exception ex)
+        {
+            Check(false, "Los inspectores nativos se ejecutaron sin excepciones.", ex.Message);
+        }
+        finally
+        {
+            try
+            {
+                if (child is { HasExited: false }) child.Kill();
+            }
+            catch
+            {
+                // Best effort.
+            }
+
+            child?.Dispose();
+        }
+    }
+
+    private static void TestLiveSystem()    {
+        Section("Sistema en vivo (solo lectura)");
+
+        try
+        {
+            var game = new GameDetector().Detect();
+            Check(true, "El detector de Counter-Strike se ejecutó correctamente.",
+                "El detector lanzó una excepción.");
+            Console.WriteLine($"  Juego:          {(game.Found ? $"{game.ProcessName}.exe (PID {game.Pid})" : "no detectado")}");
+            if (game.Found)
+            {
+                Console.WriteLine($"  Instalación:    {game.InstallationText}");
+                Console.WriteLine($"  Ruta:           {game.ExecutablePath}");
+                Console.WriteLine($"  Versión:        {game.FileVersion ?? "—"}");
+            }
+
+            var processes = new ProcessScanner().Scan();
+            Check(processes.TotalProcesses > 0, "Se enumeraron los procesos del sistema.",
+                "No se enumeraron procesos.");
+            Console.WriteLine($"  Procesos:       {processes.TotalProcesses}");
+            Console.WriteLine($"  Sospechosos:    {processes.Suspicious.Count}");
+
+            if (game.Found)
+            {
+                var modules = new ModuleInspector().Scan(game);
+                if (modules.CouldNotReadModules)
+                {
+                    Skipped.Add("Lectura de módulos bloqueada por permisos (juego elevado).");
+                    Console.WriteLine("  ! Módulos:      no legibles con permisos actuales");
+                    Console.WriteLine("    Ejecutá el autotest como administrador para inspeccionar hl.exe elevado.");
+                }
+                else
+                {
+                    Check(modules.Modules.Count > 0, "Se enumeraron los módulos cargados en hl.exe.",
+                        "No se pudieron leer los módulos del juego.");
+                    Console.WriteLine($"  Módulos:        {modules.Modules.Count}");
+                }
+
+                var memory = new MemoryInspector().Scan(game, modules.Modules);
+                Check(true, "El inspector de memoria se ejecutó correctamente.",
+                    "El inspector de memoria lanzó una excepción.");
+                Console.WriteLine($"  Hilos:          {memory.ThreadCount} ({memory.UnbackedThreadCount} sin respaldo, {memory.ThreadsReadable} legibles)");
+                Console.WriteLine($"  Regiones RWX:   {memory.PrivateExecutableRegions}");
+                if (memory.AccessDenied)
+                    Console.WriteLine("  ! Memoria:      acceso limitado (juego elevado).");
+            }
+            else
+            {
+                Console.WriteLine("  (Los módulos y la memoria se probarán cuando hl.exe esté abierto).");
+            }
+        }
+        catch (Exception ex)
+        {
+            Check(false, "Las pruebas en vivo finalizaron sin excepciones.", ex.Message);
+        }
+    }
+
+    private static void Check(bool condition, string success, string failure)
+    {
+        if (condition)
+        {
+            Passed.Add(success);
+            Console.WriteLine($"  ✓ {success}");
+        }
+        else
+        {
+            Failures.Add(failure);
+            Console.WriteLine($"  ✗ {failure}");
+        }
+    }
+
+    private static void Section(string title)
+    {
+        Console.WriteLine();
+        Console.WriteLine($"[{title}]");
+    }
+}

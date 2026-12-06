@@ -1,0 +1,5 @@
+{
+  "_note": "Hashes SHA-256 de referencia de una instalación limpia. Dejá 'files' vacío para que GHG AntiCheat cree una línea base local en el primer escaneo limpio. Formato de claves: rutas relativas a la carpeta de Half-Life, por ejemplo 'hl.exe' o 'cstrike/cl_dlls/client.dll'.",
+  "reference": "clean-install",
+  "files": {}
+}

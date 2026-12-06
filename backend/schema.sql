@@ -1,0 +1,97 @@
+-- GHG AntiCheat · esquema D1 (SQLite)
+-- Ejecutar con:
+--   wrangler d1 execute ghg-anticheat --remote --file=schema.sql
+
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS clients (
+  install_id      TEXT PRIMARY KEY,
+  machine_hash    TEXT NOT NULL,
+  steam_id        TEXT,
+  first_seen      TEXT NOT NULL,
+  last_seen       TEXT NOT NULL,
+  client_version  TEXT,
+  last_status     TEXT,
+  last_score      INTEGER,
+  game_found      INTEGER NOT NULL DEFAULT 0,
+  game_pid        INTEGER,
+  game_process    TEXT,
+  game_path       TEXT,
+  installation    TEXT,
+  windows_user    TEXT,
+  windows_version TEXT,
+  is_elevated     INTEGER NOT NULL DEFAULT 0,
+  total_reports   INTEGER NOT NULL DEFAULT 0,
+  last_country    TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_clients_last_seen ON clients(last_seen DESC);
+CREATE INDEX IF NOT EXISTS idx_clients_status ON clients(last_status);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  install_id     TEXT NOT NULL,
+  machine_hash   TEXT NOT NULL,
+  steam_id       TEXT,
+  received_at    TEXT NOT NULL,
+  client_version TEXT,
+  status         TEXT NOT NULL,
+  score          INTEGER NOT NULL,
+  summary        TEXT,
+  game_found     INTEGER NOT NULL DEFAULT 0,
+  game_pid       INTEGER,
+  game_process   TEXT,
+  game_path      TEXT,
+  installation   TEXT,
+  event_count    INTEGER NOT NULL DEFAULT 0,
+  finding_count  INTEGER NOT NULL DEFAULT 0,
+  country        TEXT,
+  payload_json   TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_reports_received ON reports(received_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reports_install ON reports(install_id, received_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status);
+
+CREATE TABLE IF NOT EXISTS events (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  report_id   INTEGER NOT NULL,
+  install_id  TEXT NOT NULL,
+  occurred_at TEXT NOT NULL,
+  severity    TEXT NOT NULL,
+  category    TEXT NOT NULL,
+  message     TEXT NOT NULL,
+  detail      TEXT,
+  FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_events_report ON events(report_id);
+CREATE INDEX IF NOT EXISTS idx_events_install ON events(install_id, occurred_at DESC);
+
+CREATE TABLE IF NOT EXISTS releases (
+  version      TEXT PRIMARY KEY,
+  url          TEXT NOT NULL,
+  sha256       TEXT NOT NULL,
+  size         INTEGER,
+  notes        TEXT,
+  published_at TEXT NOT NULL,
+  active       INTEGER NOT NULL DEFAULT 1
+);
+
+-- Publicación inicial. Los valores corresponden al ejecutable publicado.
+INSERT OR IGNORE INTO releases (version, url, sha256, size, notes, published_at, active)
+VALUES (
+  '1.0.0',
+  'https://api.granhermanogaming.com/api/v1/download',
+  '65c77cf92dc3058162af181e59474449a25b5be32aa9349112ed38fd0d662fdf',
+  61420174,
+  'Primera versión pública de GHG AntiCheat.',
+  '2026-12-06T00:00:00Z',
+  1
+);
+
+CREATE TABLE IF NOT EXISTS banned_installs (
+  install_id TEXT PRIMARY KEY,
+  reason     TEXT,
+  created_at TEXT NOT NULL
+);

@@ -1,0 +1,100 @@
+# Backend · GHG AntiCheat
+
+Cloudflare Worker que recibe reportes y heartbeats, publica versiones y sirve el ejecutable desde R2.
+
+## Estructura
+
+```text
+backend/
+├─ src/index.js      Worker (router, validación, D1, R2)
+├─ schema.sql        Tablas D1 y release inicial
+├─ wrangler.toml     Bindings D1/R2 y variables
+└─ package.json      Scripts de Wrangler
+```
+
+## Puesta en marcha
+
+```powershell
+npm install
+npx wrangler login
+
+npx wrangler d1 create ghg-anticheat
+# Pegar database_id en wrangler.toml
+
+npx wrangler d1 execute ghg-anticheat --local --file=schema.sql
+npx wrangler d1 execute ghg-anticheat --remote --file=schema.sql
+
+npx wrangler secret put API_KEY
+npx wrangler secret put ADMIN_KEY
+
+npx wrangler r2 bucket create ghg-anticheat
+npx wrangler r2 object put ghg-anticheat/GHG-AntiCheat.exe `
+  --file=..\web\downloads\GHG-AntiCheat.exe
+
+npx wrangler deploy
+```
+
+Ver [`../docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md) para el paso a paso completo y [`../docs/API.md`](../docs/API.md) para el contrato de endpoints.
+
+## Desarrollo local
+
+```powershell
+npm run dev
+npm run db:local
+```
+
+Wrangler levanta el Worker en `http://localhost:8787`. Para probar reportes:
+
+```powershell
+curl -X POST http://localhost:8787/api/v1/reports `
+  -H "Content-Type: application/json" `
+  -H "X-GHG-Key: test" `
+  --data "@report.json"
+```
+
+Con `wrangler dev`, definí `API_KEY`/`ADMIN_KEY` en un archivo `.dev.vars` (no lo commitees):
+
+```text
+API_KEY=test
+ADMIN_KEY=admin-test
+```
+
+## Endpoints
+
+| Método | Ruta | Auth |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | — |
+| `GET` | `/api/v1/version/latest` | — |
+| `GET`/`HEAD` | `/api/v1/download` | — |
+| `POST` | `/api/v1/reports` | `X-GHG-Key` |
+| `POST` | `/api/v1/heartbeat` | `X-GHG-Key` |
+| `GET` | `/api/v1/admin/overview` | Bearer |
+| `GET` | `/api/v1/admin/clients` | Bearer |
+| `GET` | `/api/v1/admin/reports` | Bearer |
+| `GET` | `/api/v1/admin/reports/:id` | Bearer |
+| `POST` | `/api/v1/admin/release` | Bearer |
+
+## Variables y bindings
+
+| Nombre | Tipo | Descripción |
+| --- | --- | --- |
+| `DB` | D1 | Clientes, reportes, eventos, releases |
+| `BUCKET` | R2 | Ejecutable descargable |
+| `API_KEY` | Secreto | Clave de clientes |
+| `ADMIN_KEY` | Secreto | Clave de administración |
+| `DOWNLOAD_KEY` | Variable | Nombre del objeto en R2 |
+| `ENVIRONMENT` | Variable | `production` / `development` |
+
+## Operación
+
+```powershell
+npm run tail
+npx wrangler d1 export ghg-anticheat --remote --output=backup.sql
+```
+
+## Limitaciones
+
+- No incluye panel web de administración; se consume la API.
+- No hay rate limiting por IP; agregarlo con Cloudflare WAF o Durable Objects si el tráfico crece.
+- La autenticación de clientes es una clave compartida embebida; no prueba que el binario sea genuino.
+- CORS está abierto (`*`) para simplificar el desarrollo; restringilo al dominio del sitio en producción.

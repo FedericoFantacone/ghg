@@ -1,0 +1,31 @@
+name = "ghg-anticheat-api"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+# Reemplazá database_id por el ID real de tu base D1.
+#   wrangler d1 create ghg-anticheat
+[[d1_databases]]
+binding = "DB"
+database_name = "ghg-anticheat"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Secretos (no los pongas acá):
+#   wrangler secret put API_KEY
+#   wrangler secret put ADMIN_KEY
+#
+# Bucket R2 para el ejecutable (Pages limita archivos a 25 MiB):
+#   wrangler r2 bucket create ghg-anticheat
+#   wrangler r2 object put ghg-anticheat/GHG-AntiCheat.exe --file=..\web\downloads\GHG-AntiCheat.exe
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "ghg-anticheat"
+#
+# Rutas sugeridas:
+#   api.granhermanogaming.com/*        -> este Worker
+#   granhermanogaming.com/*            -> Cloudflare Pages (sitio)
+#   granhermanogaming.com/api/v1/download -> Worker (R2)
+
+[vars]
+ENVIRONMENT = "production"
+DOWNLOAD_KEY = "GHG-AntiCheat.exe"

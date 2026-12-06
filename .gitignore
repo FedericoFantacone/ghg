@@ -1,0 +1,22 @@
+# Build
+bin/
+obj/
+publish/
+dist/
+
+# Dependencias
+node_modules/
+.wrangler/
+
+# Secretos locales
+.dev.vars
+*.local.json
+
+# Descargas grandes (se alojan en R2)
+web/downloads/*.exe
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
