@@ -382,12 +382,9 @@ internal static class Program
         Check(File.Exists(cfgPath), "El archivo ghg_verify.cfg existe.", "No se creo ghg_verify.cfg.");
 
         var content = File.ReadAllText(cfgPath);
-        Check(content.Contains($"alias ghg_verify_now \"{ServerBridgeService.CommandName}\""),
-            "El cfg define el alias con el comando del servidor.",
-            "El cfg no define el alias esperado.");
-        Check(content.Contains("ghg_verify_now"),
-            "El cfg ejecuta el alias automaticamente.",
-            "El cfg no ejecuta el alias.");
+        Check(content.Contains($"alias alias \"{ServerBridgeService.CommandName}\""),
+            "El cfg redefine alias para enviar el comando al servidor.",
+            "El cfg no redefine alias como se esperaba.");
 
         bridge.RemoveVerificationFile();
         Check(!File.Exists(cfgPath), "La app elimina el cfg al cerrar.", "No se elimino el cfg.");
