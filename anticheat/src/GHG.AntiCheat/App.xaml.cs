@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using GHG.AntiCheat.Core.Infrastructure;
@@ -6,8 +7,23 @@ namespace GHG.AntiCheat;
 
 public partial class App : Application
 {
+    private const string SingleInstanceName = @"Local\GHG.AntiCheat.SingleInstance";
+    private Mutex? _singleInstance;
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        _singleInstance = new Mutex(true, SingleInstanceName, out var created);
+        if (!created)
+        {
+            MessageBox.Show(
+                "GHG AntiCheat ya está abierto. Revisá el ícono en la bandeja del sistema.",
+                "GHG AntiCheat",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            Shutdown();
+            return;
+        }
+
         AppPaths.EnsureCreated();
         AppLogger.Initialize();
         NativeBootstrap.EnsureClientModule("GHGClient.dll");
@@ -24,6 +40,23 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
         base.OnStartup(e);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        try
+        {
+            _singleInstance?.ReleaseMutex();
+        }
+        catch (ApplicationException)
+        {
+            // Not owned by this thread (e.g. startup was rejected).
+        }
+        finally
+        {
+            _singleInstance?.Dispose();
+            base.OnExit(e);
+        }
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
