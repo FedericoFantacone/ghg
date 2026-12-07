@@ -103,7 +103,7 @@ El menú superior tiene: **Servidores · Mixes · Funciones · AntiCheat · Desc
 assets/css/styles.css?v=20261214
 assets/css/only-ghg.css?v=2
 assets/css/mix-teams.css?v=4
-assets/js/main.js?v=20261214c
+assets/js/main.js?v=20261214d
 ```
 
 ### 5.3 Solo en GHG
@@ -263,16 +263,16 @@ MIX 3  7.421  C2604E87493F3674D2C4092F97D89A8E75CCC937322CA503B868BA1BE7C0ACD8
 - El mensaje entre servidores se arregló en el backend (texto plano); el plugin no se recompiló.
 - Los `.amxx` de cada MIX llevan IP/key embebidas.
 
-### 7.4 Mix Log 1.0.3
+### 7.4 Mix Log 1.0.4
 
 - Paquete: `C:\Users\fede2\Desktop\GHG-Mix-Log\`.
 - Compilado con AMXX 1.9.0.5294.
 - Tamaños/hashes de referencia:
 
 ```text
-MIX 1  12.878  A11D334A9F18B4584D1F18EF0862930F46E62D8A6FA91BF2BC1EB48C2197C86A
-MIX 2  12.879  61AC998EE2EB34FA4BC78190C263161AFE187210BE5C032605963C368D06F41E
-MIX 3  12.880  286BC777182B5FECF703499EDB46AFBA96CC0033D56D8530D09FE28A68943249
+MIX 1  12.939  58426F88B777D6DA616281FF5B948E9101982BA59B86D7A894986916FB65DE13
+MIX 2  12.937  BED219B421F535AB7EFBAE7D7C7F6CE5011A9886F76C247B4D8A37A75EACD52C
+MIX 3  12.940  641C18CCFC3B41250259E94E4651E7866902B9D484FD5225718A7A0A64D1A26F
 ```
 
 Comportamiento:
@@ -284,10 +284,10 @@ Comportamiento:
 - **Fulminado:** 10-0 si `cmaker_liquidated_enable` está activo.
 - **Restart/cambio de lado:** espera y no corta el mix.
 - **Jugadores:** incluye CT/TT de las últimas rondas; los SPEC no aparecen.
-- **Left:** al desconectarse guarda stats y espera **60 segundos**. Si vuelve dentro de 1 minuto, no se marca. Si no vuelve, pasa a **Left** con las stats del momento.
+- **Left:** solo cuenta si el jugador estuvo al menos **2 rondas en CT/TT** y después abandonó. Al desconectarse guarda stats y espera **60 segundos**. Si vuelve dentro de 1 minuto, no se marca. Un jugador que entra y sale como **SPEC** no cuenta como Left.
 - **Retry:** no duplica si vuelve dentro del minuto.
 - **Pause Plugins:** tiene `plugin_cfg`.
-- **Carga:** después de subir el `.amxx`, cambiar de mapa o reiniciar. Verificar `GHG Mix Log 1.0.3 running` en `amx_plugins`.
+- **Carga:** después de subir el `.amxx`, cambiar de mapa o reiniciar. Verificar `GHG Mix Log 1.0.4 running` en `amx_plugins`.
 
 Regla resumida:
 
@@ -448,7 +448,7 @@ WHERE id = 5;
 ```
 
 - La API cachea los mixes 15 s; refrescar la web después.
-- Los mixes jugados antes de 1.0.3 no tienen datos reales de Left/últimas rondas; si se limpian, es manual.
+- Los mixes jugados antes de 1.0.4 pueden tener Left 0-0 (spec que entró/salió); la web los oculta y se pueden limpiar por SQL.
 - No borrar `mix_matches` sin borrar también `mix_players` del mismo `match_id`.
 
 ## 13. Cosas que NO tocar
@@ -474,7 +474,7 @@ WHERE id = 5;
 - [ ] `/api/v1/mixes?limit=10&offset=0` devuelve `totalPages`.
 - [ ] La tarjeta de mix muestra CT/TT, stats y Left (si hay).
 - [ ] El K/D se ve violeta y en negrita.
-- [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.4`, `GHG Mix Log 1.0.3`.
+- [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.4`, `GHG Mix Log 1.0.4`.
 - [ ] El anticheat sigue en 6.875 bytes y detecta ON.
 - [ ] `/ghgneed` llega como texto plano, sin `^4`/`^1`.
 - [ ] Si se publicó un `.exe`: GitHub release + D1 + hash/tamaño correctos.
@@ -486,12 +486,13 @@ WHERE id = 5;
 - Anticheat restaurado al binario original de 6.875; se eliminó el plugin separado de Pause Plugins. No recompilar.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
-- Mix Log 1.0.3:
+- Mix Log 1.0.3 / 1.0.4:
   - Overtime a 17 después de 15-15.
   - Score desde hostname; no se corta en el cambio de lado.
   - Solo CT/TT de las últimas rondas; SPEC fuera.
   - Left con 60 s de gracia para retry.
   - `is_left` en D1 y backend.
+  - 1.0.4: Left solo si jugó al menos 2 rondas en CT/TT; spec que entra/sale no cuenta. La web oculta Left 0-0.
 - Web:
   - Sección **Solo en GHG** (03) debajo de Historial, con acceso **Funciones** en el menú.
   - Mixes en columnas CT/TT con stats; K/D violeta; bloque Left neutro con etiqueta roja.

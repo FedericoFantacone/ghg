@@ -638,7 +638,13 @@
       (Number(b.assists) || 0) - (Number(a.assists) || 0) ||
       (Number(a.deaths) || 0) - (Number(b.deaths) || 0);
 
-    const leftPlayers = players.filter((player) => Boolean(player.left)).sort(byKills);
+    const leftPlayers = players
+      .filter((player) => {
+        if (!player.left) return false;
+        const stats = (Number(player.kills) || 0) + (Number(player.deaths) || 0) + (Number(player.assists) || 0);
+        return stats > 0;
+      })
+      .sort(byKills);
     const activePlayers = players
       .filter((player) => !player.left && (teamOf(player) === "CT" || teamOf(player) === "TT"))
       .sort(byKills);

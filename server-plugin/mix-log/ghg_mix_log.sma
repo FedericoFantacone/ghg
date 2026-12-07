@@ -62,6 +62,7 @@ enum _:eMixPlayer
     mp_assists,
     mp_hs,
     mp_lastRound,
+    mp_roundsPlayed,
     mp_isLeft,
     mp_leftAt,
     mp_leftPending,
@@ -110,7 +111,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Mix Log", "1.0.3", "Gran Hermano Gaming")
+    register_plugin("GHG Mix Log", "1.0.4", "Gran Hermano Gaming")
 
     register_event("TeamScore", "OnTeamScore", "a")
     register_event("RoundTime", "OnRoundStart", "bc")
@@ -131,9 +132,9 @@ public plugin_init()
         get_cvar_string("ghg_mix_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-MIX] BUILD 1.0.3 | Servidor: %s | Esperando mix", g_address)
+        server_print("[GHG-MIX] BUILD 1.0.4 | Servidor: %s | Esperando mix", g_address)
     else
-        server_print("[GHG-MIX] BUILD 1.0.3 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-MIX] BUILD 1.0.4 | Servidor: SIN CONFIGURAR")
 }
 
 public plugin_cfg()
@@ -173,6 +174,13 @@ public client_disconnected(id)
     new index = FindPlayerByKey(key)
     if (index < 0 || g_players[index][mp_isLeft])
         return
+
+    if (g_players[index][mp_roundsPlayed] < 2)
+    {
+        // Entró de spec o jugó menos de dos rondas: no es un abandono de equipo.
+        g_players[index][mp_lastRound] = 0
+        return
+    }
 
     g_players[index][mp_leftKills] = g_players[index][mp_kills]
     g_players[index][mp_leftDeaths] = g_players[index][mp_deaths]
@@ -430,6 +438,7 @@ stock StartMix()
         g_players[i][mp_assists] = 0
         g_players[i][mp_hs] = 0
         g_players[i][mp_lastRound] = 0
+        g_players[i][mp_roundsPlayed] = 0
         g_players[i][mp_isLeft] = 0
         g_players[i][mp_leftAt] = 0
         g_players[i][mp_leftPending] = 0
@@ -674,6 +683,7 @@ stock AddPlayer(id)
     g_players[index][mp_assists] = 0
     g_players[index][mp_hs] = 0
     g_players[index][mp_lastRound] = 0
+    g_players[index][mp_roundsPlayed] = 0
     g_players[index][mp_isLeft] = 0
     g_players[index][mp_leftAt] = 0
     g_players[index][mp_leftPending] = 0
@@ -765,6 +775,7 @@ stock UpdateRoundRosters()
 
         GetTeamName(id, g_players[index][mp_team], 3)
         g_players[index][mp_lastRound] = g_round
+        g_players[index][mp_roundsPlayed]++
         g_players[index][mp_isLeft] = 0
         g_players[index][mp_leftPending] = 0
         g_players[index][mp_leftAt] = 0
