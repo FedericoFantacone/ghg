@@ -84,6 +84,41 @@ CREATE TABLE IF NOT EXISTS server_status (
   updated_at  TEXT NOT NULL
 );
 
+-- Historial de mixes (últimos 40 globales)
+CREATE TABLE IF NOT EXISTS mix_matches (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  server_address   TEXT NOT NULL,
+  server_label     TEXT NOT NULL,
+  map              TEXT,
+  started_at       TEXT,
+  ended_at         TEXT NOT NULL,
+  duration_seconds INTEGER NOT NULL DEFAULT 0,
+  score_ct         INTEGER NOT NULL DEFAULT 0,
+  score_tt         INTEGER NOT NULL DEFAULT 0,
+  winner           TEXT,
+  end_reason       TEXT NOT NULL DEFAULT 'normal',
+  mvp_name         TEXT,
+  mvp_kills        INTEGER,
+  created_at       TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_mix_created ON mix_matches(id DESC);
+
+CREATE TABLE IF NOT EXISTS mix_players (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  match_id   INTEGER NOT NULL,
+  name       TEXT NOT NULL,
+  steamid    TEXT,
+  team       TEXT,
+  kills      INTEGER NOT NULL DEFAULT 0,
+  deaths     INTEGER NOT NULL DEFAULT 0,
+  assists    INTEGER NOT NULL DEFAULT 0,
+  hs         INTEGER NOT NULL DEFAULT 0,
+  kd         REAL NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_mix_players_match ON mix_players(match_id);
+
 -- Pedidos de jugadores entre servidores (/ghgneed)
 CREATE TABLE IF NOT EXISTS need_messages (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -8,6 +8,8 @@
  *   POST /api/v1/servers/players  (X-GHG-Key, plugin AMXX)
  *   POST /api/v1/need             (X-GHG-Key, plugin AMXX)
  *   GET  /api/v1/need/poll        (X-GHG-Key, plugin AMXX)
+ *   POST /api/v1/mixes            (X-GHG-Key, plugin AMXX)
+ *   GET  /api/v1/mixes
  *   GET  /api/v1/version/latest
  *   POST /api/v1/reports        (X-GHG-Key)
  *   POST /api/v1/heartbeat      (X-GHG-Key)
@@ -23,11 +25,13 @@ const MAX_EVENTS = 80;
 const LEVELS = new Set(["CLEAN", "WARNING", "SUSPICIOUS", "DETECTED"]);
 const SEVERITIES = new Set(["INFO", "WARNING", "SUSPICIOUS", "CRITICAL"]);
 
-const NEED_SERVERS = [
-  "45.235.98.64:27015",
-  "45.235.99.18:27043",
-  "45.235.99.18:27016",
-];
+const SERVER_LABELS = {
+  "45.235.98.64:27015": "MIX 1 · RECOIL",
+  "45.235.99.18:27043": "MIX 2 · NO RECOIL",
+  "45.235.99.18:27016": "MIX 3 · NO RECOIL",
+};
+
+const NEED_SERVERS = Object.keys(SERVER_LABELS);
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -108,6 +112,15 @@ async function route(request, env) {
   if (method === "GET" && path === "/api/v1/need/poll") {
     requireKey(request, env);
     return pollNeed(request, env);
+  }
+
+  if (method === "POST" && path === "/api/v1/mixes") {
+    requireKey(request, env);
+    return createMix(request, env);
+  }
+
+  if (method === "GET" && path === "/api/v1/mixes") {
+    return listMixes(request, env);
   }
 
   if ((method === "GET" || method === "HEAD") && path === "/api/v1/download") {
@@ -447,6 +460,210 @@ async function pollNeed(request, env) {
       "Access-Control-Allow-Origin": "*",
     },
   });
+}
+
+// Historial de mixes: últimos 40 globales.
+async function createMix(request, env) {
+  if (!env.DB) throw httpError(503, "database_not_configured");
+
+  const body = await readJson(request);
+  const server = clean(body?.server, 64);
+  if (!server || !SERVER_LABELS[server]) throw httpError(400, "invalid_server");
+
+  const map = clean(body?.map, 64) ?? "";
+  const startedAt = toIso(body?.startedAt) ?? new Date().toISOString();
+  const endedAt = toIso(body?.endedAt) ?? new Date().toISOString();
+  const scoreCT = clampInt(body?.scoreCT, 0, 99);
+  const scoreTT = clampInt(body?.scoreTT, 0, 99);
+
+  let duration = clampInt(body?.duration, 0, 86400);
+  if (!duration) {
+    duration = Math.max(0, Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 1000));
+  }
+
+  const rawPlayers = Array.isArray(body?.players) ? body.players : [];
+  const seen = new Set();
+  const players = [];
+
+  for (const raw of rawPlayers.slice(0, 32)) {
+    const name = clean(raw?.name, 32);
+    if (!name) continue;
+
+    const steamid = clean(raw?.steamid, 64) ?? "";
+    const key = (steamid || name).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const teamRaw = String(raw?.team ?? "").toUpperCase();
+    const team = teamRaw === "CT" || teamRaw === "TT" || teamRaw === "SPEC" ? teamRaw : null;
+    const kills = clampInt(raw?.kills, 0, 9999);
+    const deaths = clampInt(raw?.deaths, 0, 9999);
+    const assists = clampInt(raw?.assists, 0, 9999);
+    const hs = clampInt(raw?.hs, 0, 9999);
+    const weightedKills = kills + assists;
+    const kd = deaths > 0 ? weightedKills / deaths : weightedKills;
+
+    players.push({
+      name,
+      steamid,
+      team,
+      kills,
+      deaths,
+      assists,
+      hs,
+      kd: Math.round(kd * 100) / 100,
+    });
+  }
+
+  if (!players.length) throw httpError(400, "no_players");
+
+  const winner =
+    scoreCT > scoreTT ? "CT" :
+    scoreTT > scoreCT ? "TT" :
+    null;
+
+  const reasonRaw = String(body?.endReason ?? "").toLowerCase();
+  const endReason = ["normal", "liquidated", "surrender", "interrupted"].includes(reasonRaw)
+    ? reasonRaw
+    : classifyMixEnd(scoreCT, scoreTT);
+
+  const mvp = players.reduce((best, player) => {
+    if (player.kills > best.kills) return player;
+    if (player.kills === best.kills && player.kd > best.kd) return player;
+    return best;
+  }, players[0]);
+
+  const now = new Date().toISOString();
+
+  const result = await env.DB.prepare(
+    `INSERT INTO mix_matches
+       (server_address, server_label, map, started_at, ended_at, duration_seconds,
+        score_ct, score_tt, winner, end_reason, mvp_name, mvp_kills, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(
+    server, SERVER_LABELS[server], map, startedAt, endedAt, duration,
+    scoreCT, scoreTT, winner, endReason, mvp.name, mvp.kills, now
+  ).run();
+
+  const matchId = Number(result.meta?.last_row_id ?? 0);
+  if (!matchId) throw httpError(500, "insert_failed");
+
+  for (const player of players) {
+    await env.DB.prepare(
+      `INSERT INTO mix_players
+         (match_id, name, steamid, team, kills, deaths, assists, hs, kd)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      matchId, player.name, player.steamid, player.team,
+      player.kills, player.deaths, player.assists, player.hs, player.kd
+    ).run();
+  }
+
+  // Retención: solo los últimos 40 globales.
+  const cutoff = await env.DB.prepare(
+    `SELECT id FROM mix_matches ORDER BY id DESC LIMIT 1 OFFSET 40`
+  ).first();
+
+  if (cutoff?.id) {
+    await env.DB.prepare(`DELETE FROM mix_players WHERE match_id < ?`).bind(cutoff.id).run();
+    await env.DB.prepare(`DELETE FROM mix_matches WHERE id < ?`).bind(cutoff.id).run();
+  }
+
+  return json({ ok: true, id: matchId, winner, endReason, mvp: mvp.name });
+}
+
+async function listMixes(request, env) {
+  if (!env.DB) return json({ ok: true, mixes: [] });
+
+  try {
+    const url = new URL(request.url);
+    const limit = Math.max(1, Math.min(40, Number(url.searchParams.get("limit")) || 40));
+
+    const result = await env.DB.prepare(
+      `SELECT id, server_address, server_label, map, started_at, ended_at,
+              duration_seconds, score_ct, score_tt, winner, end_reason,
+              mvp_name, mvp_kills
+         FROM mix_matches
+        ORDER BY id DESC
+        LIMIT ?`
+    ).bind(limit).all();
+
+    const rows = result.results ?? [];
+    const ids = rows.map((row) => Number(row.id));
+    const playersByMatch = new Map();
+
+    if (ids.length) {
+      const placeholders = ids.map(() => "?").join(",");
+      const playerResult = await env.DB.prepare(
+        `SELECT match_id, name, steamid, team, kills, deaths, assists, hs, kd
+           FROM mix_players
+          WHERE match_id IN (${placeholders})
+          ORDER BY kills DESC, assists DESC, deaths ASC`
+      ).bind(...ids).all();
+
+      for (const player of playerResult.results ?? []) {
+        const matchId = Number(player.match_id);
+        if (!playersByMatch.has(matchId)) playersByMatch.set(matchId, []);
+        playersByMatch.get(matchId).push({
+          name: player.name,
+          steamid: player.steamid ?? "",
+          team: player.team ?? "",
+          kills: Number(player.kills ?? 0),
+          deaths: Number(player.deaths ?? 0),
+          assists: Number(player.assists ?? 0),
+          hs: Number(player.hs ?? 0),
+          kd: Number(player.kd ?? 0),
+        });
+      }
+    }
+
+    const mixes = rows.map((row) => ({
+      id: Number(row.id),
+      server: row.server_address,
+      serverLabel: row.server_label,
+      map: row.map ?? "",
+      startedAt: row.started_at,
+      endedAt: row.ended_at,
+      duration: Number(row.duration_seconds ?? 0),
+      scoreCT: Number(row.score_ct ?? 0),
+      scoreTT: Number(row.score_tt ?? 0),
+      winner: row.winner ?? null,
+      endReason: row.end_reason ?? "normal",
+      mvpName: row.mvp_name ?? "",
+      mvpKills: Number(row.mvp_kills ?? 0),
+      players: playersByMatch.get(Number(row.id)) ?? [],
+    }));
+
+    return json(
+      { ok: true, mixes, count: mixes.length },
+      200,
+      { "Cache-Control": "public, max-age=15" }
+    );
+  } catch (error) {
+    return json({ ok: true, mixes: [], error: String(error?.message ?? "db_error") });
+  }
+}
+
+function classifyMixEnd(scoreCT, scoreTT) {
+  if ((scoreCT === 10 && scoreTT === 0) || (scoreTT === 10 && scoreCT === 0)) {
+    return "liquidated";
+  }
+  if (scoreCT >= 16 || scoreTT >= 16) return "normal";
+  return "surrender";
+}
+
+function toIso(value) {
+  if (value === null || value === undefined || value === "") return null;
+
+  if (typeof value === "number" || /^\d+$/.test(String(value))) {
+    const seconds = Number(value);
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return new Date(seconds * 1000).toISOString();
+    }
+  }
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 function clampInt(value, min, max) {

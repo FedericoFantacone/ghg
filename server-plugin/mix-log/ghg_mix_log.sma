@@ -1,0 +1,722 @@
+/*
+ * GHG Mix Log · plugin AMXX independiente
+ *
+ * Detecta los mixes que maneja Competitive_Maker y guarda el resultado
+ * en el backend de GHG para la sección "Últimos mixes" de la web.
+ *
+ * NO toca ghg_anticheat.amxx, ghg_live_players.amxx, ghg_need.amxx,
+ * StatsX ni Competitive_Maker: solo observa.
+ *
+ * Detección:
+ *  - Inicio: hostname con "[TT ... - ... CT]" y amx_statsx_mix = 1.
+ *  - Fin: 16 con diferencia de 2, 17, fulminado 10-0, /surrender,
+ *         amx_statsx_mix = 0 o el hostname pierde el sufijo.
+ *
+ * Stats:
+ *  - Kills/deaths por DeathMsg.
+ *  - Asistencias: daño >= 30 al mismo enemigo en la ronda, si no fue el killer.
+ *  - HS, equipo, nombre y SteamID/IP.
+ */
+
+#include <amxmodx>
+#include <engine>
+#include <sockets>
+#include <csx>
+
+#pragma dynamic 32768
+
+#define MIX_HOST "api.ghg.liminal-code.com"
+#define MIX_PORT 8080
+#define CHECK_PERIOD 1.0
+#define CONNECT_TIMEOUT 10.0
+#define RESPONSE_TIMEOUT 5.0
+#define RETRY_PERIOD 5.0
+#define ASSIST_DAMAGE_MIN 30
+#define MAX_MIX_PLAYERS 32
+#define MAX_BODY 5120
+#define MAX_REQUEST 5632
+
+#if !defined GHG_API_IP
+    #define GHG_API_IP "104.21.66.237"
+#endif
+
+#if !defined GHG_SERVER_ADDRESS
+    #define GHG_SERVER_ADDRESS ""
+#endif
+
+#if !defined GHG_API_KEY
+    #define GHG_API_KEY ""
+#endif
+
+enum _:eMixPlayer
+{
+    mp_key[64],
+    mp_name[32],
+    mp_team[4],
+    mp_kills,
+    mp_deaths,
+    mp_assists,
+    mp_hs
+}
+
+new g_players[MAX_MIX_PLAYERS][eMixPlayer]
+new g_playerCount
+new g_dmg[MAX_MIX_PLAYERS][MAX_MIX_PLAYERS]
+
+new bool:g_active
+new bool:g_armed = true
+new g_scoreCT
+new g_scoreTT
+new g_startTime
+new g_endTime
+new g_startCvar
+new g_map[32]
+
+new g_address[64]
+new g_key[96]
+new Float:g_lastCheck
+
+new bool:g_pending
+new g_pendingBody[MAX_BODY]
+new g_sendAttempts
+new Float:g_lastSendTry
+
+new g_socket
+new Float:g_socketStart
+new bool:g_awaitResponse
+new Float:g_responseStart
+new g_request[MAX_REQUEST]
+new g_requestLen
+new g_response[768]
+new g_responseLen
+new g_chunk[512]
+
+public plugin_init()
+{
+    register_plugin("GHG Mix Log", "1.0.0", "Gran Hermano Gaming")
+
+    register_event("TeamScore", "OnTeamScore", "a")
+    register_event("RoundTime", "OnRoundStart", "bc")
+    register_event("DeathMsg", "OnDeathMsg", "a")
+    register_event("30", "OnIntermission", "a")
+    register_srvcmd("ghg_mix_status", "CmdMixStatus")
+
+    new embedded[64] = GHG_SERVER_ADDRESS
+    if (embedded[0])
+        copy(g_address, charsmax(g_address), embedded)
+    else
+        get_cvar_string("ghg_mix_address", g_address, charsmax(g_address))
+
+    new embeddedKey[96] = GHG_API_KEY
+    if (embeddedKey[0])
+        copy(g_key, charsmax(g_key), embeddedKey)
+    else
+        get_cvar_string("ghg_mix_key", g_key, charsmax(g_key))
+
+    if (g_address[0])
+        server_print("[GHG-MIX] BUILD 1.0.0 | Servidor: %s | Esperando mix", g_address)
+    else
+        server_print("[GHG-MIX] BUILD 1.0.0 | Servidor: SIN CONFIGURAR")
+}
+
+public server_frame()
+{
+    TickHttp()
+
+    if (get_gametime() - g_lastCheck < CHECK_PERIOD)
+        return
+
+    g_lastCheck = get_gametime()
+    CheckMixState()
+}
+
+public client_putinserver(id)
+{
+    if (g_active && !is_user_bot(id) && !is_user_hltv(id))
+        AddPlayer(id)
+}
+
+public client_disconnected(id)
+{
+    // Se conserva la entrada para que las stats del mix no se pierdan.
+}
+
+public OnTeamScore()
+{
+    if (!g_active)
+        return
+
+    new team[16]
+    read_data(1, team, charsmax(team))
+    new score = read_data(2)
+
+    if (team[0] == 'C' || team[0] == 'c')
+        g_scoreCT = score
+    else
+        g_scoreTT = score
+}
+
+public OnRoundStart()
+{
+    ClearDamage()
+}
+
+public OnDeathMsg()
+{
+    if (!g_active)
+        return
+
+    new killer = read_data(1)
+    new victim = read_data(2)
+    new hs = read_data(3)
+
+    new victimIndex = FindPlayerBySlot(victim)
+    if (victimIndex >= 0)
+    {
+        g_players[victimIndex][mp_deaths]++
+        UpdatePlayerInfo(victimIndex, victim)
+    }
+
+    new killerIndex = -1
+    if (killer > 0 && killer != victim)
+    {
+        killerIndex = FindPlayerBySlot(killer)
+        if (killerIndex >= 0)
+        {
+            g_players[killerIndex][mp_kills]++
+            if (hs)
+                g_players[killerIndex][mp_hs]++
+            UpdatePlayerInfo(killerIndex, killer)
+        }
+    }
+
+    if (killer > 0 && victimIndex >= 0)
+    {
+        for (new i = 0; i < g_playerCount; i++)
+        {
+            if (i == killerIndex || i == victimIndex)
+                continue
+            if (g_dmg[i][victimIndex] >= ASSIST_DAMAGE_MIN)
+                g_players[i][mp_assists]++
+        }
+    }
+}
+
+public client_damage(attacker, victim, damage, wpnindex, hitplace, TA)
+{
+    #pragma unused wpnindex, hitplace
+
+    if (!g_active || !attacker || !victim || attacker == victim || TA)
+        return
+
+    if (!is_user_connected(attacker) || !is_user_connected(victim))
+        return
+
+    if (get_user_team(attacker) == get_user_team(victim))
+        return
+
+    new a = FindPlayerBySlot(attacker)
+    new v = FindPlayerBySlot(victim)
+    if (a < 0 || v < 0)
+        return
+
+    g_dmg[a][v] += damage
+}
+
+public OnIntermission()
+{
+    if (g_active)
+        FinalizeMix("interrupted")
+}
+
+public CmdMixStatus()
+{
+    new hostname[128]
+    get_cvar_string("hostname", hostname, charsmax(hostname))
+
+    server_print("[GHG-MIX] activo=%d armado=%d score=%d-%d jugadores=%d pending=%d mixcvar=%d",
+        g_active, g_armed, g_scoreCT, g_scoreTT, g_playerCount, g_pending,
+        get_cvar_num("amx_statsx_mix"))
+    server_print("[GHG-MIX] hostname=%s", hostname)
+    return PLUGIN_HANDLED
+}
+
+stock CheckMixState()
+{
+    new hostname[128]
+    get_cvar_string("hostname", hostname, charsmax(hostname))
+
+    new bool:hasSuffix = (containi(hostname, "[TT") != -1 && containi(hostname, "CT]") != -1)
+    new mixCvar = get_cvar_num("amx_statsx_mix")
+
+    if (!g_active)
+    {
+        if (!g_armed)
+        {
+            // Rearma cuando el hostname vuelve a 0-0 o se limpia el mix.
+            if (mixCvar == 0 || !hasSuffix ||
+                (hasSuffix && mixCvar == 1 && contain(hostname, "0 - 0") != -1))
+                g_armed = true
+            return
+        }
+
+        if (hasSuffix && mixCvar == 1)
+            StartMix()
+        return
+    }
+
+    new total = g_scoreCT + g_scoreTT
+
+    if (get_cvar_num("cmaker_liquidated_enable") &&
+        ((g_scoreCT == 10 && g_scoreTT == 0) || (g_scoreTT == 10 && g_scoreCT == 0)))
+    {
+        FinalizeMix("liquidated")
+        return
+    }
+
+    if ((g_scoreCT >= 16 && g_scoreTT <= 14) ||
+        (g_scoreTT >= 16 && g_scoreCT <= 14) ||
+        g_scoreCT >= 17 || g_scoreTT >= 17)
+    {
+        FinalizeMix("")
+        return
+    }
+
+    if ((g_startCvar == 1 && mixCvar == 0) || !hasSuffix)
+    {
+        if (total > 0)
+            FinalizeMix("")
+        else
+            ResetMix()
+    }
+}
+
+stock StartMix()
+{
+    g_active = true
+    g_armed = true
+    g_scoreCT = 0
+    g_scoreTT = 0
+    g_startTime = get_systime()
+    g_endTime = 0
+    g_startCvar = get_cvar_num("amx_statsx_mix")
+    g_playerCount = 0
+    g_sendAttempts = 0
+    g_pending = false
+
+    get_mapname(g_map, charsmax(g_map))
+    ClearDamage()
+
+    for (new i = 0; i < MAX_MIX_PLAYERS; i++)
+    {
+        g_players[i][mp_key][0] = 0
+        g_players[i][mp_name][0] = 0
+        g_players[i][mp_team][0] = 0
+        g_players[i][mp_kills] = 0
+        g_players[i][mp_deaths] = 0
+        g_players[i][mp_assists] = 0
+        g_players[i][mp_hs] = 0
+    }
+
+    new players[32], count
+    get_players(players, count, "ch")
+    for (new i = 0; i < count; i++)
+    {
+        new id = players[i]
+        if (is_user_bot(id) || is_user_hltv(id))
+            continue
+        AddPlayer(id)
+    }
+
+    server_print("[GHG-MIX] INICIO | %s | %d jugadores", g_map, g_playerCount)
+}
+
+stock ResetMix()
+{
+    g_active = false
+    g_armed = false
+    g_scoreCT = 0
+    g_scoreTT = 0
+    g_playerCount = 0
+    g_pending = false
+    ClearDamage()
+}
+
+stock FinalizeMix(const forcedReason[])
+{
+    if (!g_active)
+        return
+
+    g_active = false
+    g_armed = false
+    g_endTime = get_systime()
+
+    new total = g_scoreCT + g_scoreTT
+    if (total <= 0 || g_playerCount <= 0)
+    {
+        ResetMix()
+        return
+    }
+
+    new reason[16]
+    if (forcedReason[0])
+    {
+        copy(reason, charsmax(reason), forcedReason)
+    }
+    else if ((g_scoreCT == 10 && g_scoreTT == 0) || (g_scoreTT == 10 && g_scoreCT == 0))
+    {
+        copy(reason, charsmax(reason), "liquidated")
+    }
+    else if (g_scoreCT >= 16 || g_scoreTT >= 16)
+    {
+        copy(reason, charsmax(reason), "normal")
+    }
+    else
+    {
+        copy(reason, charsmax(reason), "surrender")
+    }
+
+    UpdateConnectedPlayers()
+    BuildMatchBody(reason)
+
+    g_pending = true
+    g_sendAttempts = 0
+    g_lastSendTry = 0.0
+
+    server_print("[GHG-MIX] FIN | %d-%d | %s | %d min | %d jugadores",
+        g_scoreCT, g_scoreTT, reason,
+        (g_endTime - g_startTime) / 60, g_playerCount)
+}
+
+stock UpdateConnectedPlayers()
+{
+    for (new i = 0; i < g_playerCount; i++)
+    {
+        for (new id = 1; id <= MaxClients; id++)
+        {
+            if (!is_user_connected(id) || is_user_bot(id) || is_user_hltv(id))
+                continue
+
+            new key[64]
+            GetPlayerKey(id, key, charsmax(key))
+            if (equal(key, g_players[i][mp_key]))
+            {
+                UpdatePlayerInfo(i, id)
+                break
+            }
+        }
+    }
+}
+
+stock BuildMatchBody(const reason[])
+{
+    new winner[4]
+    if (g_scoreCT > g_scoreTT)
+        copy(winner, charsmax(winner), "CT")
+    else if (g_scoreTT > g_scoreCT)
+        copy(winner, charsmax(winner), "TT")
+    else
+        copy(winner, charsmax(winner), "")
+
+    new duration = g_endTime - g_startTime
+    if (duration < 0)
+        duration = 0
+
+    new safeMap[128]
+    JsonEscape(g_map, safeMap, charsmax(safeMap))
+
+    formatex(g_pendingBody, charsmax(g_pendingBody),
+        "{^"server^":^"%s^",^"map^":^"%s^",^"startedAt^":%d,^"endedAt^":%d,^"duration^":%d,^"scoreCT^":%d,^"scoreTT^":%d,^"winner^":^"%s^",^"endReason^":^"%s^",^"players^":[",
+        g_address, safeMap, g_startTime, g_endTime, duration,
+        g_scoreCT, g_scoreTT, winner, reason)
+
+    new total
+    for (new i = 0; i < g_playerCount; i++)
+    {
+        if (!g_players[i][mp_name][0])
+            continue
+
+        new safeName[96], safeKey[128], piece[256]
+        JsonEscape(g_players[i][mp_name], safeName, charsmax(safeName))
+        JsonEscape(g_players[i][mp_key], safeKey, charsmax(safeKey))
+
+        formatex(piece, charsmax(piece),
+            "%s{^"name^":^"%s^",^"steamid^":^"%s^",^"team^":^"%s^",^"kills^":%d,^"deaths^":%d,^"assists^":%d,^"hs^":%d}",
+            total > 0 ? "," : "", safeName, safeKey, g_players[i][mp_team],
+            g_players[i][mp_kills], g_players[i][mp_deaths],
+            g_players[i][mp_assists], g_players[i][mp_hs])
+
+        if (strlen(g_pendingBody) + strlen(piece) + 8 >= charsmax(g_pendingBody))
+            break
+
+        add(g_pendingBody, charsmax(g_pendingBody), piece)
+        total++
+    }
+
+    add(g_pendingBody, charsmax(g_pendingBody), "]}")
+}
+
+stock AddPlayer(id)
+{
+    new key[64], name[32]
+    GetPlayerKey(id, key, charsmax(key))
+    get_user_name(id, name, charsmax(name))
+
+    if (key[0])
+    {
+        for (new i = 0; i < g_playerCount; i++)
+        {
+            if (equal(g_players[i][mp_key], key))
+            {
+                copy(g_players[i][mp_name], 31, name)
+                GetTeamName(id, g_players[i][mp_team], 3)
+                return
+            }
+        }
+    }
+
+    if (g_playerCount >= MAX_MIX_PLAYERS)
+        return
+
+    copy(g_players[g_playerCount][mp_key], 63, key)
+    copy(g_players[g_playerCount][mp_name], 31, name)
+    GetTeamName(id, g_players[g_playerCount][mp_team], 3)
+    g_players[g_playerCount][mp_kills] = 0
+    g_players[g_playerCount][mp_deaths] = 0
+    g_players[g_playerCount][mp_assists] = 0
+    g_players[g_playerCount][mp_hs] = 0
+    g_playerCount++
+}
+
+stock UpdatePlayerInfo(index, id)
+{
+    if (index < 0 || index >= g_playerCount)
+        return
+
+    new name[32]
+    get_user_name(id, name, charsmax(name))
+    if (name[0])
+        copy(g_players[index][mp_name], 31, name)
+
+    GetTeamName(id, g_players[index][mp_team], 3)
+}
+
+stock FindPlayerBySlot(id)
+{
+    if (id <= 0 || id > MaxClients || !is_user_connected(id))
+        return -1
+
+    new key[64]
+    GetPlayerKey(id, key, charsmax(key))
+    if (!key[0])
+        return -1
+
+    for (new i = 0; i < g_playerCount; i++)
+    {
+        if (equal(g_players[i][mp_key], key))
+            return i
+    }
+
+    return -1
+}
+
+stock GetPlayerKey(id, out[], len)
+{
+    new authid[35]
+    get_user_authid(id, authid, charsmax(authid))
+
+    if (authid[0] && !equal(authid, "STEAM_ID_PENDING") && !equal(authid, "VALVE_ID_PENDING"))
+    {
+        copy(out, len, authid)
+        return
+    }
+
+    get_user_ip(id, out, len, 1)
+}
+
+stock GetTeamName(id, out[], len)
+{
+    switch (get_user_team(id))
+    {
+        case 1: copy(out, len, "TT")
+        case 2: copy(out, len, "CT")
+        default: copy(out, len, "SPEC")
+    }
+}
+
+stock ClearDamage()
+{
+    for (new i = 0; i < MAX_MIX_PLAYERS; i++)
+    {
+        for (new j = 0; j < MAX_MIX_PLAYERS; j++)
+            g_dmg[i][j] = 0
+    }
+}
+
+/* ============================ HTTP ============================ */
+
+stock TickHttp()
+{
+    if (!g_pending || g_socket > 0)
+    {
+        PollSocket()
+        return
+    }
+
+    if (g_lastSendTry > 0.0 && get_gametime() - g_lastSendTry < RETRY_PERIOD)
+        return
+
+    g_lastSendTry = get_gametime()
+    SendPending()
+}
+
+stock SendPending()
+{
+    if (g_sendAttempts >= 6)
+    {
+        g_pending = false
+        server_print("[GHG-MIX] No se pudo guardar el mix despues de 6 intentos.")
+        return
+    }
+
+    g_sendAttempts++
+    g_responseLen = 0
+    g_response[0] = 0
+
+    formatex(g_request, charsmax(g_request),
+        "POST /api/v1/mixes HTTP/1.1^r^nHost: %s^r^nUser-Agent: GHG-MIX-AMXX/1.0^r^nAccept: */*^r^nContent-Type: application/json^r^nX-GHG-Key: %s^r^nContent-Length: %d^r^nConnection: close^r^n^r^n%s",
+        MIX_HOST, g_key, strlen(g_pendingBody), g_pendingBody)
+
+    g_requestLen = strlen(g_request)
+    if (g_requestLen < 50)
+    {
+        g_pending = false
+        return
+    }
+
+    new error
+    g_socket = socket_open(GHG_API_IP, MIX_PORT, SOCKET_TCP, error, SOCK_NON_BLOCKING)
+    if (g_socket <= 0)
+    {
+        g_socket = 0
+        server_print("[GHG-MIX] No se pudo crear el socket (error %d).", error)
+        return
+    }
+
+    g_socketStart = get_gametime()
+    g_awaitResponse = false
+}
+
+stock PollSocket()
+{
+    if (g_socket <= 0)
+        return
+
+    if (g_awaitResponse)
+    {
+        if (get_gametime() - g_responseStart > RESPONSE_TIMEOUT)
+        {
+            HandleResponse()
+            socket_close(g_socket)
+            g_socket = 0
+            g_awaitResponse = false
+            return
+        }
+
+        if (!socket_is_readable(g_socket, 0))
+            return
+
+        new len = socket_recv(g_socket, g_chunk, charsmax(g_chunk))
+        if (len > 0)
+        {
+            if (g_responseLen + len < charsmax(g_response))
+            {
+                for (new i = 0; i < len; i++)
+                    g_response[g_responseLen + i] = g_chunk[i]
+                g_responseLen += len
+                g_response[g_responseLen] = 0
+            }
+            return
+        }
+
+        HandleResponse()
+        socket_close(g_socket)
+        g_socket = 0
+        g_awaitResponse = false
+        return
+    }
+
+    if (get_gametime() - g_socketStart > CONNECT_TIMEOUT)
+    {
+        socket_close(g_socket)
+        g_socket = 0
+        server_print("[GHG-MIX] Timeout de conexion con Cloudflare.")
+        return
+    }
+
+    if (!socket_is_writable(g_socket, 0))
+        return
+
+    new sent = socket_send(g_socket, g_request, g_requestLen)
+    if (sent <= 0)
+    {
+        socket_close(g_socket)
+        g_socket = 0
+        server_print("[GHG-MIX] Fallo el envio al backend.")
+        return
+    }
+
+    if (sent < g_requestLen)
+    {
+        for (new i = 0; i < g_requestLen - sent; i++)
+            g_request[i] = g_request[i + sent]
+
+        g_requestLen -= sent
+        return
+    }
+
+    g_awaitResponse = true
+    g_responseStart = get_gametime()
+}
+
+stock HandleResponse()
+{
+    if (g_responseLen <= 0)
+        return
+
+    if (contain(g_response, "200") != -1)
+    {
+        g_pending = false
+        g_sendAttempts = 0
+        server_print("[GHG-MIX] Mix guardado en el backend. (%d-%d)", g_scoreCT, g_scoreTT)
+    }
+    else
+    {
+        g_pending = false
+        server_print("[GHG-MIX] El backend rechazo el mix.")
+    }
+}
+
+stock JsonEscape(const src[], dest[], len)
+{
+    new j
+    for (new i = 0; src[i] != 0 && j < len - 2; i++)
+    {
+        new c = src[i]
+
+        if (c == 34 || c == 92)
+        {
+            dest[j++] = 92
+            dest[j++] = c
+        }
+        else if (c < 32)
+        {
+            dest[j++] = ' '
+        }
+        else
+        {
+            dest[j++] = c
+        }
+    }
+    dest[j] = 0
+}

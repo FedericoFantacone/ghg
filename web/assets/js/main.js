@@ -575,6 +575,147 @@
   loadServerStatus();
   setInterval(loadServerStatus, 15000);
 
+  /* ----------------------------- Mix history ----------------------------- */
+
+  const mixList = $("#mixList");
+  const mixCount = $("#mixCount");
+  const mixLabel = $("#mixLabel");
+  let lastMixSignature = null;
+
+  const mixDateFormat = new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  const reasonLabels = {
+    normal: "Normal",
+    liquidated: "Fulminado 10-0",
+    surrender: "Surrender",
+    interrupted: "Interrumpido",
+  };
+
+  const formatMixDate = (value) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "—";
+    const parts = mixDateFormat.formatToParts(date);
+    const get = (type) => parts.find((part) => part.type === type)?.value ?? "";
+    const pad = (value) => String(value).padStart(2, "0");
+    return `${pad(get("day"))}/${pad(get("month"))} · ${pad(get("hour"))}:${pad(get("minute"))}`;
+  };
+
+  const formatDuration = (seconds) => {
+    const minutes = Math.max(0, Math.round(Number(seconds) / 60));
+    return `${minutes} min`;
+  };
+
+  const mixCard = (mix) => {
+    const players = Array.isArray(mix.players) ? mix.players : [];
+    const winner = mix.winner === "CT" || mix.winner === "TT" ? mix.winner : null;
+    const winnerClass = winner ? winner.toLowerCase() : "";
+    const winnerLabel = winner ? `GANÓ ${winner}` : "SIN RESULTADO";
+    const reason = reasonLabels[mix.endReason] || "Normal";
+
+    const rows = players.map((player, index) => {
+      const team = player.team === "CT" || player.team === "TT" ? player.team : "SPEC";
+      const kd = Number.isFinite(Number(player.kd)) ? Number(player.kd).toFixed(2) : "0.00";
+      return `<li class="mix-row">
+        <span class="pos">${String(index + 1).padStart(2, "0")}</span>
+        <span class="name" title="${escapeAttr(player.name)}">${escapeHtml(player.name)}</span>
+        <span class="team ${team.toLowerCase()}">${team}</span>
+        <span class="num">${Number(player.kills) || 0}</span>
+        <span class="num">${Number(player.assists) || 0}</span>
+        <span class="num">${Number(player.deaths) || 0}</span>
+        <span class="kd" title="K/D con asistencias sumadas a kills">${kd}</span>
+      </li>`;
+    }).join("");
+
+    const mvp = mix.mvpName
+      ? `<span>MVP <b>${escapeHtml(mix.mvpName)}</b> · ${Number(mix.mvpKills) || 0} kills</span>`
+      : "";
+
+    return `<article class="mix-card" data-mix-id="${Number(mix.id) || 0}">
+      <button class="mix-summary" type="button" aria-expanded="false">
+        <span class="mix-ident">
+          <span class="mix-server">${escapeHtml(mix.serverLabel || mix.server || "Servidor")}</span>
+          <span class="mix-date">${formatMixDate(mix.endedAt)}</span>
+        </span>
+        <span class="mix-map">${escapeHtml(mix.map || "—")}</span>
+        <span class="mix-score"><b class="ct">${Number(mix.scoreCT) || 0}</b><i>:</i><b class="tt">${Number(mix.scoreTT) || 0}</b></span>
+        <span class="mix-winner ${winnerClass}">${winnerLabel}</span>
+        <span class="mix-duration">${formatDuration(mix.duration)}</span>
+        <span class="mix-chevron" aria-hidden="true">+</span>
+      </button>
+      <div class="mix-detail">
+        <div class="mix-meta">
+          ${mvp}
+          <span>${reason}</span>
+          <span>${players.length} jugadores</span>
+        </div>
+        <div class="mix-table">
+          <div class="mix-table-head"><span>#</span><span>Jugador</span><span>Eq.</span><span>K</span><span>A</span><span>D</span><span>K/D</span></div>
+          <ol>${rows || `<li class="mix-row"><span class="name">Sin datos de jugadores.</span></li>`}</ol>
+        </div>
+      </div>
+    </article>`;
+  };
+
+  const loadMixes = async () => {
+    if (!mixList) return;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/mixes?limit=40`, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const data = await response.json();
+      const mixes = Array.isArray(data.mixes) ? data.mixes : [];
+
+      if (mixCount) mixCount.textContent = String(mixes.length).padStart(2, "0");
+      if (mixLabel) mixLabel.textContent = mixes.length === 1 ? "MIX" : "MIXES";
+
+      const signature = mixes.map((mix) => mix.id).join(",");
+      if (lastMixSignature !== null && signature === lastMixSignature) return;
+      lastMixSignature = signature;
+
+      if (!mixes.length) {
+        mixList.innerHTML = `<div class="mix-empty">Todavía no hay mixes registrados. Cuando se juegue el próximo, aparece acá.</div>`;
+        return;
+      }
+
+      mixList.innerHTML = mixes.map(mixCard).join("");
+    } catch {
+      if (!mixList.querySelector(".mix-card")) {
+        mixList.innerHTML = `<div class="mix-empty">No se pudieron cargar los mixes.</div>`;
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
+  if (mixList) {
+    mixList.addEventListener("click", (event) => {
+      const summary = event.target.closest(".mix-summary");
+      if (!summary) return;
+      const card = summary.closest(".mix-card");
+      if (!card) return;
+      const open = card.classList.toggle("open");
+      summary.setAttribute("aria-expanded", String(open));
+    });
+  }
+
+  loadMixes();
+  setInterval(loadMixes, 30000);
+
   /* ----------------------------- Expandable servers ----------------------------- */
 
   serverCards.forEach((card) => {

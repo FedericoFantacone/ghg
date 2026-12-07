@@ -97,6 +97,8 @@ ADMIN_KEY=admin-test
 | `POST` | `/api/v1/servers/players` | `X-GHG-Key` |
 | `POST` | `/api/v1/need` | `X-GHG-Key` |
 | `GET` | `/api/v1/need/poll` | `X-GHG-Key` |
+| `POST` | `/api/v1/mixes` | `X-GHG-Key` |
+| `GET` | `/api/v1/mixes` | — |
 | `GET` | `/api/v1/version/latest` | — |
 | `GET`/`HEAD` | `/api/v1/download` | — |
 | `POST` | `/api/v1/reports` | `X-GHG-Key` |

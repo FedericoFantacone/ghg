@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261211">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261213">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -41,6 +41,7 @@
 
       <nav class="main-nav" id="mainNav" aria-label="Navegación principal">
         <a href="#servidores">Servidores</a>
+        <a href="#mix">Mixes</a>
         <a href="#anticheat">AntiCheat</a>
         <a href="#descargar">Descargar</a>
         <a href="#faq">FAQ</a>
@@ -281,12 +282,31 @@
       </div>
     </section>
 
+    <!-- ============================= MIXES ============================= -->
+    <section class="section mixes" id="mix">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="kicker"><span>02</span> Historial</p>
+            <h2>Últimos mixes.<br><span class="muted">Resultados y K/D.</span></h2>
+          </div>
+          <div class="section-aside">
+            <p>Los últimos 40 mixes jugados en la red GHG. Apretá una tarjeta para ver el score, el MVP y el K/D de cada jugador.</p>
+            <p class="section-meta mono"><span id="mixCount">—</span> <span id="mixLabel">MIXES</span></p>
+          </div>
+        </div>
+        <div class="mix-list" id="mixList">
+          <div class="mix-empty">Cargando mixes…</div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============================= ANTICHEAT ============================= -->
     <section class="section anticheat" id="anticheat">
       <div class="container">
         <div class="section-head">
           <div>
-            <p class="kicker"><span>02</span> Tecnología GHG</p>
+            <p class="kicker"><span>03</span> Tecnología GHG</p>
             <h2>Detecta lo que<br><span class="muted">el servidor no ve.</span></h2>
           </div>
           <div class="section-aside">
@@ -341,7 +361,7 @@
     <section class="section download" id="descargar">
       <div class="container download-grid">
         <div class="download-copy">
-          <p class="kicker"><span>03</span> Descarga</p>
+          <p class="kicker"><span>04</span> Descarga</p>
           <h2>Instalá. Abrí.<br><span class="muted">Jugá.</span></h2>
           <p class="download-lead">Un solo ejecutable portable para Windows 10 y 11. Ejecutalo como administrador para que el análisis de <code>hl.exe</code> sea completo.</p>
 
@@ -388,7 +408,7 @@
     <section class="section faq" id="faq">
       <div class="container faq-inner">
         <div class="faq-head">
-          <p class="kicker"><span>04</span> Preguntas</p>
+          <p class="kicker"><span>05</span> Preguntas</p>
           <h2>Antes de entrar.</h2>
           <p>Lo que se pregunta todo el mundo la primera vez.</p>
         </div>
@@ -465,6 +485,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/js/main.js?v=20261211"></script>
+  <script src="assets/js/main.js?v=20261213"></script>
 </body>
 </html>
