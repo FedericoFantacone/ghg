@@ -2,19 +2,18 @@
 /*
  * GHG AntiCheat · puente de estado de servidores CS 1.6
  *
- * Cloudflare Workers no soporta UDP, y los servidores GoldSource solo
- * responden consultas A2S por UDP. Este script corre en una máquina con Node
- * (por ejemplo una de las PCs o un servidor), consulta los tres servers y
- * publica el resultado en el Worker, que lo guarda en D1 para la web.
+ * Consulta los tres servidores por UDP (A2S_INFO + A2S_PLAYER) y publica
+ * el resultado en el Worker, que lo guarda en D1 para la web.
  *
  * Uso:
- *   API_KEY=tu-clave node server-status-bridge.js
+ *   API_KEY=tu-clave node server-status-bridge.cjs
  *
  * Variables de entorno:
  *   API_URL   default https://api.ghg.liminal-code.com
  *   API_KEY   requerida (misma API_KEY del Worker)
  *   INTERVAL  default 30000 (ms)
  *   TIMEOUT   default 3000 (ms)
+ *   MAXPLAYERS  límite de jugadores por server a publicar (default 32)
  */
 
 const dgram = require("node:dgram");
@@ -23,6 +22,7 @@ const API_URL = (process.env.API_URL || "https://api.ghg.liminal-code.com").repl
 const API_KEY = process.env.API_KEY || "";
 const INTERVAL = Math.max(5000, Number(process.env.INTERVAL) || 30000);
 const TIMEOUT = Math.max(500, Number(process.env.TIMEOUT) || 3000);
+const MAX_PLAYERS = Math.max(1, Math.min(64, Number(process.env.MAXPLAYERS) || 32));
 
 const SERVERS = [
   { address: "45.235.98.64:27015", host: "45.235.98.64", port: 27015 },
@@ -30,27 +30,38 @@ const SERVERS = [
   { address: "45.235.99.18:27016", host: "45.235.99.18", port: 27016 },
 ];
 
-const REQUEST = Buffer.concat([
+const INFO_REQUEST = Buffer.concat([
   Buffer.from([0xff, 0xff, 0xff, 0xff]),
   Buffer.from("TSource Engine Query\0", "ascii"),
 ]);
 
-function queryA2s(server) {
+function udpQuery(host, port, request, expectedType, timeout) {
   return new Promise(resolve => {
     const socket = dgram.createSocket("udp4");
     let settled = false;
+    let data = Buffer.alloc(0);
+    const start = Date.now();
 
     const finish = result => {
       if (settled) return;
       settled = true;
-      socket.close();
+      try { socket.close(); } catch {}
       resolve(result);
     };
 
-    socket.once("message", msg => finish(parseInfo(msg, server)));
-    socket.once("error", err => finish({ address: server.address, error: err.code }));
-    socket.send(REQUEST, server.port, server.host);
-    setTimeout(() => finish({ address: server.address, error: "timeout" }), TIMEOUT);
+    socket.on("message", msg => {
+      data = Buffer.concat([data, msg]);
+      if (expectedType !== null && data.length >= 5 && data[4] === expectedType) {
+        finish({ ok: true, data, ping: Date.now() - start });
+      } else if (expectedType === null) {
+        finish({ ok: true, data, ping: Date.now() - start });
+      }
+    });
+    socket.on("error", err => finish({ error: err.code }));
+    socket.send(request, port, host);
+    setTimeout(() => finish(data.length > 0
+      ? { ok: true, data, ping: Date.now() - start }
+      : { error: "timeout" }), timeout);
   });
 }
 
@@ -68,50 +79,88 @@ function parseInfo(msg, server) {
   let p = 4;
   const type = msg[p++];
   if (type !== 0x6d && type !== 0x49) {
-    return { address: server.address, error: `unexpected_type_${type.toString(16)}` };
+    return { address: server.address, error: "unexpected_type_" + type.toString(16) };
   }
-
-  // GoldSource (type 'm') responde con 5 cadenas:
-  //   address\0, hostname\0, map\0, gameDir\0, description\0
-  // Source (type 'I') usa 4 cadenas + version + appid.
+  if (type === 0x49) p++; // version
   const strings = [];
-  const stringCount = type === 0x6d ? 5 : 4;
-  for (let i = 0; i < stringCount; i++) {
+  const count = type === 0x6d ? 5 : 4;
+  for (let i = 0; i < count; i++) {
     const value = readString(msg, p);
     strings.push(value.value);
     p = value.next;
   }
-
-  const address = strings[0] || server.address;
-  const name = type === 0x6d ? strings[1] : strings[0];
-  const map = type === 0x6d ? strings[2] : strings[1];
+  const hostname = (type === 0x6d ? strings[1] : strings[0]).slice(0, 128);
+  const map = (type === 0x6d ? strings[2] : strings[1]).slice(0, 64);
 
   if (type === 0x49) p += 2; // appid
 
-  // Buscar el par players/maxPlayers: números plausibles seguidos de
-  // dedicado (D/L/P o d/l/p) o del protocolo (48 = 0x30).
   const dedicated = b => [0x44, 0x4c, 0x50, 0x64, 0x6c, 0x70, 0x30].includes(b);
   let players = 0;
   let maxPlayers = 0;
-
   for (let i = p; i < Math.min(p + 6, msg.length - 1); i++) {
-    const a = msg[i];
-    const b = msg[i + 1];
-    if (a <= 128 && b >= a && b <= 128 && dedicated(msg[i + 2])) {
-      players = a;
-      maxPlayers = b;
+    if (msg[i] <= 128 && msg[i + 1] >= msg[i] && msg[i + 1] <= 128 && dedicated(msg[i + 2])) {
+      players = msg[i];
+      maxPlayers = msg[i + 1];
       break;
     }
   }
 
-  if (address && address.includes(":")) server.displayAddress = address;
+  return { address: server.address, hostname, map, players, maxPlayers };
+}
+
+async function queryPlayers(server, timeout) {
+  const players = [];
+
+  // 1) pedir challenge
+  const challengeReq = Buffer.concat([Buffer.from([0xff, 0xff, 0xff, 0xff, 0x55, 0, 0, 0, 0])]);
+  const challengeRes = await udpQuery(server.host, server.port, challengeReq, 0x41, timeout);
+  if (!challengeRes.ok || !challengeRes.data || challengeRes.data.length < 9) return players;
+
+  const challenge = challengeRes.data.subarray(5, 9);
+
+  // 2) pedir la lista
+  const playerReq = Buffer.concat([Buffer.from([0xff, 0xff, 0xff, 0xff, 0x55]), challenge]);
+  const playerRes = await udpQuery(server.host, server.port, playerReq, 0x44, timeout);
+  if (!playerRes.ok || !playerRes.data || playerRes.data[4] !== 0x44) return players;
+
+  const buf = playerRes.data;
+  const count = buf[5];
+  let p = 6;
+  for (let i = 0; i < count && p < buf.length && players.length < MAX_PLAYERS; i++) {
+    p++; // index
+    const name = readString(buf, p); p = name.next;
+    if (p + 8 > buf.length) break;
+    const score = buf.readInt32LE(p); p += 4;
+    const duration = buf.readFloatLE(p); p += 4;
+    if (name.value) players.push({ name: name.value.slice(0, 64), score, duration: Math.round(duration) });
+  }
+
+  return players;
+}
+
+async function queryServer(server) {
+  const infoRes = await udpQuery(server.host, server.port, INFO_REQUEST, 0x6d, TIMEOUT);
+  const info = infoRes.ok ? parseInfo(infoRes.data, server) : { address: server.address, error: infoRes.error || "timeout" };
+
+  if (info.error) {
+    return { address: server.address, error: info.error };
+  }
+
+  let players = [];
+  try {
+    players = await queryPlayers(server, TIMEOUT);
+  } catch {
+    players = [];
+  }
 
   return {
     address: server.address,
-    hostname: String(name).slice(0, 128),
-    map: String(map).slice(0, 64),
-    players,
-    maxPlayers,
+    hostname: info.hostname,
+    map: info.map,
+    players: info.players,
+    maxPlayers: info.maxPlayers,
+    ping: infoRes.ping ?? null,
+    playerList: players,
   };
 }
 
@@ -142,12 +191,16 @@ async function publish(servers) {
 }
 
 async function tick() {
-  const results = await Promise.all(SERVERS.map(queryA2s));
-  const servers = results.filter(r => !r.error);
+  const results = await Promise.all(SERVERS.map(queryServer));
+  const servers = [];
 
   for (const result of results) {
-    if (result.error) console.warn(`[ghg] ${result.address}: ${result.error}`);
-    else console.log(`[ghg] ${result.address}: ${result.players}/${result.maxPlayers} · ${result.map}`);
+    if (result.error) {
+      console.warn(`[ghg] ${result.address}: ${result.error}`);
+      continue;
+    }
+    console.log(`[ghg] ${result.address}: ${result.players}/${result.maxPlayers} · ${result.map} · ${result.playerList.length} jugadores`);
+    servers.push(result);
   }
 
   await publish(servers);

@@ -14,6 +14,7 @@ public sealed class MemoryScanResult
     public int WritableExecutableRegions { get; set; }
     public int CodeSectionsChecked { get; set; }
     public int CodeSectionMismatches { get; set; }
+    public int CoreCodePatches { get; set; }
     public bool DebuggerAttached { get; set; }
     public int HardwareBreakpointThreads { get; set; }
     public int ManualMappedImages { get; set; }
@@ -29,6 +30,22 @@ public sealed class MemoryScanResult
 public sealed class MemoryInspector
 {
     private const long MaxUserAddress = 0x7FFF0000L;
+
+    // Módulos que Steam/el runtime parchean legítimamente en memoria.
+    private static readonly HashSet<string> RuntimePatched = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "mss32.dll", "miles32.dll", "sdl2.dll", "steam_api.dll", "steam_api64.dll",
+        "steamclient.dll", "tier0.dll", "vstdlib.dll", "crashhandler.dll",
+        "gameoverlayrenderer.dll", "gameoverlayrenderer64.dll", "binkw32.dll",
+        "fmodex.dll", "d3d9.dll", "dsound.dll", "opengl32.dll", "winmm.dll"
+    };
+
+    // Módulos esenciales: si su código cambió, es señal real.
+    private static readonly HashSet<string> CoreModules = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "hl.exe", "client.dll", "engine.dll", "hw.dll", "sw.dll", "d3d.dll",
+        "gameui.dll", "mp.dll", "vgui.dll", "vgui2.dll"
+    };
 
     public MemoryScanResult Scan(GameInfo game, IReadOnlyList<ModuleSnapshot> modules)
     {
@@ -89,15 +106,12 @@ public sealed class MemoryInspector
 
         if (result.CodeSectionMismatches > 0)
         {
-            var core = result.PatchedModules.Any(name =>
-                name.Equals("hl.exe", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("client.dll", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("engine.dll", StringComparison.OrdinalIgnoreCase));
+            var core = result.CoreCodePatches > 0;
 
             result.Findings.Add(new Finding(
                 "MEM_CODE_PATCH",
-                "Código del juego modificado en memoria",
-                core ? SecurityLevel.Suspicious : SecurityLevel.Warning,
+                core ? "Código del juego modificado en memoria" : "Módulos secundarios con código distinto",
+                core ? SecurityLevel.Suspicious : SecurityLevel.Info,
                 $"{result.CodeSectionMismatches} módulo(s) con .text distinto al archivo en disco: {string.Join(", ", result.PatchedModules.Take(5))}"));
         }
 
@@ -461,6 +475,7 @@ public sealed class MemoryInspector
             .Where(m => !m.IsSystemModule && m.Reason != "Overlay conocido")
             // Incluir los archivos del juego aunque estén dentro de Steam.
             .Where(m => !m.IsSteamModule || IsInsideGameDirectory(m.FilePath!, gameDir))
+            .Where(m => !RuntimePatched.Contains(m.Name))
             .OrderBy(m => ModulePriority(m.Name))
             .Take(12)
             .ToList();
@@ -488,6 +503,8 @@ public sealed class MemoryInspector
                     {
                         result.CodeSectionMismatches++;
                         result.PatchedModules.Add(module.Name);
+                        if (CoreModules.Contains(module.Name))
+                            result.CoreCodePatches++;
                     }
                     result.CodeSectionsChecked++;
                 }

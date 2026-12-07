@@ -20,8 +20,11 @@
 
 #include <amxmodx>
 #include <amxmisc>
+#include <sockets>
 
-new Trie:g_tInfo
+new g_statusEnabled;
+new g_statusHost[64];
+new g_statusPort;
 
 public plugin_init()
 {
@@ -32,6 +35,9 @@ public plugin_init()
     register_cvar("ghg_mode", "2")
     register_cvar("ghg_download_url", "https://ghg.liminal-code.com/#descargar")
     register_cvar("ghg_prefix", "[GHG]")
+    register_cvar("ghg_status_report", "1")
+    register_cvar("ghg_status_host", "127.0.0.1")
+    register_cvar("ghg_status_port", "27020")
 
     register_clcmd("ghg_verify", "cmdVerify")
     register_clcmd("say /anticheat", "cmdAntiCheat")
@@ -41,6 +47,12 @@ public plugin_init()
     register_clcmd("say /obligar", "cmdObligar")
     register_clcmd("say_team /obligar", "cmdObligar")
     register_srvcmd("ghg_mode", "cmdGGMode")
+
+    g_statusEnabled = get_cvar_num("ghg_status_report")
+    get_cvar_string("ghg_status_host", g_statusHost, charsmax(g_statusHost))
+    g_statusPort = get_cvar_num("ghg_status_port")
+
+    set_task(60.0, "StatusSync", 0, _, _, "b")
 
     server_print("[GHG] Plugin v1.0.0 cargado | Modo: %d", get_cvar_num("ghg_mode"))
 }
