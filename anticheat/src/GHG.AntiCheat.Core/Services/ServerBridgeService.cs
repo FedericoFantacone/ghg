@@ -9,7 +9,7 @@ public sealed class ServerBridgeService
     public const string ConfigLine = "setinfo \"ghg\" \"1\"";
     public const string Marker = "// GHG AntiCheat - verificacion de presencia";
 
-    private readonly List<string> _writtenPaths = new();
+    private static readonly List<string> WrittenPaths = new();
 
     public bool EnsureVerificationFile(GameInfo game)
     {
@@ -46,7 +46,7 @@ public sealed class ServerBridgeService
 
             File.WriteAllLines(path, lines);
             AppLogger.Info("server-plugin", $"Verificacion escrita en: {path}");
-            if (!_writtenPaths.Contains(path)) _writtenPaths.Add(path);
+            if (!WrittenPaths.Contains(path)) WrittenPaths.Add(path);
             return true;
         }
         catch (Exception ex)
@@ -58,35 +58,32 @@ public sealed class ServerBridgeService
 
     public void RemoveVerificationFile()
     {
-        foreach (var path in _writtenPaths.ToList())
+        // Limpiar la ruta recordada y, si existe, la de la instalación actual.
+        var paths = new List<string>(WrittenPaths);
+
+        foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             try
             {
-                if (File.Exists(path))
-                {
-                    var lines = File.ReadAllLines(path).ToList();
-                    lines.RemoveAll(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""));
-                    File.WriteAllLines(path, lines);
-                    AppLogger.Info("server-plugin", $"Verificacion eliminada de: {path}");
-                }
+                if (!File.Exists(path)) continue;
+                var lines = File.ReadAllLines(path).ToList();
+                if (!lines.Any(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""))) continue;
+
+                lines.RemoveAll(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""));
+                File.WriteAllLines(path, lines);
+                AppLogger.Info("server-plugin", $"Verificacion eliminada de: {path}");
             }
             catch (Exception ex)
             {
                 AppLogger.Warn("server-plugin", $"No se pudo eliminar la verificacion de {path}", ex);
             }
         }
-        _writtenPaths.Clear();
+
+        WrittenPaths.Clear();
     }
 
-    /// <summary>
-    /// Borra el setinfo y cierra hl.exe. Se llama al cerrar la app.
-    /// </summary>
-    public async Task ShutdownAndCloseGameAsync(CancellationToken token = default)
+    public void CloseGame()
     {
-        RemoveVerificationFile();
-        AppLogger.Info("server-plugin", "Verificacion eliminada. Cerrando hl.exe...");
-
-        // Cerrar hl.exe
         try
         {
             foreach (var proc in Process.GetProcessesByName("hl"))
@@ -106,15 +103,27 @@ public sealed class ServerBridgeService
         {
             AppLogger.Warn("server-plugin", "Error al cerrar hl.exe", ex);
         }
+    }
 
-        // Esperar 2-3 segundos para que el cierre se procese
-        try
-        {
-            await Task.Delay(2500, token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            // Cancelado, seguir.
-        }
+    /// <summary>
+    /// Borra el setinfo y cierra hl.exe. Se llama al cerrar la app.
+    /// </summary>
+    public async Task ShutdownAndCloseGameAsync(CancellationToken token = default)
+    {
+        // 1) Cerrar hl.exe primero (forzado, para que no reescriba config.cfg).
+        AppLogger.Info("server-plugin", "Cerrando hl.exe...");
+        CloseGame();
+
+        // 2) Esperar a que el proceso muera antes de tocar config.cfg.
+        try { await Task.Delay(1000, token).ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
+
+        // 3) Borrar el setinfo de config.cfg.
+        RemoveVerificationFile();
+        AppLogger.Info("server-plugin", "Verificacion eliminada de config.cfg.");
+
+        // 4) Esperar 2-3 segundos antes de cerrar la app.
+        try { await Task.Delay(2000, token).ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
     }
 }

@@ -14,8 +14,9 @@ public sealed class MonitoringService : IDisposable
     private readonly MemoryInspector _memoryInspector = new();
     private readonly DriverInspector _driverInspector = new();
     private readonly ConfigInspector _configInspector = new();
+    public ServerBridgeService ServerBridge => _serverBridge;
+    private readonly ServerBridgeService _serverBridge = new();
     private readonly LaunchMonitor _launchMonitor = new();
-    public readonly ServerBridgeService ServerBridge = new();
     private DriverScanResult? _driverResult;
     private List<Finding> _configFindings = new();
     private readonly FileIntegrityService _fileIntegrity = new();

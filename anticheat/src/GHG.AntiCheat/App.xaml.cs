@@ -46,8 +46,9 @@ public partial class App : Application
     {
         try
         {
-            if (Current?.MainWindow is MainWindow mw)
-                mw.DisposeViewModel();
+            var bridge = new GHG.AntiCheat.Core.Services.ServerBridgeService();
+            bridge.CloseGame();
+            bridge.RemoveVerificationFile();
         }
         catch { /* best effort */ }
 
