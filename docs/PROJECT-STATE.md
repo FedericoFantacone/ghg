@@ -315,8 +315,8 @@ Build de prueba:
 ```text
 anticheat/publish/GHG.AntiCheat.exe
 versión 1.0.2.0
-61.334.870 bytes
-SHA-256 093514F42B10F37CFF510D021FD84A3FEF8CAC7EEA8429040DD849A2A8044405
+61.334.866 bytes
+SHA-256 57F9E9006E992B8C7B9AFB638C7BDFE2A03BB794F451694E3078122D86BC6626
 ```
 
 No está publicado en GitHub/D1 todavía. El plugin AMXX del anticheat **no se tocó**.

@@ -71,7 +71,7 @@ public sealed class MemoryInspector
             result.Findings.Add(new Finding(
                 "MEM_ACCESS_DENIED",
                 "No se pudo inspeccionar la memoria del juego",
-                SecurityLevel.Suspicious,
+                SecurityLevel.Warning,
                 "Ejecutá GHG AntiCheat como administrador para inspeccionar la memoria de hl.exe."));
         }
 

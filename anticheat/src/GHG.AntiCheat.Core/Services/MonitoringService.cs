@@ -316,7 +316,7 @@ public sealed class MonitoringService : IDisposable
                 findings.Add(new Finding(
                     "MODULE_ACCESS_DENIED",
                     "No se pudieron leer los módulos del juego",
-                    SecurityLevel.Suspicious,
+                    SecurityLevel.Warning,
                     "Ejecutá GHG AntiCheat como administrador para inspeccionar DLLs y técnicas de inyección."));
             }
 
@@ -333,7 +333,7 @@ public sealed class MonitoringService : IDisposable
                 findings.Add(new Finding(
                     "ELEVATION_REQUIRED",
                     "Ejecutá GHG AntiCheat como administrador",
-                    SecurityLevel.Suspicious,
+                    SecurityLevel.Warning,
                     "Sin permisos de administrador el análisis de hl.exe queda incompleto. Cerrá la app y abrila como administrador."));
             }
 
