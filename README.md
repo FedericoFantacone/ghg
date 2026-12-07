@@ -166,6 +166,7 @@ El autotest cubre entorno x86, motor de clasificación, integridad de archivos c
 
 ## Documentación
 
+- [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md) — **estado actual de producción, versiones, despliegue y cuidados. Empezar por acá.**
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — diseño y flujo de datos.
 - [`docs/API.md`](docs/API.md) — endpoints, autenticación y ejemplos.
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Cloudflare Pages, Worker, D1 y R2.

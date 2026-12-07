@@ -1,4 +1,6 @@
-﻿# Despliegue · GHG AntiCheat
+﻿> **Estado actual:** ver [`PROJECT-STATE.md`](PROJECT-STATE.md). Este documento conserva procedimientos historicos (dominio viejo, R2) y puede no reflejar la produccion actual.
+
+# Despliegue · GHG AntiCheat
 
 ## Requisitos
 

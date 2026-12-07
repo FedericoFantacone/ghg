@@ -1,4 +1,6 @@
-﻿# API · GHG AntiCheat
+﻿> **Estado actual:** ver [`PROJECT-STATE.md`](PROJECT-STATE.md). La base vigente es `https://api.granhermanogaming.com`; este documento conserva endpoints historicos.
+
+# API · GHG AntiCheat
 
 Base de producción: `https://api.ghg.liminal-code.com`
 

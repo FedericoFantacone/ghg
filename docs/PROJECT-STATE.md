@@ -1,0 +1,485 @@
+# Estado del proyecto — GHG (Gran Hermano Gaming)
+
+> **Documento maestro.** Actualizado el **2026-12-07**.
+> Si otro documento del repo no coincide con este, vale este.
+> `docs/DEPLOYMENT.md` y `docs/API.md` conservan procedimientos históricos (dominio viejo, R2); usar este como referencia de producción.
+
+## 1. Resumen
+
+GHG tiene cuatro partes:
+
+1. **Web** estática en Cloudflare Pages.
+2. **Backend** Cloudflare Worker + D1 (y R2 opcional para el .exe).
+3. **Cliente de escritorio** WPF/.NET 8 para Windows (GHG AntiCheat).
+4. **Plugins AMXX** para los servidores de Counter-Strike 1.6.
+
+La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente. Los plugins reportan al backend por HTTP usando el puerto **8080**.
+
+## 2. Producción
+
+| Cosa | Valor |
+| --- | --- |
+| Web oficial | `https://granhermanogaming.com` |
+| Web con www | `https://www.granhermanogaming.com` |
+| API oficial | `https://api.granhermanogaming.com` |
+| Alias viejo web | `https://ghg.liminal-code.com` |
+| Alias viejo API | `https://api.ghg.liminal-code.com` |
+| Pages project | `ghg` |
+| Pages subdomain | `ghg-dxa.pages.dev` |
+| Worker | `ghg-anticheat-api` |
+| D1 database | `ghg-anticheat` |
+| D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
+| Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
+| GitHub | `FedericoFantacone/ghg` |
+| Release actual | `v1.0.1` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.1, 61.334.943 bytes |
+| SHA-256 cliente 1.0.1 | `000cc300490b5773f7cff980801540cebb800ffcdd1247e46677d50ae5a8a31d` |
+
+- El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
+- HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
+- El sitio usa la API nueva cuando el host es `granhermanogaming.com` o subdominio; si no, usa la API vieja. Ver `web/assets/js/main.js`.
+
+## 3. Servidores
+
+| Servidor | IP:puerto | Paquete |
+| --- | --- | --- |
+| MIX 1 · RECOIL | `45.235.98.64:27015` | `MIX 1` |
+| MIX 2 · NO RECOIL | `45.235.99.18:27043` | `MIX 2` |
+| MIX 3 · NO RECOIL | `45.235.99.18:27016` | `MIX 3` |
+
+Los paquetes de plugins están en el Escritorio, fuera del repo:
+
+```text
+C:\Users\fede2\Desktop\GHG-Plugin-Servidores\
+C:\Users\fede2\Desktop\GHG-Live-Players\
+C:\Users\fede2\Desktop\GHG-Need\
+C:\Users\fede2\Desktop\GHG-Mix-Log\
+```
+
+Cada paquete tiene una carpeta `MIX 1/2/3` con el `.amxx` que lleva la IP y la API key embebidas, y el `.sma` fuente en la raíz.
+
+## 4. Estructura del repo
+
+```text
+anticheat/          Cliente WPF/.NET 8 + núcleo + SelfTest
+backend/            Worker Cloudflare + wrangler.toml + schema.sql
+web/                Landing estática para Pages
+server-plugin/      Fuentes/compilados base de los plugins AMXX
+scripts/            release.ps1 (publicación del .exe)
+docs/               Documentación
+```
+
+## 5. Web
+
+### 5.1 Secciones y navegación
+
+Orden actual:
+
+| # | Sección | id |
+| --- | --- | --- |
+| 01 | Servidores oficiales | `#servidores` |
+| 02 | Historial / Últimos 5 vs 5 | `#mix` |
+| 03 | Solo en GHG | `#solo-ghg` |
+| 04 | Tecnología GHG (anticheat) | `#anticheat` |
+| 05 | Descarga | `#descargar` |
+| 06 | Preguntas | `#faq` |
+
+El menú superior tiene: **Servidores · Mixes · Funciones · AntiCheat · Descargar · FAQ**. `Funciones` apunta a `#solo-ghg`.
+
+### 5.2 Archivos clave
+
+| Archivo | Uso |
+| --- | --- |
+| `web/index.html` | Landing principal, meta tags, secciones |
+| `web/assets/css/styles.css` | Estilos base del sitio |
+| `web/assets/css/only-ghg.css` | Sección Solo en GHG |
+| `web/assets/css/mix-teams.css` | Recapitulación de mixes y paginación |
+| `web/assets/js/main.js` | Servidores, mixes, paginación, descarga, menú |
+| `web/downloads/release.json` | Fallback estático de release |
+
+**Cache busting:** al cambiar CSS/JS, subir la versión del query. Valores actuales:
+
+```text
+assets/css/styles.css?v=20261214
+assets/css/only-ghg.css?v=2
+assets/css/mix-teams.css?v=4
+assets/js/main.js?v=20261214c
+```
+
+### 5.3 Solo en GHG
+
+Contiene:
+
+- `/mira` destacado con preview de miras (cruz, punto, circular, colores).
+- `/skins`, `/faca`, `/anticheat`, `/vender`.
+- Granada corta y Marcas y alertas.
+
+El kicker es **03 SOLO EN GHG**; está debajo de Historial. No mencionar plugins en el texto de servidores en vivo: el sitio dice que todo se actualiza en vivo.
+
+### 5.4 Descarga del cliente
+
+- El botón arranca apuntando a GitHub latest:
+
+```text
+https://github.com/FedericoFantacone/ghg/releases/latest/download/GHG-AntiCheat.exe
+```
+
+- La API `GET /api/v1/version/latest` devuelve el release activo de D1 y la web actualiza versión/tamaño/hash.
+- `GET /api/v1/download` resuelve el release activo; si no hay, redirige a GitHub latest.
+- `web/downloads/release.json` es genérico (`version: "latest"`, URL GitHub latest). No hace falta actualizarlo en cada release.
+- El `.exe` de 61 MB **no se sube a Pages** (límite 25 MiB). `.assetsignore` lo excluye; por eso la ruta estática `/downloads/GHG-AntiCheat.exe` da 404 a propósito.
+
+### 5.5 SEO, favicon y link preview
+
+- `og:image` cuadrado: `assets/brand/og-image-square.jpg` (1024x1024, 52.316 bytes). WhatsApp/Telegram recortan a cuadrado; usar este.
+- `twitter:image` ancho: `assets/brand/og-image.jpg` (1200x630, 79.281 bytes).
+- Favicons: `favicon.svg`, `favicon-32.png`, `icon-192.png`, `apple-touch-icon.png`.
+- Título actual del preview: `Gran Hermano Gaming · Counter Strike 1.6`.
+- Descripción actual: `Servidores MIX, jugadores en tiempo real, GHG AntiCheat y sistema de trackeo de mapas con estadísticas.`
+- Si WhatsApp/Telegram muestra un preview viejo, compartir con `?v=2`, `?v=3`, etc. para forzar el scrape.
+
+### 5.6 Contacto
+
+El footer muestra:
+
+```text
+CONTACTO
+www.liminal-code.com
+```
+
+Sin mail y sin la leyenda “Mi página de estudio”. El link abre `https://www.liminal-code.com`.
+Las páginas legales (`privacy.html`, `terms.html`) todavía usan mails `@ghg.liminal-code.com`; no se tocaron.
+
+## 6. Backend / API / D1
+
+### 6.1 Endpoints principales
+
+| Método | Ruta | Auth | Uso |
+| --- | --- | --- | --- |
+| GET | `/api/v1/version/latest` | — | Release activo para la app/web |
+| GET/HEAD | `/api/v1/download` | — | Descarga del cliente (302) |
+| POST | `/api/v1/admin/release` | `Bearer ADMIN_KEY` | Publicar release |
+| POST | `/api/v1/servers/players` | `X-GHG-Key` | Live players |
+| GET | `/api/v1/servers` | — | Estado de servidores |
+| POST | `/api/v1/need` | `X-GHG-Key` | Pedido `/ghgneed` |
+| GET | `/api/v1/need/poll?server=IP:PUERTO` | `X-GHG-Key` | Mensajes pendientes del Need |
+| POST | `/api/v1/mixes` | `X-GHG-Key` | Guardar mix |
+| GET | `/api/v1/mixes?limit=10&offset=0` | — | Historial paginado |
+
+### 6.2 Mixes: paginación y retención
+
+- La API acepta `limit` (1–50) y `offset` (default 0).
+- Devuelve: `mixes`, `count`, `total`, `limit`, `offset`, `page`, `totalPages`.
+- La web pide **10 por página** (`MIX_PAGE_SIZE = 10`).
+- El backend conserva los últimos **1.000 mixes**. La limpieza borra `mix_matches` y `mix_players` anteriores al corte.
+- `mix_matches` tiene score, ganador, motivo, MVP y fecha. `mix_players` tiene nombre, steamid, equipo, K/A/D/HS, KD y `is_left`.
+- El MVP se calcula en el backend con kills y KD.
+
+### 6.3 Score desde el hostname
+
+Competitive_Maker reinicia el score del juego al cambiar de lado. El acumulado real está en el hostname:
+
+```text
+[TT 13 - 13 CT]
+```
+
+- El backend parsea el último bloque `[TT x - y CT]` y usa `scoreTT = x`, `scoreCT = y`.
+- El parseo está en `parseHostnameScore()` y se aplica en `POST /api/v1/servers/players`.
+- `ghg_live_players` también lo parsea al reportar.
+- No usar el score del juego para el acumulado de la web.
+
+### 6.4 Need
+
+- `POST /api/v1/need` guarda el pedido para los otros dos servidores.
+- `GET /api/v1/need/poll` devuelve líneas de texto plano y marca los mensajes como entregados.
+- El mensaje **no lleva** `^4`/`^1`: el plugin lo imprime con `client_print_color(0, ..., "%s", line)`, y los códigos dentro de `%s` no se interpretan.
+- Formato actual:
+
+```text
+[GHG-NEED] FALTAN 9 JUGADORES PARA EMPEZAR EL MIX (1/10) ENVIADO POR: "jugador"
+```
+
+- Este cambio es solo backend. No hace falta recompilar el plugin Need.
+- Los mensajes Need se limpian a las 24 h.
+
+### 6.5 D1: tablas y migraciones
+
+Tablas relevantes:
+
+- `releases`
+- `server_status`
+- `need_messages`
+- `mix_matches`
+- `mix_players` (incluye `is_left INTEGER NOT NULL DEFAULT 0`)
+- `reports`, `installations`, `banned_installs` (cliente)
+
+La columna `is_left` se agregó con:
+
+```sql
+ALTER TABLE mix_players ADD COLUMN is_left INTEGER NOT NULL DEFAULT 0;
+```
+
+`schema.sql` ya la incluye para instalaciones nuevas.
+
+### 6.6 Caché y secretos
+
+- `/api/v1/mixes` responde con `Cache-Control: public, max-age=15`.
+- `/api/v1/version/latest` cachea 5 minutos.
+- `API_KEY` y `ADMIN_KEY` están en Cloudflare Secrets. **No van al repo.**
+- Las builds AMXX llevan la `API_KEY` embebida; no compartir los ZIP.
+
+## 7. Plugins AMXX
+
+### 7.1 Anticheat — NO TOCAR
+
+- Binario original que funciona: **6.875 bytes**.
+- SHA-256: `C3947A1E4FB3E34C136C9166AFDEBF23AB33F38D2355AA1C9FB9286F2E58FA72`.
+- **No recompilarlo.** Al recompilar se rompió la detección ON.
+- No tiene `plugin_cfg` ni registro en Pause Plugins; el plugin separado que se agregó se eliminó.
+- La detección usa `setinfo ghg 1`; el cliente lo escribe.
+- El `.sma` del repo puede no compilar tal cual; el binario de 6.875 es la fuente de verdad.
+- Si alguna vez hace falta Pause Plugins, no tocar este binario: evaluar un plugin aparte o una config, pero no recompilar el anticheat.
+
+### 7.2 Live Players 1.1.2
+
+- Paquete: `C:\Users\fede2\Desktop\GHG-Live-Players\`.
+- Cada MIX lleva IP y key embebidas. Incluye `.sma`.
+- Parsea el acumulado `[TT x - y CT]` del hostname y lo reporta.
+- Reporta al entrar/salir, cada 45 s y al terminar cada ronda.
+- Tiene `plugin_cfg` para registrarse en Pause Plugins.
+- Tamaños/hashes de referencia:
+
+```text
+MIX 1  7.421  C068D88E4D83A1D8B4B91FFA50968A745DBAF640E5D693A5A2BF706C31460F99
+MIX 2  7.420  3B856350C4CF4A42B91651624D11239D1AEF4DC5D364771746AE839852550069
+MIX 3  7.421  C2604E87493F3674D2C4092F97D89A8E75CCC937322CA503B868BA1BE7C0ACD8
+```
+
+### 7.3 Need 1.0.4
+
+- Paquete: `C:\Users\fede2\Desktop\GHG-Need\`.
+- Comando `/ghgneed`; cuenta CT/TT/SPEC y avisa a los otros servidores.
+- Tiene `plugin_cfg` para Pause Plugins.
+- El mensaje entre servidores se arregló en el backend (texto plano); el plugin no se recompiló.
+- Los `.amxx` de cada MIX llevan IP/key embebidas.
+
+### 7.4 Mix Log 1.0.3
+
+- Paquete: `C:\Users\fede2\Desktop\GHG-Mix-Log\`.
+- Compilado con AMXX 1.9.0.5294.
+- Tamaños/hashes de referencia:
+
+```text
+MIX 1  12.878  A11D334A9F18B4584D1F18EF0862930F46E62D8A6FA91BF2BC1EB48C2197C86A
+MIX 2  12.879  61AC998EE2EB34FA4BC78190C263161AFE187210BE5C032605963C368D06F41E
+MIX 3  12.880  286BC777182B5FECF703499EDB46AFBA96CC0033D56D8530D09FE28A68943249
+```
+
+Comportamiento:
+
+- **Inicio:** hostname con `[TT ... - ... CT]` y `amx_statsx_mix = 1`.
+- **Score:** usa el acumulado del hostname, no el score de la mitad.
+- **Fin normal:** 16 con el rival en 14 o menos.
+- **Overtime:** si van 15-15, gana el primero en llegar a **17**. No cierra 16-15.
+- **Fulminado:** 10-0 si `cmaker_liquidated_enable` está activo.
+- **Restart/cambio de lado:** espera y no corta el mix.
+- **Jugadores:** incluye CT/TT de las últimas rondas; los SPEC no aparecen.
+- **Left:** al desconectarse guarda stats y espera **60 segundos**. Si vuelve dentro de 1 minuto, no se marca. Si no vuelve, pasa a **Left** con las stats del momento.
+- **Retry:** no duplica si vuelve dentro del minuto.
+- **Pause Plugins:** tiene `plugin_cfg`.
+- **Carga:** después de subir el `.amxx`, cambiar de mapa o reiniciar. Verificar `GHG Mix Log 1.0.3 running` en `amx_plugins`.
+
+Regla resumida:
+
+```text
+Normal: 16 (rival <= 14)
+15-15: 17
+10-0: fulminado si el cvar está activo
+```
+
+## 8. Release del .exe
+
+- Cliente actual: 1.0.1; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Manifiesto del updater: `GET /api/v1/version/latest`.
+- Release en GitHub: `v1.0.1` con asset `GHG-AntiCheat.exe` (61.334.943 bytes).
+- Script de publicación: `scripts/release.ps1`.
+- Guía corta: `docs/RELEASE.md`.
+- Flujo:
+
+```powershell
+$env:GITHUB_TOKEN = "..."
+$env:GHG_ADMIN_KEY = "..."
+
+.\scripts\release.ps1 `
+  -Version 1.0.2 `
+  -Exe .\anticheat\publish\GHG.AntiCheat.exe `
+  -Notes "Correcciones"
+```
+
+El script calcula SHA-256/tamaño, crea/crea el release en GitHub, sube el asset y llama a `POST /api/v1/admin/release`. La web y el updater toman la versión nueva solos.
+
+## 9. Build de plugins AMXX
+
+- Compilador: **AMXX 1.9.0.5294** (`amxxpc.exe`). La copia usada estaba en:
+
+```text
+C:\Users\fede2\AppData\Local\Temp\opencode\amxx19\extracted\addons\amxmodx\scripting\
+```
+
+- Ese path es temporal; si no existe, descargar AMXX 1.9.0.5294.
+- Para una build por servidor, copiar el `.sma` e inyectar después de `#include <sockets>`:
+
+```pawn
+#define GHG_SERVER_ADDRESS "45.235.99.18:27016"
+#define GHG_API_KEY "LA_KEY"
+```
+
+- Compilar base y variantes, copiar:
+  - base al repo `server-plugin/.../plugin.amxx`;
+  - variantes a `GHG-.../MIX 1/2/3/`;
+  - `.sma` al paquete.
+- No commitear la API key. Las builds de los servidores la llevan embebida.
+- Después de subir un `.amxx`, **cambiar de mapa o reiniciar**; si no, sigue cargado el anterior.
+
+## 10. Despliegue
+
+### 10.1 Worker
+
+```powershell
+cd backend
+node --check src/index.js
+npx wrangler deploy
+```
+
+### 10.2 Web (Pages)
+
+Pages no acepta el `.exe` de 61 MB (límite 25 MiB). Usar staging:
+
+```powershell
+$stage = Join-Path $env:TEMP "ghg-pages-deploy"
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+robocopy web $stage /MIR /XF "GHG-AntiCheat.exe"
+npx wrangler pages deploy $stage --project-name ghg
+```
+
+### 10.3 D1
+
+```powershell
+cd backend
+npx wrangler d1 execute ghg-anticheat --remote --command "SELECT ...;"
+```
+
+Para migraciones:
+
+```powershell
+npx wrangler d1 execute ghg-anticheat --remote --command "ALTER TABLE mix_players ADD COLUMN is_left INTEGER NOT NULL DEFAULT 0;"
+```
+
+### 10.4 Verificación rápida
+
+```powershell
+# API
+curl.exe -s https://api.granhermanogaming.com/api/v1/version/latest
+
+# Descarga
+curl.exe -I https://api.granhermanogaming.com/api/v1/download
+
+# Mixes paginados
+curl.exe -s "https://api.granhermanogaming.com/api/v1/mixes?limit=10&offset=0"
+```
+
+## 11. Límites y almacenamiento
+
+- D1 **Free**: 500 MB por base, 5 GB por cuenta; 5M filas leídas/día y 100k escritas/día (referencia de plan).
+- D1 **Paid**: 10 GB por base, 1 TB por cuenta.
+- Al 2026-12-07 la base entera pesaba **455 kB** con 2 mixes.
+- Cada mix son aproximadamente **3–5 KB** (1 partida + 10–20 jugadores).
+- Con retención 1.000 mixes se usan unos **3–5 MB**; muy lejos del límite.
+- Recomendación segura: **1.000–10.000 mixes** según el plan. Para mostrar más viejos haría falta paginación ya implementada y, si se quiere, filtros.
+
+## 12. Correcciones manuales de mixes
+
+Los mixes viejos se pueden corregir por D1. **Primero SELECT, después UPDATE/DELETE.**
+
+Ejemplos:
+
+```sql
+-- Ver jugadores de un mix
+SELECT id, name, team, kills, deaths, assists, is_left
+FROM mix_players WHERE match_id = 5 ORDER BY team, kills DESC;
+
+-- Sacar jugadores sobrantes (dejar solo los ids elegidos)
+DELETE FROM mix_players
+WHERE match_id = 5 AND id NOT IN (61,57,68,60,58,64,66,63,71,62);
+
+-- Marcar un jugador como Left
+UPDATE mix_players SET is_left = 1 WHERE match_id = 5 AND name = 'Negrit0';
+
+-- Corregir score/ganador
+UPDATE mix_matches
+SET score_ct = 16, score_tt = 7, winner = 'CT', end_reason = 'normal'
+WHERE id = 5;
+```
+
+- La API cachea los mixes 15 s; refrescar la web después.
+- Los mixes jugados antes de 1.0.3 no tienen datos reales de Left/últimas rondas; si se limpian, es manual.
+- No borrar `mix_matches` sin borrar también `mix_players` del mismo `match_id`.
+
+## 13. Cosas que NO tocar
+
+1. **Anticheat**: no recompilar el binario de 6.875. No agregar `plugin_cfg` por recompilación. No tocar la detección ON.
+2. **Dominio viejo**: no retirar `ghg.liminal-code.com` / `api.ghg.liminal-code.com` hasta actualizar todo.
+3. **Pages**: no subir el `.exe` de 61 MB; usar staging y excluirlo.
+4. **Claves**: no commitear `API_KEY`, `ADMIN_KEY`, tokens de GitHub ni el `.txt` de llaves.
+5. **Plugins en caliente**: subir el `.amxx` no alcanza; cambiar de mapa/reiniciar.
+6. **Score**: no usar el score del juego en el cambio de lado; usar el acumulado del hostname.
+7. **Need**: no meter códigos `^4`/`^1` en el texto que se pasa como `%s` a `client_print_color`; se ven crudos.
+8. **Mixes viejos**: no asumir que tienen Left/últimas rondas; fueron grabados con 1.0.2 o anterior.
+9. **Cache de previews**: WhatsApp/Telegram cachean; usar `?v=N` para forzar.
+10. **Docs viejas**: `DEPLOYMENT.md`/`API.md` son históricas; este documento manda.
+
+## 14. Checklist de salida
+
+- [ ] `GET /api/v1/version/latest` devuelve la versión esperada.
+- [ ] `GET /api/v1/download` redirige al asset correcto.
+- [ ] La web carga en `https://granhermanogaming.com`.
+- [ ] El botón de descarga baja el último release.
+- [ ] `/api/v1/servers` muestra los 3 servidores y el score acumulado.
+- [ ] `/api/v1/mixes?limit=10&offset=0` devuelve `totalPages`.
+- [ ] La tarjeta de mix muestra CT/TT, stats y Left (si hay).
+- [ ] El K/D se ve violeta y en negrita.
+- [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.4`, `GHG Mix Log 1.0.3`.
+- [ ] El anticheat sigue en 6.875 bytes y detecta ON.
+- [ ] `/ghgneed` llega como texto plano, sin `^4`/`^1`.
+- [ ] Si se publicó un `.exe`: GitHub release + D1 + hash/tamaño correctos.
+
+## 15. Changelog reciente
+
+- Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
+- App 1.0.1 publicada en GitHub; botón de descarga siempre al último release.
+- Anticheat restaurado al binario original de 6.875; se eliminó el plugin separado de Pause Plugins. No recompilar.
+- Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
+- Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
+- Mix Log 1.0.3:
+  - Overtime a 17 después de 15-15.
+  - Score desde hostname; no se corta en el cambio de lado.
+  - Solo CT/TT de las últimas rondas; SPEC fuera.
+  - Left con 60 s de gracia para retry.
+  - `is_left` en D1 y backend.
+- Web:
+  - Sección **Solo en GHG** (03) debajo de Historial, con acceso **Funciones** en el menú.
+  - Mixes en columnas CT/TT con stats; K/D violeta; bloque Left neutro con etiqueta roja.
+  - Paginación de 10 tarjetas; retención 1.000 mixes.
+  - Nuevo preview cuadrado y favicons.
+  - Contacto del footer: `www.liminal-code.com`.
+  - Descarga con fallback a GitHub latest.
+- Limpieza manual de mixes viejos (mirage, dust2, inferno) para dejarlos 5 vs 5 y corregir scores.
+
+## 16. Documentos relacionados
+
+- [`docs/RELEASE.md`](RELEASE.md) — publicación del `.exe`.
+- [`docs/ANTICHEAT.md`](ANTICHEAT.md) — detecciones y privacidad.
+- [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) — diseño general.
+- [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) — procedimientos históricos; puede estar desactualizado.
+- [`docs/API.md`](API.md) — API histórica; revisar este documento para endpoints vigentes.
+- `server-plugin/*/README.md` — notas de cada plugin (algunas con encoding viejo).
