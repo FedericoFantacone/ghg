@@ -459,7 +459,7 @@ async function pollNeed(request, env) {
     const verb = missing === 1 ? "FALTA" : "FALTAN";
     const noun = missing === 1 ? "JUGADOR" : "JUGADORES";
 
-    return `^4[GHG-NEED]^1 ${verb} ^4${missing}^1 ${noun} PARA EMPEZAR EL MIX ^4(${players}/${target})^1 ENVIADO POR: ^4"${player}"^1`;
+    return `[GHG-NEED] ${verb} ${missing} ${noun} PARA EMPEZAR EL MIX (${players}/${target}) ENVIADO POR: "${player}"`;
   });
 
   const ids = rows.map((row) => Number(row.id)).filter((id) => Number.isFinite(id));
