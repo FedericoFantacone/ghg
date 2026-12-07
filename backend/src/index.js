@@ -1,4 +1,4 @@
-/*
+﻿/*
  * GHG AntiCheat · Cloudflare Worker
  *
  * Endpoints:
@@ -135,7 +135,7 @@ async function latestRelease(env) {
       }
     : {
         version: "1.0.0",
-        url: "https://api.granhermanogaming.com/api/v1/download",
+        url: "https://api.ghg.liminal-code.com/api/v1/download",
         sha256: "",
         size: 0,
         notes: "GHG AntiCheat",

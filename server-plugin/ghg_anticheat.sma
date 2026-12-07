@@ -1,11 +1,11 @@
-/*
+﻿/*
  * GHG AntiCheat · plugin AMXX para Counter-Strike 1.6
  *
  * Verificación de presencia del cliente GHG en el servidor, inspirada en el
  * flujo de torneo.sma (client_cmd "alias" + respuesta del cliente). Es una
  * comprobación de presencia, NO una atestación criptográfica: el cliente de
  * escritorio GHG AntiCheat es el que realiza el análisis real y reporta al
- * backend (api.granhermanogaming.com).
+ * backend (api.ghg.liminal-code.com).
  *
  * Cvars:
  *   ghg_mode            0 = desactivado · 1 = obligatorio · 2 = opcional
@@ -39,7 +39,7 @@ public plugin_init()
 {
     register_plugin(PLUGIN_NAME, PLUGIN_VERSION, PLUGIN_AUTHOR);
     register_cvar("ghg_mode", "2");
-    register_cvar("ghg_download_url", "https://granhermanogaming.com/#descargar");
+    register_cvar("ghg_download_url", "https://ghg.liminal-code.com/#descargar");
     register_cvar("ghg_enforce_nosteam", "0");
     register_cvar("ghg_prefix", "[GHG]");
 

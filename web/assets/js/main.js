@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    GHG — landing interactions
    ============================================================ */
 
@@ -180,7 +180,7 @@
 
   /* ----------------------------- Version / release manifest ----------------------------- */
 
-  const API_BASE = (window.GHG_API_BASE || "https://api.granhermanogaming.com").replace(/\/+$/, "");
+  const API_BASE = (window.GHG_API_BASE || "https://api.ghg.liminal-code.com").replace(/\/+$/, "");
 
   const FALLBACK = {
     version: "1.0.0",

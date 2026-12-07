@@ -1,4 +1,4 @@
-# Plugin AMXX · GHG AntiCheat
+﻿# Plugin AMXX · GHG AntiCheat
 
 Plugin de presencia para servidores de Counter-Strike 1.6 con AMX Mod X. Avisa a los jugadores, permite exigir el uso del cliente y expulsa a quien no verifique.
 
@@ -31,7 +31,7 @@ ghg_anticheat.amxx
 | --- | --- | --- |
 | `ghg_mode` | `2` | `0` desactivado · `1` obligatorio · `2` opcional |
 | `ghg_enforce_nosteam` | `0` | `1` para exigir también a No-Steam |
-| `ghg_download_url` | `https://granhermanogaming.com/#descargar` | URL mostrada a los jugadores |
+| `ghg_download_url` | `https://ghg.liminal-code.com/#descargar` | URL mostrada a los jugadores |
 | `ghg_prefix` | `[GHG]` | Etiqueta de los mensajes |
 
 Ejemplo en `amxmodx/configs/amxx.cfg`:
@@ -39,7 +39,7 @@ Ejemplo en `amxmodx/configs/amxx.cfg`:
 ```cfg
 ghg_mode 2
 ghg_enforce_nosteam 0
-ghg_download_url "https://granhermanogaming.com/#descargar"
+ghg_download_url "https://ghg.liminal-code.com/#descargar"
 ghg_prefix "[GHG]"
 ```
 

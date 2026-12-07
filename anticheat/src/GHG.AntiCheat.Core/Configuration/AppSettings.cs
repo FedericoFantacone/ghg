@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using GHG.AntiCheat.Core.Infrastructure;
 
@@ -7,10 +7,10 @@ namespace GHG.AntiCheat.Core.Configuration;
 public sealed class AppSettings
 {
     public string ClientVersion { get; set; } = "1.0.0";
-    public string BackendBaseUrl { get; set; } = "https://api.granhermanogaming.com";
+    public string BackendBaseUrl { get; set; } = "https://api.ghg.liminal-code.com";
     public string BackendApiKey { get; set; } = string.Empty;
-    public string UpdateManifestUrl { get; set; } = "https://api.granhermanogaming.com/api/v1/version/latest";
-    public string WebsiteUrl { get; set; } = "https://granhermanogaming.com";
+    public string UpdateManifestUrl { get; set; } = "https://api.ghg.liminal-code.com/api/v1/version/latest";
+    public string WebsiteUrl { get; set; } = "https://ghg.liminal-code.com";
     public string DiscordUrl { get; set; } = string.Empty;
     public int ScanIntervalSeconds { get; set; } = 8;
     public int DeepScanIntervalSeconds { get; set; } = 60;

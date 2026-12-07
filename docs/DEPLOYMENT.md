@@ -1,8 +1,8 @@
-# Despliegue · GHG AntiCheat
+﻿# Despliegue · GHG AntiCheat
 
 ## Requisitos
 
-- Cuenta de Cloudflare con un dominio (por ejemplo `granhermanogaming.com`).
+- Cuenta de Cloudflare con un dominio (por ejemplo `ghg.liminal-code.com`).
 - Node.js 18+ y npm.
 - .NET 8 SDK para publicar el cliente.
 - Cuenta de AMX Mod X en el servidor de CS 1.6 (para el plugin).
@@ -74,15 +74,15 @@ Rutas de producción sugeridas:
 
 | Host | Destino |
 | --- | --- |
-| `api.granhermanogaming.com/*` | Worker (`ghg-anticheat-api`) |
-| `granhermanogaming.com/*` | Cloudflare Pages (sitio) |
-| `granhermanogaming.com/downloads/*` | Opcional: Worker o R2 |
-| `api.granhermanogaming.com/api/v1/download` | Worker → R2 |
+| `api.ghg.liminal-code.com/*` | Worker (`ghg-anticheat-api`) |
+| `ghg.liminal-code.com/*` | Cloudflare Pages (sitio) |
+| `ghg.liminal-code.com/downloads/*` | Opcional: Worker o R2 |
+| `api.ghg.liminal-code.com/api/v1/download` | Worker → R2 |
 
 Verificación:
 
 ```powershell
-curl https://api.granhermanogaming.com/api/v1/health
+curl https://api.ghg.liminal-code.com/api/v1/health
 ```
 
 Debe devolver `"database": "ok"`.
@@ -114,14 +114,14 @@ Anunciá la release:
 ```powershell
 $body = @{
   version = "1.0.0"
-  url     = "https://api.granhermanogaming.com/api/v1/download"
+  url     = "https://api.ghg.liminal-code.com/api/v1/download"
   sha256  = $hash
   size    = $size
   notes   = "Primera versión pública."
 } | ConvertTo-Json
 
 Invoke-RestMethod -Method Post `
-  -Uri "https://api.granhermanogaming.com/api/v1/admin/release" `
+  -Uri "https://api.ghg.liminal-code.com/api/v1/admin/release" `
   -Headers @{ Authorization = "Bearer $env:ADMIN_KEY" } `
   -ContentType "application/json" `
   -Body $body
@@ -135,7 +135,7 @@ Invoke-RestMethod -Method Post `
 npx wrangler pages deploy web --project-name ghg-anticheat
 ```
 
-En el panel de Cloudflare, asociá el dominio `granhermanogaming.com` al proyecto de Pages y configurá el DNS que Cloudflare indique.
+En el panel de Cloudflare, asociá el dominio `ghg.liminal-code.com` al proyecto de Pages y configurá el DNS que Cloudflare indique.
 
 ### 2.2 Excluir el ejecutable de Pages
 
@@ -159,7 +159,7 @@ El sitio mantiene `web/downloads/release.json` como respaldo. En producción, el
 - caché larga para `/assets/`
 - `Content-Security-Policy` para el sitio
 
-Revisá que la CSP permita el dominio del backend (`https://api.granhermanogaming.com`), ya que `main.js` hace `fetch` al manifiesto.
+Revisá que la CSP permita el dominio del backend (`https://api.ghg.liminal-code.com`), ya que `main.js` hace `fetch` al manifiesto.
 
 ## 3. Cliente de escritorio
 
@@ -169,10 +169,10 @@ Editá `anticheat/src/GHG.AntiCheat/appsettings.json`:
 
 ```json
 {
-  "backendBaseUrl": "https://api.granhermanogaming.com",
+  "backendBaseUrl": "https://api.ghg.liminal-code.com",
   "backendApiKey": "LA_MISMA_API_KEY",
-  "updateManifestUrl": "https://api.granhermanogaming.com/api/v1/version/latest",
-  "websiteUrl": "https://granhermanogaming.com",
+  "updateManifestUrl": "https://api.ghg.liminal-code.com/api/v1/version/latest",
+  "websiteUrl": "https://ghg.liminal-code.com",
   "allowSteamInjection": false
 }
 ```
@@ -229,7 +229,7 @@ amx_plugins
 ```cfg
 ghg_mode 2
 ghg_enforce_nosteam 0
-ghg_download_url "https://granhermanogaming.com/#descargar"
+ghg_download_url "https://ghg.liminal-code.com/#descargar"
 ghg_prefix "[GHG]"
 ```
 

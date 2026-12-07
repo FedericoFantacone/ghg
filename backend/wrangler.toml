@@ -1,4 +1,4 @@
-name = "ghg-anticheat-api"
+﻿name = "ghg-anticheat-api"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
@@ -22,9 +22,9 @@ binding = "BUCKET"
 bucket_name = "ghg-anticheat"
 #
 # Rutas sugeridas:
-#   api.granhermanogaming.com/*        -> este Worker
-#   granhermanogaming.com/*            -> Cloudflare Pages (sitio)
-#   granhermanogaming.com/api/v1/download -> Worker (R2)
+#   api.ghg.liminal-code.com/*        -> este Worker
+#   ghg.liminal-code.com/*            -> Cloudflare Pages (sitio)
+#   ghg.liminal-code.com/api/v1/download -> Worker (R2)
 
 [vars]
 ENVIRONMENT = "production"

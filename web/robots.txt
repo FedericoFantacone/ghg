@@ -1,5 +1,5 @@
-User-agent: *
+﻿User-agent: *
 Allow: /
 Disallow: /downloads/*.exe
 
-Sitemap: https://granhermanogaming.com/sitemap.xml
+Sitemap: https://ghg.liminal-code.com/sitemap.xml

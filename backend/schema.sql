@@ -1,4 +1,4 @@
--- GHG AntiCheat · esquema D1 (SQLite)
+﻿-- GHG AntiCheat · esquema D1 (SQLite)
 -- Ejecutar con:
 --   wrangler d1 execute ghg-anticheat --remote --file=schema.sql
 
@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS releases (
 INSERT OR IGNORE INTO releases (version, url, sha256, size, notes, published_at, active)
 VALUES (
   '1.0.0',
-  'https://api.granhermanogaming.com/api/v1/download',
+  'https://api.ghg.liminal-code.com/api/v1/download',
   '65c77cf92dc3058162af181e59474449a25b5be32aa9349112ed38fd0d662fdf',
   61420174,
   'Primera versión pública de GHG AntiCheat.',

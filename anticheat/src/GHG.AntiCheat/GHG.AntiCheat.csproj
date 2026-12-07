@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
@@ -22,7 +22,7 @@
     <Authors>Gran Hermano Gaming</Authors>
     <Copyright>© 2026 Gran Hermano Gaming</Copyright>
     <Description>Anti-cheat para Counter-Strike 1.6</Description>
-    <RepositoryUrl>https://granhermanogaming.com</RepositoryUrl>
+    <RepositoryUrl>https://ghg.liminal-code.com</RepositoryUrl>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>

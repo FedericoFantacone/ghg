@@ -1,4 +1,4 @@
-# Cliente · GHG AntiCheat
+﻿# Cliente · GHG AntiCheat
 
 Aplicación WPF para Windows 10/11 que detecta Counter-Strike 1.6, analiza el proceso y reporta al backend.
 
@@ -88,7 +88,7 @@ Valores importantes:
 
 ```json
 {
-  "backendBaseUrl": "https://api.granhermanogaming.com",
+  "backendBaseUrl": "https://api.ghg.liminal-code.com",
   "backendApiKey": "",
   "injectionEnabled": true,
   "allowSteamInjection": false

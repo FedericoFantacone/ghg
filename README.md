@@ -1,4 +1,4 @@
-# GHG AntiCheat · Gran Hermano Gaming
+﻿# GHG AntiCheat · Gran Hermano Gaming
 
 Sitio web oficial, cliente de escritorio y backend de protección para los servidores de **Counter-Strike 1.6** de Gran Hermano Gaming.
 
@@ -96,7 +96,7 @@ Copiar `server-plugin/ghg_anticheat.amxx` a `cstrike/addons/amxmodx/plugins/` y 
 ```cfg
 ghg_mode 2              // 0 desactivado · 1 obligatorio · 2 opcional
 ghg_enforce_nosteam 0   // 1 para exigir también a No-Steam
-ghg_download_url "https://granhermanogaming.com/#descargar"
+ghg_download_url "https://ghg.liminal-code.com/#descargar"
 ```
 
 Detalle completo en [`server-plugin/README.md`](server-plugin/README.md).

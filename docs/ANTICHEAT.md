@@ -1,4 +1,4 @@
-# GHG AntiCheat · Guía técnica y de uso
+﻿# GHG AntiCheat · Guía técnica y de uso
 
 ## Qué hace
 
@@ -83,10 +83,10 @@ La línea base se guarda en `%LOCALAPPDATA%\GHGAntiCheat\data\baseline.json`. Se
 | Campo | Default | Descripción |
 | --- | --- | --- |
 | `clientVersion` | `1.0.0` | Versión reportada y comparada |
-| `backendBaseUrl` | `https://api.granhermanogaming.com` | Base del Worker |
+| `backendBaseUrl` | `https://api.ghg.liminal-code.com` | Base del Worker |
 | `backendApiKey` | vacío | `API_KEY` del backend |
 | `updateManifestUrl` | `.../api/v1/version/latest` | Manifiesto de actualización |
-| `websiteUrl` | `https://granhermanogaming.com` | Sitio oficial |
+| `websiteUrl` | `https://ghg.liminal-code.com` | Sitio oficial |
 | `discordUrl` | vacío | Enlace opcional |
 | `scanIntervalSeconds` | `8` | Escaneo liviano |
 | `deepScanIntervalSeconds` | `60` | Memoria + integridad |

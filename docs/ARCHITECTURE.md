@@ -1,4 +1,4 @@
-# Arquitectura · GHG AntiCheat
+﻿# Arquitectura · GHG AntiCheat
 
 ## Vista general
 
@@ -14,7 +14,7 @@
 │  ┌─────────▼──────────┐  │
 │  │ Detectores         │  │        ┌──────────────────────────┐
 │  │ · GameDetector     │  │        │  Sitio (Cloudflare Pages)│
-│  │ · ProcessScanner   │  │        │  granhermanogaming.com   │
+│  │ · ProcessScanner   │  │        │  ghg.liminal-code.com   │
 │  │ · ModuleInspector  │  │        └──────────────────────────┘
 │  │ · MemoryInspector  │  │
 │  │ · FileIntegrity    │  │        ┌──────────────────────────┐

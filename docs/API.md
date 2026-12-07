@@ -1,6 +1,6 @@
-# API · GHG AntiCheat
+﻿# API · GHG AntiCheat
 
-Base de producción: `https://api.granhermanogaming.com`
+Base de producción: `https://api.ghg.liminal-code.com`
 
 Todas las respuestas son JSON (`application/json; charset=utf-8`). El Worker habilita CORS para el sitio y limita el cuerpo a **256 KiB**.
 
@@ -37,14 +37,14 @@ Devuelve la última release activa. La respuesta incluye `release` y los mismos 
 {
   "release": {
     "version": "1.0.0",
-    "url": "https://api.granhermanogaming.com/api/v1/download",
+    "url": "https://api.ghg.liminal-code.com/api/v1/download",
     "sha256": "65c77cf92dc3058162af181e59474449a25b5be32aa9349112ed38fd0d662fdf",
     "size": 61420174,
     "notes": "Primera versión pública de GHG AntiCheat.",
     "publishedAt": "2026-12-06T00:00:00.000Z"
   },
   "version": "1.0.0",
-  "url": "https://api.granhermanogaming.com/api/v1/download",
+  "url": "https://api.ghg.liminal-code.com/api/v1/download",
   "sha256": "65c77cf92dc3058162af181e59474449a25b5be32aa9349112ed38fd0d662fdf",
   "size": 61420174,
   "notes": "Primera versión pública de GHG AntiCheat.",
@@ -198,7 +198,7 @@ Parámetros opcionales:
 
 ```bash
 curl -H "Authorization: Bearer $ADMIN_KEY" \
-  "https://api.granhermanogaming.com/api/v1/admin/clients?status=DETECTED&limit=20"
+  "https://api.ghg.liminal-code.com/api/v1/admin/clients?status=DETECTED&limit=20"
 ```
 
 ### `GET /api/v1/admin/reports`
@@ -216,7 +216,7 @@ Publica una release y desactiva la anterior.
 ```json
 {
   "version": "1.0.1",
-  "url": "https://api.granhermanogaming.com/api/v1/download",
+  "url": "https://api.ghg.liminal-code.com/api/v1/download",
   "sha256": "64-caracteres-hexadecimales",
   "size": 61420174,
   "notes": "Corrección de detección de módulos."
@@ -232,7 +232,7 @@ Respuesta:
   "ok": true,
   "release": {
     "version": "1.0.1",
-    "url": "https://api.granhermanogaming.com/api/v1/download",
+    "url": "https://api.ghg.liminal-code.com/api/v1/download",
     "sha256": "…",
     "size": 61420174,
     "notes": "…",
@@ -268,25 +268,25 @@ Formato de error:
 
 ```bash
 # Salud
-curl https://api.granhermanogaming.com/api/v1/health
+curl https://api.ghg.liminal-code.com/api/v1/health
 
 # Última versión
-curl https://api.granhermanogaming.com/api/v1/version/latest
+curl https://api.ghg.liminal-code.com/api/v1/version/latest
 
 # Reporte
-curl -X POST https://api.granhermanogaming.com/api/v1/reports \
+curl -X POST https://api.ghg.liminal-code.com/api/v1/reports \
   -H "Content-Type: application/json" \
   -H "X-GHG-Key: $API_KEY" \
   --data @report.json
 
 # Descarga con rango
 curl -r 0-1048575 -o parte.bin \
-  https://api.granhermanogaming.com/api/v1/download
+  https://api.ghg.liminal-code.com/api/v1/download
 ```
 
 ## Notas de seguridad
 
 - Rotalas claves con `wrangler secret put` si se filtran; el cliente debe recompilarse con la nueva `API_KEY`.
 - No publiques `ADMIN_KEY` en el sitio ni en el ejecutable.
-- Para producción, restringí el origen CORS a `https://granhermanogaming.com` en lugar de `*`.
+- Para producción, restringí el origen CORS a `https://ghg.liminal-code.com` en lugar de `*`.
 - Considerá firmar los reportes por instalación en una versión futura para que el backend pueda distinguir clientes genuinos.

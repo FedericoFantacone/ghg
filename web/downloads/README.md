@@ -1,4 +1,4 @@
-# Carpeta de descargas
+﻿# Carpeta de descargas
 
 Contiene el ejecutable de prueba local y el manifiesto de respaldo:
 
@@ -18,7 +18,7 @@ npx wrangler r2 object put ghg-anticheat/GHG-AntiCheat.exe `
 Y publicarse con `POST /api/v1/admin/release` apuntando a:
 
 ```text
-https://api.granhermanogaming.com/api/v1/download
+https://api.ghg.liminal-code.com/api/v1/download
 ```
 
 El sitio consulta primero `GET /api/v1/version/latest`; si el backend no está
