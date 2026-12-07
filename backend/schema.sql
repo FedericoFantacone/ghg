@@ -76,6 +76,9 @@ CREATE TABLE IF NOT EXISTS server_status (
   map         TEXT,
   players     INTEGER NOT NULL DEFAULT 0,
   max_players INTEGER NOT NULL DEFAULT 0,
+  ping_ms     INTEGER,
+  players_json TEXT,
+  players_updated_at TEXT,
   updated_at  TEXT NOT NULL
 );
 

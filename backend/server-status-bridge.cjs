@@ -68,7 +68,7 @@ function udpQuery(host, port, request, expectedType, timeout) {
 function readString(buf, offset) {
   const end = buf.indexOf(0, offset);
   if (end < 0) return { value: "", next: buf.length };
-  return { value: buf.toString("ascii", offset, end), next: end + 1 };
+  return { value: buf.toString("utf8", offset, end), next: end + 1 };
 }
 
 function parseInfo(msg, server) {
@@ -78,31 +78,54 @@ function parseInfo(msg, server) {
 
   let p = 4;
   const type = msg[p++];
-  if (type !== 0x6d && type !== 0x49) {
-    return { address: server.address, error: "unexpected_type_" + type.toString(16) };
-  }
-  if (type === 0x49) p++; // version
-  const strings = [];
-  const count = type === 0x6d ? 5 : 4;
-  for (let i = 0; i < count; i++) {
-    const value = readString(msg, p);
-    strings.push(value.value);
-    p = value.next;
-  }
-  const hostname = (type === 0x6d ? strings[1] : strings[0]).slice(0, 128);
-  const map = (type === 0x6d ? strings[2] : strings[1]).slice(0, 64);
-
-  if (type === 0x49) p += 2; // appid
-
-  const dedicated = b => [0x44, 0x4c, 0x50, 0x64, 0x6c, 0x70, 0x30].includes(b);
+  let hostname = "";
+  let map = "";
   let players = 0;
   let maxPlayers = 0;
-  for (let i = p; i < Math.min(p + 6, msg.length - 1); i++) {
-    if (msg[i] <= 128 && msg[i + 1] >= msg[i] && msg[i + 1] <= 128 && dedicated(msg[i + 2])) {
-      players = msg[i];
-      maxPlayers = msg[i + 1];
-      break;
+
+  if (type === 0x6d) {
+    // Formato viejo de GoldSrc (S2A_INFO_DETAILED): el que usan estos servidores.
+    const address = readString(msg, p); p = address.next;
+    const name = readString(msg, p); p = name.next;
+    const mapName = readString(msg, p); p = mapName.next;
+    p = readString(msg, p).next; // carpeta (cstrike)
+    p = readString(msg, p).next; // juego (GHGAMING)
+
+    hostname = name.value.slice(0, 128);
+    map = mapName.value.slice(0, 64);
+    players = msg[p++] ?? 0;
+    maxPlayers = msg[p++] ?? 0;
+    p += 4; // protocolo, tipo, entorno, visibilidad
+
+    const mod = msg[p++] ?? 0;
+    if (mod === 1) {
+      p = readString(msg, p).next; // url
+      p = readString(msg, p).next; // download
+      p += 1 + 4 + 4 + 1 + 1;
     }
+  } else if (type === 0x49) {
+    // Formato Source moderno (por si el hosting actualiza ReHLDS).
+    p++; // protocolo
+    const name = readString(msg, p); p = name.next;
+    const mapName = readString(msg, p); p = mapName.next;
+    p = readString(msg, p).next; // carpeta
+    p = readString(msg, p).next; // juego
+
+    hostname = name.value.slice(0, 128);
+    map = mapName.value.slice(0, 64);
+    p += 2; // appid
+    players = msg[p++] ?? 0;
+    maxPlayers = msg[p++] ?? 0;
+  } else {
+    return { address: server.address, error: "unexpected_type_" + type.toString(16) };
+  }
+
+  const valid = maxPlayers > 0 && maxPlayers <= 128 && players >= 0 && players <= maxPlayers;
+  if (!valid) {
+    return {
+      address: server.address,
+      error: "invalid_counts_" + players + "_" + maxPlayers,
+    };
   }
 
   return { address: server.address, hostname, map, players, maxPlayers };

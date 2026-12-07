@@ -5,6 +5,7 @@
  *   GET  /api/v1/health
  *   GET  /api/v1/servers
  *   POST /api/v1/servers/update   (X-GHG-Key)
+ *   POST /api/v1/servers/players  (X-GHG-Key, plugin AMXX)
  *   GET  /api/v1/version/latest
  *   POST /api/v1/reports        (X-GHG-Key)
  *   POST /api/v1/heartbeat      (X-GHG-Key)
@@ -84,6 +85,11 @@ async function route(request, env) {
   if (method === "POST" && path === "/api/v1/servers/update") {
     requireKey(request, env);
     return updateServerStatus(request, env);
+  }
+
+  if (method === "POST" && path === "/api/v1/servers/players") {
+    requireKey(request, env);
+    return receiveServerPlayers(request, env);
   }
 
   if ((method === "GET" || method === "HEAD") && path === "/api/v1/download") {
@@ -181,21 +187,34 @@ async function serverStatus(env) {
 
   try {
     const result = await env.DB.prepare(
-      `SELECT address, hostname, map, players, max_players, updated_at
+      `SELECT address, hostname, map, players, max_players, ping_ms, players_json,
+              players_updated_at, updated_at
          FROM server_status
         ORDER BY address`
     ).all();
 
     const now = Date.now();
-    const servers = (result.results ?? []).map(row => ({
-      address: row.address,
-      hostname: row.hostname ?? "",
-      map: row.map ?? "",
-      players: Number(row.players ?? 0),
-      maxPlayers: Number(row.max_players ?? 0),
-      updatedAt: row.updated_at,
-      stale: !row.updated_at || now - new Date(row.updated_at).getTime() > 120000
-    }));
+    const servers = (result.results ?? []).map(row => {
+      let playerList = [];
+      try {
+        playerList = row.players_json ? JSON.parse(row.players_json) : [];
+      } catch {
+        playerList = [];
+      }
+
+      return {
+        address: row.address,
+        hostname: row.hostname ?? "",
+        map: row.map ?? "",
+        players: Number(row.players ?? 0),
+        maxPlayers: Number(row.max_players ?? 0),
+        ping: row.ping_ms === null || row.ping_ms === undefined ? null : Number(row.ping_ms),
+        playerList: Array.isArray(playerList) ? playerList : [],
+        playersUpdatedAt: row.players_updated_at ?? null,
+        updatedAt: row.updated_at,
+        stale: !row.updated_at || now - new Date(row.updated_at).getTime() > 120000
+      };
+    });
 
     return json(
       { ok: true, servers, count: servers.length },
@@ -221,21 +240,82 @@ async function updateServerStatus(request, env) {
     const maxPlayers = clampInt(row?.maxPlayers ?? row?.max_players, 0, 255);
     const hostname = clean(row?.hostname, 128) ?? "";
     const map = clean(row?.map, 64) ?? "";
+    const ping = Number.isFinite(Number(row?.ping)) ? clampInt(row.ping, 0, 9999) : null;
     const updatedAt = new Date().toISOString();
+    // Si el plugin del servidor reportó nombres hace menos de 2 minutos,
+    // su conteo manda (excluye bots y conoce la lista real).
+    const freshSince = new Date(Date.now() - 120000).toISOString();
 
     await env.DB.prepare(
-      `INSERT INTO server_status (address, hostname, map, players, max_players, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO server_status
+         (address, hostname, map, players, max_players, ping_ms, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(address) DO UPDATE SET
          hostname = excluded.hostname,
          map = excluded.map,
-         players = excluded.players,
+         players = CASE WHEN players_updated_at IS NOT NULL AND players_updated_at > ?
+                        THEN players ELSE excluded.players END,
          max_players = excluded.max_players,
+         ping_ms = excluded.ping_ms,
          updated_at = excluded.updated_at`
-    ).bind(address, hostname, map, players, maxPlayers, updatedAt).run();
+    ).bind(address, hostname, map, players, maxPlayers, ping, updatedAt, freshSince).run();
   }
 
   return json({ ok: true, updated: rows.length });
+}
+
+// Reporte del plugin AMXX: lista completa de jugadores (nombre + frags).
+async function receiveServerPlayers(request, env) {
+  if (!env.DB) throw httpError(503, "database_not_configured");
+
+  const body = await readJson(request);
+  const address = clean(body?.address, 64);
+  if (!address || !/^\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}$/.test(address)) {
+    throw httpError(400, "invalid_address");
+  }
+
+  const rawList = Array.isArray(body?.players) ? body.players : [];
+  const players = [];
+  const seen = new Set();
+
+  for (const raw of rawList.slice(0, 64)) {
+    const rawName = typeof raw === "string" ? raw : raw?.name;
+    const name = clean(rawName, 32);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    if (raw && typeof raw === "object" && raw.frags !== undefined && raw.frags !== null) {
+      players.push({ name, frags: clampInt(raw.frags, -9999, 99999) });
+    } else {
+      players.push({ name });
+    }
+  }
+
+  const hostname = clean(body?.hostname, 128) ?? "";
+  const map = clean(body?.map, 64) ?? "";
+  const maxPlayers = clampInt(body?.maxPlayers, 0, 64);
+  const now = new Date().toISOString();
+
+  await env.DB.prepare(
+    `INSERT INTO server_status
+       (address, hostname, map, players, max_players, players_json, players_updated_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(address) DO UPDATE SET
+       hostname = CASE WHEN excluded.hostname <> '' THEN excluded.hostname ELSE hostname END,
+       map = CASE WHEN excluded.map <> '' THEN excluded.map ELSE map END,
+       max_players = CASE WHEN excluded.max_players > 0 THEN excluded.max_players ELSE max_players END,
+       players = excluded.players,
+       players_json = excluded.players_json,
+       players_updated_at = excluded.players_updated_at,
+       updated_at = excluded.updated_at`
+  ).bind(
+    address, hostname, map, players.length, maxPlayers,
+    JSON.stringify(players), now, now
+  ).run();
+
+  return json({ ok: true, address, players: players.length });
 }
 
 function clampInt(value, min, max) {

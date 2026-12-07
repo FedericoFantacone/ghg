@@ -15,7 +15,10 @@ backend/
 
 ## Estado en vivo de los servidores
 
-Cloudflare Workers no soporta UDP, y los servidores CS 1.6 solo responden consultas A2S por UDP. El script `server-status-bridge.cjs` corre en una máquina con Node.js (una PC o uno de los servidores) y publica el estado en el Worker:
+Hay dos fuentes que se complementan:
+
+1. **Plugin AMXX (principal, 24/7).** `server-plugin/ghg_anticheat.amxx` envía por HTTP la lista completa de jugadores (`nombre` + `frags`), mapa, hostname y máximo de slots a `POST /api/v1/servers/players` cada 45 segundos y al entrar/salir alguien. No requiere abrir puertos: es una conexión saliente al puerto 80 de Cloudflare. Ver [`../server-plugin/README.md`](../server-plugin/README.md).
+2. **Puente A2S (opcional).** Cloudflare Workers no soporta UDP, y los servidores CS 1.6 solo responden consultas A2S por UDP. `server-status-bridge.cjs` corre en una máquina con Node.js y publica conteo, mapa y ping:
 
 ```powershell
 $env:API_KEY="la-misma-api-key-del-worker"
@@ -23,9 +26,9 @@ $env:INTERVAL=30000
 node server-status-bridge.cjs
 ```
 
-Variables: `API_URL` (default `https://api.ghg.liminal-code.com`), `API_KEY` (requerida), `INTERVAL` y `TIMEOUT` en milisegundos.
+El puente entiende el formato viejo `0x6d` de GoldSrc (el que usan estos servidores) y el `0x49` moderno. Si el plugin reportó jugadores hace menos de 2 minutos, su conteo tiene prioridad sobre el del puente.
 
-La web consulta `GET /api/v1/servers` cada 30 segundos y muestra jugadores y mapa en cada tarjeta. Si el puente no corre, la web muestra `—`.
+La web consulta `GET /api/v1/servers` cada 15 segundos y muestra la lista de jugadores, mapa, ping y ocupación.
 
 ## Usuarios online
 
@@ -89,6 +92,9 @@ ADMIN_KEY=admin-test
 | Método | Ruta | Auth |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | — |
+| `GET` | `/api/v1/servers` | — |
+| `POST` | `/api/v1/servers/update` | `X-GHG-Key` |
+| `POST` | `/api/v1/servers/players` | `X-GHG-Key` |
 | `GET` | `/api/v1/version/latest` | — |
 | `GET`/`HEAD` | `/api/v1/download` | — |
 | `POST` | `/api/v1/reports` | `X-GHG-Key` |

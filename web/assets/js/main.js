@@ -1,5 +1,5 @@
 ﻿/* ============================================================
-   GHG — landing interactions
+   GHG · landing, servidores en vivo y descarga
    ============================================================ */
 
 (() => {
@@ -8,12 +8,13 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
+  const API_BASE = (window.GHG_API_BASE || "https://api.ghg.liminal-code.com").replace(/\/+$/, "");
+
   /* ----------------------------- Header ----------------------------- */
 
   const header = $("#header");
   const onScroll = () => {
-    if (!header) return;
-    header.classList.toggle("scrolled", window.scrollY > 12);
+    if (header) header.classList.toggle("scrolled", window.scrollY > 8);
   };
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -71,31 +72,9 @@
           });
         });
       },
-      { rootMargin: "-30% 0px -60% 0px", threshold: 0 }
+      { rootMargin: "-35% 0px -55% 0px", threshold: 0 }
     );
     sections.forEach((section) => navObserver.observe(section));
-  }
-
-  /* ----------------------------- Reveal on scroll ----------------------------- */
-
-  const reveals = $$(".reveal");
-  if ("IntersectionObserver" in window) {
-    const revealObserver = new IntersectionObserver(
-      (entries, observer) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("in-view");
-          observer.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
-    );
-    reveals.forEach((el, index) => {
-      el.style.transitionDelay = `${Math.min(index % 6, 5) * 55}ms`;
-      revealObserver.observe(el);
-    });
-  } else {
-    reveals.forEach((el) => el.classList.add("in-view"));
   }
 
   /* ----------------------------- Toast + clipboard ----------------------------- */
@@ -118,7 +97,7 @@
         return true;
       }
     } catch {
-      /* fall through to legacy */
+      /* legacy fallback */
     }
 
     try {
@@ -158,7 +137,6 @@
       if (ip) await copyText(ip);
       showToast(ip ? "IP copiada. Abriendo Steam…" : "Abriendo Counter-Strike…");
       if (url) {
-        // Steam protocol. No-Steam clients can use the copied IP in console.
         window.setTimeout(() => {
           window.location.href = url;
         }, 180);
@@ -178,15 +156,21 @@
     });
   });
 
-  /* ----------------------------- Version / release manifest ----------------------------- */
-
-  const API_BASE = (window.GHG_API_BASE || "https://api.ghg.liminal-code.com").replace(/\/+$/, "");
+  /* ----------------------------- Release manifest ----------------------------- */
 
   const FALLBACK = {
     version: "1.0.0",
-    size: "Ejecutable para Windows",
+    size: "Ejecutable portable",
     sha256: "",
     url: "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.0/GHG-AntiCheat.exe",
+  };
+
+  const formatSize = (value) => {
+    const bytes = Number(value);
+    if (!Number.isFinite(bytes) || bytes <= 0) return value ? String(value) : "—";
+    return bytes >= 1024 * 1024
+      ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(bytes / 1024))} KB`;
   };
 
   const updateReleaseUI = (release) => {
@@ -200,6 +184,7 @@
     const downloadVersion = $("#downloadVersion");
     const fileVersion = $("#fileVersion");
     const downloadSize = $("#downloadSize");
+    const downloadSizeInline = $("#downloadSizeInline");
     const fileHash = $("#fileHash");
     const copyHash = $("#copyHash");
     const downloadBtn = $("#downloadBtn");
@@ -209,19 +194,15 @@
     if (downloadVersion) downloadVersion.textContent = `GHG AntiCheat ${prefix}`;
     if (fileVersion) fileVersion.textContent = version;
 
-    if (release.size && downloadSize) {
-      const bytes = Number(release.size);
-      downloadSize.textContent =
-        Number.isFinite(bytes) && bytes > 0
-          ? bytes >= 1024 * 1024
-            ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
-            : `${Math.max(1, Math.round(bytes / 1024))} KB`
-          : String(release.size);
+    if (release.size) {
+      const size = formatSize(release.size);
+      if (downloadSize) downloadSize.textContent = size;
+      if (downloadSizeInline) downloadSizeInline.textContent = size;
     }
 
     if (release.sha256 && fileHash) {
       const hash = String(release.sha256).toLowerCase();
-      fileHash.textContent = `${hash.slice(0, 18)}…${hash.slice(-10)}`;
+      fileHash.textContent = `${hash.slice(0, 16)}…${hash.slice(-8)}`;
       fileHash.title = hash;
       if (copyHash) {
         copyHash.setAttribute("data-copy", hash);
@@ -235,48 +216,245 @@
     }
   };
 
-  const loadRelease = async () => {
-    const readJson = async (url, timeoutMs) => {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const response = await fetch(url, {
-          signal: controller.signal,
-          headers: { Accept: "application/json" },
-          cache: "no-store",
-        });
-        if (!response.ok) return null;
-        return await response.json();
-      } catch {
-        return null;
-      } finally {
-        clearTimeout(timeout);
-      }
-    };
+  const readJson = async (url, timeoutMs) => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      if (!response.ok) return null;
+      return await response.json();
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
 
+  const loadRelease = async () => {
     const remote = await readJson(`${API_BASE}/api/v1/version/latest`, 4500);
     if (remote && typeof remote === "object") {
       updateReleaseUI(remote.release || remote);
       return;
     }
 
-    // Fallback estático para despliegues sin backend o sin conexión.
     const local = await readJson("downloads/release.json", 3000);
     if (local && typeof local === "object") {
       updateReleaseUI(local.release || local);
+    } else {
+      updateReleaseUI(FALLBACK);
     }
   };
 
   loadRelease();
 
-  /* --------------------------- Server status --------------------------- */
+  /* ----------------------------- Server status ----------------------------- */
+
+  const serverCards = $$(".server-card[data-live]");
+  const panelRows = $$(".panel-servers [data-panel]");
+  const ROSTER_MAX_AGE = 3 * 60 * 1000;
+
+  let latestDataAt = 0;
+  let hasData = false;
+  let autoOpened = false;
+  let userToggled = false;
+
+  const parseTime = (value) => {
+    const time = Date.parse(value || "");
+    return Number.isFinite(time) ? time : 0;
+  };
+
+  const isFresh = (server, key = "updatedAt", maxAge = 120000) => {
+    const time = parseTime(server?.[key]);
+    return time > 0 && Date.now() - time < maxAge;
+  };
+
+  const playerNames = (server) => {
+    const list = Array.isArray(server?.playerList) ? server.playerList : [];
+    return list
+      .map((entry) => (typeof entry === "string" ? entry : entry?.name))
+      .filter((name) => typeof name === "string" && name.trim())
+      .map((name) => name.trim());
+  };
+
+  const previewText = (server, names) => {
+    if (!server) return "Sin datos del servidor";
+    if (server.stale) return "Sin señal del servidor";
+    if (server.players <= 0) return "Servidor vacío · entrá y arrancá";
+    if (!names.length) return `Sincronizando nombres · ${server.players} conectados`;
+    const visible = names.slice(0, 3).join(", ");
+    return names.length > 3 ? `${visible} +${names.length - 3}` : visible;
+  };
+
+  const rosterNode = (server, names) => {
+    if (!server || server.stale) {
+      return `<li class="roster-empty">No hay conexión con este servidor en este momento.</li>`;
+    }
+
+    if (!server.players) {
+      return `<li class="roster-empty"><b>Servidor vacío.</b> Sé el primero en entrar.</li>`;
+    }
+
+    const fresh = isFresh(server, "playersUpdatedAt", ROSTER_MAX_AGE);
+    if (!fresh || !names.length) {
+      return `<li class="roster-empty">La lista de nombres se está sincronizando.<br><b>${server.players}</b> jugador${server.players === 1 ? "" : "es"} conectado${server.players === 1 ? "" : "s"}.</li>`;
+    }
+
+    const entries = Array.isArray(server.playerList) ? server.playerList : [];
+    const sorted = [...entries].sort((a, b) => {
+      const fa = Number(a?.frags);
+      const fb = Number(b?.frags);
+      return (Number.isFinite(fb) ? fb : -Infinity) - (Number.isFinite(fa) ? fa : -Infinity);
+    });
+
+    return sorted
+      .map((entry, index) => {
+        const name = typeof entry === "string" ? entry : entry?.name;
+        if (!name) return "";
+        const frags = entry && typeof entry === "object" && Number.isFinite(Number(entry.frags))
+          ? String(entry.frags)
+          : "—";
+        const top = index === 0 ? " is-top" : "";
+        return `<li class="roster-row${top}">
+          <span class="roster-pos">${String(index + 1).padStart(2, "0")}</span>
+          <span class="roster-name" title="${escapeAttr(name)}">${escapeHtml(name)}</span>
+          <span class="roster-frags">${frags}</span>
+        </li>`;
+      })
+      .join("");
+  };
+
+  const escapeHtml = (value) =>
+    String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  const escapeAttr = (value) => escapeHtml(value).replace(/`/g, "&#96;");
+
+  const setBar = (el, players, max) => {
+    if (!el) return;
+    const total = Number(max) > 0 ? Number(max) : 32;
+    const pct = Math.max(0, Math.min(100, (Number(players) / total) * 100));
+    el.style.width = `${pct}%`;
+  };
+
+  const renderCard = (card, server) => {
+    const count = card.querySelector(".live-count");
+    const max = card.querySelector(".cap-max");
+    const bar = card.querySelector(".capacity-bar i");
+    const state = card.querySelector(".live-state");
+    const map = card.querySelector(".live-map");
+    const preview = card.querySelector(".live-preview");
+    const ping = card.querySelector(".live-ping");
+    const roster = card.querySelector(".live-roster");
+
+    card.classList.remove("is-online", "is-offline", "is-stale");
+
+    if (!server) {
+      card.classList.add("is-offline");
+      if (state) state.textContent = "OFFLINE";
+      if (count) count.textContent = "—";
+      if (max) max.textContent = "/ —";
+      if (bar) bar.style.width = "0%";
+      if (map) map.textContent = "—";
+      if (preview) preview.textContent = "Sin datos del servidor";
+      if (ping) ping.textContent = "—";
+      if (roster) roster.innerHTML = `<li class="roster-empty">No hay conexión con este servidor en este momento.</li>`;
+      return;
+    }
+
+    const names = playerNames(server);
+    const online = !server.stale;
+
+    card.classList.add(online ? "is-online" : "is-stale");
+    if (!online) card.classList.add("is-offline");
+
+    if (state) state.textContent = online ? "ONLINE" : "SIN SEÑAL";
+    if (count) count.textContent = online ? String(server.players ?? 0) : "—";
+    if (max) max.textContent = `/ ${Number(server.maxPlayers) > 0 ? server.maxPlayers : "—"}`;
+    if (bar) setBar(bar, online ? server.players : 0, server.maxPlayers);
+    if (map) map.textContent = server.map || "—";
+    if (preview) preview.textContent = previewText(server, names);
+    if (ping) {
+      ping.textContent = Number.isFinite(Number(server.ping)) ? `${server.ping} ms` : "—";
+    }
+    if (roster) roster.innerHTML = rosterNode(server, names);
+  };
+
+  const renderPanel = (byAddress) => {
+    let total = 0;
+    let live = 0;
+
+    panelRows.forEach((row) => {
+      const server = byAddress.get(row.dataset.panel);
+      const count = row.querySelector(".panel-count");
+      const map = row.querySelector(".panel-map");
+      const bar = row.querySelector(".panel-bar i");
+
+      if (!server || server.stale) {
+        if (count) count.textContent = "—";
+        if (map) map.textContent = "—";
+        if (bar) bar.style.width = "0%";
+        return;
+      }
+
+      total += Number(server.players) || 0;
+      live += 1;
+      if (count) count.textContent = `${server.players}/${server.maxPlayers || "—"}`;
+      if (map) map.textContent = server.map || "—";
+      if (bar) setBar(bar, server.players, server.maxPlayers);
+    });
+
+    const totalEls = [$("#networkTotal"), $("#heroPlayers")];
+    totalEls.forEach((el) => {
+      if (el) el.textContent = String(total);
+    });
+
+    const liveCount = $("#serversLiveCount");
+    const totalCount = $("#serversTotalCount");
+    if (liveCount) liveCount.textContent = String(live).padStart(2, "0");
+    if (totalCount) totalCount.textContent = String(total);
+
+    const line = $("#networkLine");
+    if (line) {
+      if (live === 0) {
+        line.textContent = "Sin señal de los servidores · reconectando…";
+      } else {
+        line.innerHTML = `<b>${total}</b> jugador${total === 1 ? "" : "es"} en <b>${live}</b> servidor${live === 1 ? "" : "es"} · data en vivo`;
+      }
+    }
+  };
+
+  const formatAgo = (timestamp) => {
+    if (!timestamp) return "—";
+    const seconds = Math.max(0, Math.round((Date.now() - timestamp) / 1000));
+    if (seconds < 5) return "menos de 5 s";
+    if (seconds < 60) return `${seconds} s`;
+    const minutes = Math.round(seconds / 60);
+    return `${minutes} min`;
+  };
+
+  const updateAgo = () => {
+    const el = $("#updatedAgo");
+    if (!el) return;
+    if (!latestDataAt) {
+      el.textContent = hasData ? "un rato" : "—";
+      return;
+    }
+    el.textContent = formatAgo(latestDataAt);
+  };
 
   const loadServerStatus = async () => {
-    const cards = Array.from(document.querySelectorAll(".live-players"));
-    if (!cards.length) return;
+    if (!serverCards.length) return;
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4500);
+    const timeout = setTimeout(() => controller.abort(), 6000);
 
     try {
       const response = await fetch(`${API_BASE}/api/v1/servers`, {
@@ -284,45 +462,95 @@
         headers: { Accept: "application/json" },
         cache: "no-store",
       });
-      if (!response.ok) return;
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const data = await response.json();
-      const byAddress = new Map(
-        (data.servers || []).map(server => [server.address, server])
-      );
+      const servers = Array.isArray(data.servers) ? data.servers : [];
+      const byAddress = new Map(servers.map((server) => [server.address, server]));
 
-      cards.forEach(card => {
-        const server = byAddress.get(card.dataset.live);
-        const count = card.querySelector(".live-count");
-        const map = card.querySelector(".live-map");
+      serverCards.forEach((card) => renderCard(card, byAddress.get(card.dataset.live)));
+      renderPanel(byAddress);
 
-        card.classList.remove("is-online", "is-stale");
-        if (!server) {
-          if (count) count.textContent = "—";
-          if (map) map.textContent = "";
-          card.classList.add("is-stale");
-          return;
+      // Mostrar la lista de la sala más llena sin obligar a un clic.
+      if (!autoOpened && !userToggled && window.matchMedia("(min-width: 940px)").matches) {
+        const candidates = serverCards
+          .filter((card) => card.classList.contains("is-online"))
+          .map((card) => ({
+            card,
+            players: Number(card.querySelector(".live-count")?.textContent) || 0,
+          }))
+          .filter((entry) => entry.players > 0)
+          .sort((a, b) => b.players - a.players);
+
+        if (candidates.length) {
+          const target = candidates[0].card;
+          target.classList.add("open");
+          target.querySelector(".server-summary")?.setAttribute("aria-expanded", "true");
+          autoOpened = true;
         }
+      }
 
-        if (count) count.textContent = `${server.players}/${server.maxPlayers}`;
-        if (map) map.textContent = server.map || "";
-        card.classList.add(server.stale ? "is-stale" : "is-online");
-      });
+      latestDataAt = servers.reduce((newest, server) => {
+        const time = parseTime(server?.updatedAt);
+        return time > newest ? time : newest;
+      }, 0);
+      hasData = true;
     } catch {
-      cards.forEach(card => card.classList.add("is-stale"));
+      serverCards.forEach((card) => {
+        card.classList.remove("is-online");
+        card.classList.add("is-offline");
+        const state = card.querySelector(".live-state");
+        if (state) state.textContent = "SIN SEÑAL";
+      });
+
+      const line = $("#networkLine");
+      if (line && !hasData) line.textContent = "No se pudo conectar con el backend de GHG";
     } finally {
       clearTimeout(timeout);
+      updateAgo();
     }
   };
 
   loadServerStatus();
-  setInterval(loadServerStatus, 30000);
+  setInterval(loadServerStatus, 15000);
+
+  /* ----------------------------- Expandable servers ----------------------------- */
+
+  serverCards.forEach((card) => {
+    const summary = card.querySelector(".server-summary");
+    if (!summary) return;
+
+    summary.addEventListener("click", () => {
+      userToggled = true;
+      const isOpen = card.classList.toggle("open");
+      summary.setAttribute("aria-expanded", String(isOpen));
+    });
+  });
+
+  /* ----------------------------- Clock + relative time ----------------------------- */
+
+  const clock = $("#panelClock");
+  const timeFormat = new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+
+  const tickClock = () => {
+    if (!clock) return;
+    clock.textContent = timeFormat.format(new Date());
+  };
+
+  tickClock();
+  setInterval(tickClock, 1000);
+  setInterval(updateAgo, 5000);
 
   /* ----------------------------- Misc ----------------------------- */
 
   const year = $("#year");
   if (year) year.textContent = String(new Date().getFullYear());
 
-  // Mark the page as interactive for CSS fallbacks.
   document.documentElement.classList.add("js-ready");
 })();

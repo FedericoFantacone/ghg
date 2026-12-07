@@ -6,7 +6,7 @@
   Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://api.ghg.liminal-code.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 
 /assets/*
-  Cache-Control: public, max-age=604800, immutable
+  Cache-Control: public, max-age=300
 
 /downloads/*
   Cache-Control: public, max-age=300
