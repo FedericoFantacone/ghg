@@ -312,14 +312,11 @@ public sealed class MonitoringService : IDisposable
 
             if (game.Found && moduleResult.CouldNotReadModules)
             {
-                var level = SecurityLevel.Info;
                 findings.Add(new Finding(
                     "MODULE_ACCESS_DENIED",
                     "No se pudieron leer los módulos del juego",
-                    level,
-                    EnvironmentInfo.IsElevated()
-                        ? "El anticheat corre elevado pero no puede leer los módulos. Revisá la configuración."
-                        : "hl.exe está elevado (Steam). Ejecutá GHG AntiCheat como administrador para inspeccionar DLLs y técnicas de inyección."));
+                    SecurityLevel.Suspicious,
+                    "Ejecutá GHG AntiCheat como administrador para inspeccionar DLLs y técnicas de inyección."));
             }
 
             if (_memoryResult is not null) findings.AddRange(_memoryResult.Findings);
@@ -329,6 +326,15 @@ public sealed class MonitoringService : IDisposable
 
             if (_settings.LaunchMonitorEnabled)
                 findings.AddRange(_launchMonitor.Scan(game, _settings.AllowedProcesses));
+
+            if (game.Found && !EnvironmentInfo.IsElevated())
+            {
+                findings.Add(new Finding(
+                    "ELEVATION_REQUIRED",
+                    "Ejecutá GHG AntiCheat como administrador",
+                    SecurityLevel.Suspicious,
+                    "Sin permisos de administrador el análisis de hl.exe queda incompleto. Cerrá la app y abrila como administrador."));
+            }
 
             var assessment = _securityEngine.Evaluate(findings);
 

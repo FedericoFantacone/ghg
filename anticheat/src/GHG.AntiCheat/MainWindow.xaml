@@ -729,11 +729,9 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel>
                   <TextBlock Text="Ajustes" Style="{StaticResource PageTitle}" />
-                  <TextBlock Text="Configuración del cliente y conexión con el backend"
+                  <TextBlock Text="Permisos, actualizaciones y soporte"
                              FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
                 </StackPanel>
-                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Abrir carpeta de logs"
-                        Command="{Binding OpenLogsCommand}" VerticalAlignment="Center" />
               </Grid>
 
               <Grid>
@@ -745,106 +743,9 @@
                 <StackPanel Margin="0,0,14,0">
                   <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                     <StackPanel>
-                      <TextBlock Text="Backend y reportes" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
-                      <Border Style="{StaticResource SettingRow}">
-                        <StackPanel>
-                          <TextBlock Text="API" Style="{StaticResource KeyText}" />
-                          <TextBlock Text="{Binding BackendUrlText}" Style="{StaticResource MonoText}" />
-                        </StackPanel>
-                      </Border>
-                      <Border Style="{StaticResource SettingRow}">
-                        <StackPanel>
-                          <TextBlock Text="Manifiesto de actualizaciones" Style="{StaticResource KeyText}" />
-                          <TextBlock Text="{Binding UpdateUrlText}" Style="{StaticResource MonoText}" />
-                        </StackPanel>
-                      </Border>
-                      <Border Style="{StaticResource SettingRow}">
-                        <StackPanel>
-                          <TextBlock Text="Sitio oficial" Style="{StaticResource KeyText}" />
-                          <TextBlock Text="{Binding WebsiteUrlText}" Style="{StaticResource MonoText}" />
-                        </StackPanel>
-                      </Border>
-                      <Border Style="{StaticResource SettingRow}">
-                        <Grid>
-                          <TextBlock Text="Reportes habilitados" FontSize="11.5" Foreground="{StaticResource Text2Brush}" />
-                          <TextBlock Text="{Binding ReportingEnabled, Converter={StaticResource BoolText}, ConverterParameter=Activo|Inactivo}"
-                                     FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Right"
-                                     Foreground="{Binding ReportingEnabled, Converter={StaticResource BoolBrush}}" />
-                        </Grid>
-                      </Border>
-                      <Border Style="{StaticResource SettingRow}" BorderThickness="0">
-                        <Grid>
-                          <TextBlock Text="Estado de conexión" FontSize="11.5" Foreground="{StaticResource Text2Brush}" />
-                          <TextBlock Text="{Binding BackendMessage}" FontSize="11.5" HorizontalAlignment="Right"
-                                     Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" MaxWidth="240" />
-                        </Grid>
-                      </Border>
-                    </StackPanel>
-                  </Border>
-
-                  <Border Style="{StaticResource CardBorder}">
-                    <StackPanel>
-                      <TextBlock Text="Escaneo y protección" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
-                      <TextBlock Text="{Binding RangeText}" FontSize="10.5" Foreground="{StaticResource MutedBrush}"
-                                 TextWrapping="Wrap" Margin="0,0,0,8" />
-                      <Border Style="{StaticResource SettingRow}">
-                        <Grid>
-                          <TextBlock Text="Inyección del módulo" FontSize="11.5" Foreground="{StaticResource Text2Brush}" />
-                          <TextBlock Text="{Binding InjectionEnabled, Converter={StaticResource BoolText}, ConverterParameter=Habilitada|Deshabilitada}"
-                                     FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Right"
-                                     Foreground="{Binding InjectionEnabled, Converter={StaticResource BoolBrush}}" />
-                        </Grid>
-                      </Border>
-                      <Border Style="{StaticResource SettingRow}">
-                        <Grid>
-                          <TextBlock Text="Inyección en Steam" FontSize="11.5" Foreground="{StaticResource Text2Brush}" />
-                          <TextBlock Text="{Binding AllowSteamInjection, Converter={StaticResource BoolText}, ConverterParameter=Habilitada|Bloqueada}"
-                                     FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Right"
-                                     Foreground="{Binding AllowSteamInjection, Converter={StaticResource BoolBrush}}" />
-                        </Grid>
-                      </Border>
-                      <Border Style="{StaticResource SettingRow}">
-                        <Grid>
-                          <TextBlock Text="Módulo nativo" FontSize="11.5" Foreground="{StaticResource Text2Brush}" />
-                          <TextBlock Text="{Binding NativeDllText}" Style="{StaticResource MonoText}" HorizontalAlignment="Right" />
-                        </Grid>
-                      </Border>
-                      <Border Style="{StaticResource SettingRow}" BorderThickness="0">
-                        <Grid>
-                          <TextBlock Text="Último escaneo" FontSize="11.5" Foreground="{StaticResource Text2Brush}" />
-                          <TextBlock Text="{Binding LastScanText}" Style="{StaticResource MonoText}" HorizontalAlignment="Right" />
-                        </Grid>
-                      </Border>
-                    </StackPanel>
-                  </Border>
-                </StackPanel>
-
-                <StackPanel Grid.Column="1">
-                  <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
-                    <StackPanel>
-                      <TextBlock Text="Actualizaciones" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
-                      <TextBlock Text="{Binding UpdateStatusText}" FontSize="11.5" Foreground="{StaticResource Text2Brush}"
-                                 TextWrapping="Wrap" Margin="0,0,0,8" />
-                      <ProgressBar Style="{StaticResource ScoreProgress}" Value="{Binding DownloadProgress, Mode=OneWay}"
-                                   Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVis}}"
-                                   Foreground="{StaticResource VioletBrush}" Margin="0,0,0,10" />
-                      <StackPanel Orientation="Horizontal">
-                        <Button Style="{StaticResource GhostButton}" Content="Buscar actualización"
-                                Command="{Binding CheckUpdatesCommand}" Margin="0,0,8,0" />
-                        <Button Style="{StaticResource PrimaryButton}" Content="Instalar"
-                                Command="{Binding InstallUpdateCommand}"
-                                Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}" />
-                      </StackPanel>
-                      <TextBlock Text="{Binding UpdateVersionText}" Style="{StaticResource MonoText}"
-                                 Margin="0,9,0,0" />
-                    </StackPanel>
-                  </Border>
-
-                  <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
-                    <StackPanel>
                       <TextBlock Text="Permisos" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
                       <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
-                                 Text="La inyección en hl.exe y la lectura de procesos protegidos requieren permisos de administrador." />
+                                 Text="Para analizar hl.exe al 100% necesitás ejecutar GHG AntiCheat como administrador." />
                       <Grid Margin="0,10,0,0">
                         <TextBlock Text="Ejecutando como administrador" FontSize="11.5"
                                    Foreground="{StaticResource Text2Brush}" VerticalAlignment="Center" />
@@ -860,37 +761,36 @@
 
                   <Border Style="{StaticResource CardBorder}">
                     <StackPanel>
-                      <TextBlock Text="Diagnóstico" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
-                      <Border Style="{StaticResource SettingRow}">
-                        <StackPanel>
-                          <TextBlock Text="Datos locales" Style="{StaticResource KeyText}" />
-                          <TextBlock Text="{Binding DataPathText}" Style="{StaticResource MonoText}" />
-                        </StackPanel>
-                      </Border>
-                      <Border Style="{StaticResource SettingRow}">
-                        <StackPanel>
-                          <TextBlock Text="Logs" Style="{StaticResource KeyText}" />
-                          <TextBlock Text="{Binding LogPathText}" Style="{StaticResource MonoText}" />
-                        </StackPanel>
-                      </Border>
-                      <Border Style="{StaticResource SettingRow}">
-                        <Grid>
-                          <TextBlock Text="ID de instalación" FontSize="11.5" Foreground="{StaticResource Text2Brush}" />
-                          <TextBlock Text="{Binding InstallIdText}" Style="{StaticResource MonoText}" HorizontalAlignment="Right" />
-                        </Grid>
-                      </Border>
-                      <Border Style="{StaticResource SettingRow}">
-                        <Grid>
-                          <TextBlock Text="Escaneos realizados" FontSize="11.5" Foreground="{StaticResource Text2Brush}" />
-                          <TextBlock Text="{Binding ScanCountText}" Style="{StaticResource MonoText}" HorizontalAlignment="Right" />
-                        </Grid>
-                      </Border>
+                      <TextBlock Text="Soporte" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
+                      <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                                 Text="Si algo no funciona, abrí los logs y envialos al soporte." />
                       <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                        <Button Style="{StaticResource GhostButton}" Content="Copiar diagnóstico"
-                                Command="{Binding CopyDiagnosticsCommand}" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource GhostButton}" Content="Abrir logs"
+                                Command="{Binding OpenLogsCommand}" Margin="0,0,8,0" />
                         <Button Style="{StaticResource GhostButton}" Content="Sitio web"
                                 Command="{Binding OpenWebsiteCommand}" />
                       </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1">
+                  <Border Style="{StaticResource CardBorder}">
+                    <StackPanel>
+                      <TextBlock Text="Actualizaciones" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
+                      <TextBlock Text="{Binding UpdateStatusText}" FontSize="11.5" Foreground="{StaticResource Text2Brush}"
+                                 TextWrapping="Wrap" Margin="0,0,0,8" />
+                      <ProgressBar Style="{StaticResource ScoreProgress}" Value="{Binding DownloadProgress, Mode=OneWay}"
+                                   Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVis}}"
+                                   Foreground="{StaticResource VioletBrush}" Margin="0,0,0,10" />
+                      <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource GhostButton}" Content="Buscar actualización"
+                                Command="{Binding CheckUpdatesCommand}" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource PrimaryButton}" Content="Instalar"
+                                Command="{Binding InstallUpdateCommand}"
+                                Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding VersionText}" Style="{StaticResource MonoText}" Margin="0,9,0,0" />
                     </StackPanel>
                   </Border>
                 </StackPanel>
