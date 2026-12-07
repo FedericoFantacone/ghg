@@ -185,14 +185,6 @@ public partial class MainWindow : Window
             var open = new Forms.ToolStripMenuItem("Abrir GHG AntiCheat");
             open.Click += (_, _) => Dispatcher.BeginInvoke(new Action(RestoreWindow));
 
-            var scan = new Forms.ToolStripMenuItem("Escanear ahora");
-            scan.Click += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
-            {
-                RestoreWindow();
-                if (_viewModel.ScanNowCommand.CanExecute(null))
-                    _viewModel.ScanNowCommand.Execute(null);
-            }));
-
             var activity = new Forms.ToolStripMenuItem("Ver actividad");
             activity.Click += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -209,7 +201,6 @@ public partial class MainWindow : Window
             }));
 
             menu.Items.Add(open);
-            menu.Items.Add(scan);
             menu.Items.Add(activity);
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(exit);

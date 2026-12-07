@@ -288,13 +288,6 @@
                   <TextBlock Text="Usuarios online" FontSize="11.5" />
                 </StackPanel>
               </Button>
-              <Button Style="{StaticResource GhostButton}" Command="{Binding ScanNowCommand}"
-                      HorizontalContentAlignment="Left" Margin="0,0,0,6" Padding="11,8">
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="⟳" FontSize="12" Margin="0,0,9,0" VerticalAlignment="Center" />
-                  <TextBlock Text="Escanear ahora" FontSize="11.5" />
-                </StackPanel>
-              </Button>
               <Button Style="{StaticResource GhostButton}" Command="{Binding OpenServersCommand}"
                       HorizontalContentAlignment="Left" Padding="11,8">
                 <StackPanel Orientation="Horizontal">
