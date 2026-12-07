@@ -1,8 +1,8 @@
 {
-    "version": "1.0.7",
-    "publishedAt": "2026-12-07T23:28:20.779Z",
-    "sha256": "6beb2cf8fd60e26a56736deeb5a709522973156ab098f16b9631c4a4fabdc5a1",
-    "notes": "Cliente 1.0.7: sin líneas violetas en el recuadro principal ni en el separador.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.7/GHG-AntiCheat.exe",
-    "size": 61479625
+    "version": "1.0.8",
+    "publishedAt": "2026-12-07T23:32:09.547Z",
+    "sha256": "a59d23c69148925fc44155260a399ea752cbb1463ec01e1f66f550b3e9b47cd8",
+    "notes": "Cliente 1.0.8: restaura la línea violeta larga que separa la sidebar.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.8/GHG-AntiCheat.exe",
+    "size": 61479621
 }

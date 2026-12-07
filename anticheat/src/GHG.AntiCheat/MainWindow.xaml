@@ -216,7 +216,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar -->
-        <Border Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource StrokeBrush}"
+        <Border Background="{StaticResource SidebarBrush}" BorderBrush="#3A2460"
                 BorderThickness="0,0,1,0">
           <Grid Margin="14,16,14,16">
             <Grid.RowDefinitions>
