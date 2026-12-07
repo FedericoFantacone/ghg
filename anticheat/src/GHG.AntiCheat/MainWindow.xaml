@@ -357,14 +357,18 @@
                              FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                  <Button Style="{StaticResource GhostButton}" Command="{Binding ToggleMonitoringCommand}"
-                          Content="{Binding MonitoringButtonText}" Margin="0,0,9,0" />
-                  <Button Style="{StaticResource PrimaryButton}" Command="{Binding ScanNowCommand}">
+                  <!-- Indicador ONLINE/OFFLINE -->
+                  <Border Background="{Binding IsMonitoring, Converter={StaticResource BoolToBrush}, ConverterParameter=#19683F|#2D1A1A}"
+                          BorderBrush="{Binding IsMonitoring, Converter={StaticResource BoolToBrush}, ConverterParameter=#6DFFB0|#5C2020}"
+                          BorderThickness="1" Padding="14,7">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="⟳" FontSize="13" Margin="0,0,8,0" VerticalAlignment="Center" />
-                      <TextBlock Text="Escanear ahora" FontSize="12" FontWeight="SemiBold" />
+                      <Ellipse Width="8" Height="8" Fill="{Binding IsMonitoring, Converter={StaticResource BoolToBrush}, ConverterParameter=#6DFFB0|#FF5C6C}"
+                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Text="{Binding IsMonitoring, Converter={StaticResource BoolToText}, ConverterParameter=ONLINE|OFFLINE}"
+                                 FontSize="11" FontWeight="Bold"
+                                 Foreground="{Binding IsMonitoring, Converter={StaticResource BoolToBrush}, ConverterParameter=#6DFFB0|#FF8A8A}" />
                     </StackPanel>
-                  </Button>
+                  </Border>
                 </StackPanel>
               </Grid>
 
@@ -379,20 +383,10 @@
 
                   <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                      <Border Background="{Binding SecurityLevel, Converter={StaticResource SecuritySoftBrush}}"
-                              BorderBrush="{Binding SecurityLevel, Converter={StaticResource SecurityBrush}}"
-                              BorderThickness="1" Style="{StaticResource PillBorder}" Margin="0,0,8,0">
-                        <StackPanel Orientation="Horizontal">
-                          <Ellipse Width="6" Height="6" Fill="{Binding SecurityLevel, Converter={StaticResource SecurityBrush}}"
-                                   VerticalAlignment="Center" Margin="0,0,6,0" />
-                          <TextBlock Text="{Binding SecurityLevelText}" FontSize="9.5" FontWeight="Bold"
-                                     Foreground="{Binding SecurityLevel, Converter={StaticResource SecurityBrush}}" />
-                        </StackPanel>
-                      </Border>
-                      <Border Background="#1A1128" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
-                              Style="{StaticResource PillBorder}">
-                        <TextBlock Text="{Binding SecuritySummary}" FontSize="9.5" Foreground="{StaticResource Text2Brush}" />
-                      </Border>
+                      <TextBlock Text="{Binding SecurityLevelText}" FontSize="11" FontWeight="Bold"
+                                 Foreground="{Binding SecurityLevel, Converter={StaticResource SecurityBrush}}"
+                                 Margin="0,0,10,0" />
+                      <TextBlock Text="{Binding SecuritySummary}" FontSize="11" Foreground="{StaticResource Text2Brush}" />
                     </StackPanel>
 
                     <TextBlock Text="ESTADO DE SEGURIDAD" Style="{StaticResource SectionLabel}" />
@@ -524,16 +518,8 @@
                                    MaxWidth="520" />
                       </StackPanel>
                     </StackPanel>
-                    <Border Grid.Column="1" Background="{Binding GameFound, Converter={StaticResource SecuritySoftBrush}}"
-                            BorderBrush="{Binding GameFound, Converter={StaticResource BoolBrush}}" BorderThickness="1"
-                            Style="{StaticResource PillBorder}">
-                      <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="6" Height="6" VerticalAlignment="Center" Margin="0,0,6,0"
-                                 Fill="{Binding GameFound, Converter={StaticResource BoolBrush}}" />
-                        <TextBlock Text="{Binding GameStatusText}" FontSize="9.5" FontWeight="Bold"
-                                   Foreground="{Binding GameFound, Converter={StaticResource BoolBrush}}" />
-                      </StackPanel>
-                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding GameStatusText}" FontSize="11" FontWeight="Bold"
+                               Foreground="{Binding GameFound, Converter={StaticResource BoolToBrush}, ConverterParameter=#6DFFB0|#827A94}" />
                   </Grid>
 
                   <Grid>

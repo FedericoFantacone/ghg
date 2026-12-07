@@ -2,13 +2,13 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
   <!-- ============================ Palette ============================ -->
-  <SolidColorBrush x:Key="WindowBrush" Color="#08050F" />
-  <SolidColorBrush x:Key="SidebarBrush" Color="#0A0613" />
-  <SolidColorBrush x:Key="SurfaceBrush" Color="#110B1D" />
-  <SolidColorBrush x:Key="Surface2Brush" Color="#160F25" />
-  <SolidColorBrush x:Key="Surface3Brush" Color="#1C132E" />
-  <SolidColorBrush x:Key="StrokeBrush" Color="#241A38" />
-  <SolidColorBrush x:Key="StrokeSoftBrush" Color="#1A1228" />
+  <SolidColorBrush x:Key="WindowBrush" Color="#050308" />
+  <SolidColorBrush x:Key="SidebarBrush" Color="#070410" />
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#0D0818" />
+  <SolidColorBrush x:Key="Surface2Brush" Color="#110B1D" />
+  <SolidColorBrush x:Key="Surface3Brush" Color="#150E25" />
+  <SolidColorBrush x:Key="StrokeBrush" Color="#1E1530" />
+  <SolidColorBrush x:Key="StrokeSoftBrush" Color="#150E25" />
   <SolidColorBrush x:Key="TextBrush" Color="#F3F0FA" />
   <SolidColorBrush x:Key="Text2Brush" Color="#BDB6CB" />
   <SolidColorBrush x:Key="MutedBrush" Color="#827A94" />
@@ -20,19 +20,19 @@
   <SolidColorBrush x:Key="BlackBrush" Color="#000000" />
 
   <LinearGradientBrush x:Key="PrimaryGradient" StartPoint="0,0" EndPoint="1,1">
-    <GradientStop Color="#A05CFF" Offset="0" />
-    <GradientStop Color="#7A2BFF" Offset="0.55" />
-    <GradientStop Color="#5B14C9" Offset="1" />
+    <GradientStop Color="#9045F0" Offset="0" />
+    <GradientStop Color="#6A1FE0" Offset="0.55" />
+    <GradientStop Color="#4A0BB0" Offset="1" />
   </LinearGradientBrush>
 
   <LinearGradientBrush x:Key="SidebarGradient" StartPoint="0,0" EndPoint="0,1">
-    <GradientStop Color="#0D0718" Offset="0" />
-    <GradientStop Color="#08050F" Offset="1" />
+    <GradientStop Color="#080410" Offset="0" />
+    <GradientStop Color="#050308" Offset="1" />
   </LinearGradientBrush>
 
   <LinearGradientBrush x:Key="HeroGlowBrush" StartPoint="0,0" EndPoint="0,1">
-    <GradientStop Color="#2C1652" Offset="0" />
-    <GradientStop Color="#110B1D" Offset="1" />
+    <GradientStop Color="#1F0E3A" Offset="0" />
+    <GradientStop Color="#0D0818" Offset="1" />
   </LinearGradientBrush>
 
   <LinearGradientBrush x:Key="TextGradient" StartPoint="0,0" EndPoint="1,0">
