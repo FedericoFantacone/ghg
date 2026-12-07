@@ -388,6 +388,9 @@ internal static class Program
         Check(content.Contains("ghg_check"),
             "El cfg ejecuta el alias automaticamente.",
             "El cfg no ejecuta el alias.");
+        Check(content.Contains(ServerBridgeService.CommandName + "\n"),
+            "El cfg ejecuta el comando directamente como respaldo.",
+            "El cfg no ejecuta el comando directamente.");
 
         bridge.RemoveVerificationFile();
         Check(!File.Exists(cfgPath), "La app elimina el cfg al cerrar.", "No se elimino el cfg.");
