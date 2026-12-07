@@ -1757,6 +1757,12 @@ main { position: relative; z-index: 2; }
 
 .footer-col a:hover { color: var(--text); }
 
+.footer-col .footer-note {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 .footer-bottom {
   display: flex;
   align-items: center;
