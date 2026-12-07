@@ -216,7 +216,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar -->
-        <Border Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource StrokeBrush}"
+        <Border Background="{StaticResource SidebarBrush}" BorderBrush="#3A2460"
                 BorderThickness="0,0,1,0">
           <Grid Margin="14,16,14,16">
             <Grid.RowDefinitions>
@@ -227,7 +227,7 @@
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeBrush}"
+            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="#4C2E7A"
                     BorderThickness="1" CornerRadius="0" Padding="13,12">
               <Grid>
                 <Grid.ColumnDefinitions>
@@ -322,7 +322,8 @@
                 </Grid>
               </Border>
 
-              <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeBrush}"
+              <Border Height="2" Background="{StaticResource VioletBrush}" />
+              <Border Background="{StaticResource SurfaceBrush}" BorderBrush="#4C2E7A"
                       BorderThickness="1" CornerRadius="0" Padding="11,9">
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -384,7 +385,7 @@
               </Border>
 
               <!-- Actualizacion disponible -->
-              <Border Background="{StaticResource Surface2Brush}" BorderBrush="#34383F" BorderThickness="1"
+              <Border Background="{StaticResource Surface2Brush}" BorderBrush="#4C2E7A" BorderThickness="1"
                       CornerRadius="0" Margin="0,0,0,14"
                       Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}">
                 <Grid>
@@ -427,7 +428,8 @@
               </Border>
 
               <!-- Hero + side status -->
-              <Border CornerRadius="0" BorderBrush="#34383F" BorderThickness="1" Padding="22"
+              <Border Height="2" Background="{StaticResource VioletBrush}" />
+              <Border CornerRadius="0" BorderBrush="#4C2E7A" BorderThickness="1" Padding="22"
                       Background="{StaticResource SurfaceBrush}" Margin="0,0,0,14">
                 <Grid>
                   <Grid.ColumnDefinitions>
