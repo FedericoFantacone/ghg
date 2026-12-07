@@ -10,56 +10,81 @@ public sealed class ServerBridgeService
     public const string Marker = "// GHG AntiCheat - verificacion de presencia";
 
     private static readonly List<string> WrittenPaths = new();
+    private static readonly string RememberFile = Path.Combine(AppPaths.Data, "server-bridge.path");
 
     public bool EnsureVerificationFile(GameInfo game)
     {
         if (!game.Found) return false;
 
-        var root = game.InstallDirectory;
-        if (string.IsNullOrWhiteSpace(root)) return false;
+        var path = ResolveConfigPath(game.InstallDirectory);
+        if (path is null) return false;
 
-        var cstrike = Path.Combine(root, "cstrike");
-        if (!Directory.Exists(cstrike)) return false;
+        var ok = WriteSetInfo(path);
+        if (ok) Remember(path);
+        return ok;
+    }
 
-        var path = Path.Combine(cstrike, "config.cfg");
+    /// <summary>
+    /// Escribe el setinfo en la última carpeta de CS conocida, aunque el juego
+    /// todavía no esté abierto. Se llama al iniciar la app.
+    /// </summary>
+    public bool EnsureFromRemembered()
+    {
+        var path = ReadRemembered();
 
-        try
+        if (path is null || !File.Exists(path))
         {
-            // Limpiar residuos de sesiones anteriores (cierre forzado, crash, etc.)
-            if (File.Exists(path))
+            path = GuessConfigPath();
+            if (path is null) return false;
+        }
+
+        return WriteSetInfo(path);
+    }
+
+    private static string? GuessConfigPath()
+    {
+        var candidates = new List<string>();
+
+        var steam = AppPaths.GetSteamInstallPath();
+        if (!string.IsNullOrWhiteSpace(steam))
+        {
+            candidates.Add(Path.Combine(steam!, "steamapps", "common", "Half-Life", "cstrike", "config.cfg"));
+            candidates.Add(Path.Combine(steam!, "steamapps", "common", "Half-Life", "valve", "config.cfg"));
+        }
+
+        foreach (var drive in new[] { "C", "D", "E", "F" })
+        {
+            candidates.Add($@"{drive}:\Program Files (x86)\Steam\steamapps\common\Half-Life\cstrike\config.cfg");
+            candidates.Add($@"{drive}:\Program Files\Steam\steamapps\common\Half-Life\cstrike\config.cfg");
+            candidates.Add($@"{drive}:\Games\Half-Life\cstrike\config.cfg");
+            candidates.Add($@"{drive}:\CS1.6\cstrike\config.cfg");
+            candidates.Add($@"{drive}:\Counter-Strike 1.6\cstrike\config.cfg");
+        }
+
+        foreach (var candidate in candidates)
+        {
+            try
             {
-                var existing = File.ReadAllLines(path).ToList();
-                if (existing.Any(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\"")))
+                if (File.Exists(candidate))
                 {
-                    existing.RemoveAll(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""));
-                    File.WriteAllLines(path, existing);
-                    AppLogger.Info("server-plugin", $"Residuo limpiado en: {path}");
+                    Remember(candidate);
+                    return candidate;
                 }
             }
-
-            var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
-
-            lines.RemoveAll(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""));
-
-            lines.Add(Marker);
-            lines.Add(ConfigLine);
-
-            File.WriteAllLines(path, lines);
-            AppLogger.Info("server-plugin", $"Verificacion escrita en: {path}");
-            if (!WrittenPaths.Contains(path)) WrittenPaths.Add(path);
-            return true;
+            catch
+            {
+                // Ignorar rutas inaccesibles.
+            }
         }
-        catch (Exception ex)
-        {
-            AppLogger.Warn("server-plugin", $"No se pudo escribir {path}", ex);
-            return false;
-        }
+
+        return null;
     }
 
     public void RemoveVerificationFile()
     {
-        // Limpiar la ruta recordada y, si existe, la de la instalación actual.
         var paths = new List<string>(WrittenPaths);
+        var remembered = ReadRemembered();
+        if (remembered is not null) paths.Add(remembered);
 
         foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -67,10 +92,10 @@ public sealed class ServerBridgeService
             {
                 if (!File.Exists(path)) continue;
                 var lines = File.ReadAllLines(path).ToList();
-                if (!lines.Any(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""))) continue;
+                if (!lines.Any(IsOurs)) continue;
 
-                lines.RemoveAll(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""));
-                File.WriteAllLines(path, lines);
+                var kept = lines.Where(l => !IsOurs(l)).ToList();
+                File.WriteAllLines(path, kept);
                 AppLogger.Info("server-plugin", $"Verificacion eliminada de: {path}");
             }
             catch (Exception ex)
@@ -106,24 +131,89 @@ public sealed class ServerBridgeService
     }
 
     /// <summary>
-    /// Borra el setinfo y cierra hl.exe. Se llama al cerrar la app.
+    /// Al cerrar: cierra hl.exe (forzado, para que no reescriba config.cfg),
+    /// borra el setinfo y espera 2 s antes de que la app termine.
     /// </summary>
     public async Task ShutdownAndCloseGameAsync(CancellationToken token = default)
     {
-        // 1) Cerrar hl.exe primero (forzado, para que no reescriba config.cfg).
         AppLogger.Info("server-plugin", "Cerrando hl.exe...");
         CloseGame();
 
-        // 2) Esperar a que el proceso muera antes de tocar config.cfg.
         try { await Task.Delay(1000, token).ConfigureAwait(false); }
         catch (OperationCanceledException) { }
 
-        // 3) Borrar el setinfo de config.cfg.
         RemoveVerificationFile();
         AppLogger.Info("server-plugin", "Verificacion eliminada de config.cfg.");
 
-        // 4) Esperar 2-3 segundos antes de cerrar la app.
         try { await Task.Delay(2000, token).ConfigureAwait(false); }
         catch (OperationCanceledException) { }
+    }
+
+    private static bool WriteSetInfo(string path)
+    {
+        try
+        {
+            var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
+
+            lines.RemoveAll(IsOurs);
+            lines.Add(Marker);
+            lines.Add(ConfigLine);
+
+            File.WriteAllLines(path, lines);
+            AppLogger.Info("server-plugin", $"Verificacion escrita en: {path}");
+            if (!WrittenPaths.Contains(path)) WrittenPaths.Add(path);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("server-plugin", $"No se pudo escribir {path}", ex);
+            return false;
+        }
+    }
+
+    private static bool IsOurs(string line) =>
+        line.Contains(Marker) || line.Contains("setinfo \"ghg\"", StringComparison.OrdinalIgnoreCase);
+
+    private static void Remember(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.Data);
+            File.WriteAllText(RememberFile, path);
+        }
+        catch
+        {
+            // No es crítico.
+        }
+    }
+
+    private static string? ReadRemembered()
+    {
+        try
+        {
+            if (!File.Exists(RememberFile)) return null;
+            var path = File.ReadAllText(RememberFile).Trim();
+            return string.IsNullOrWhiteSpace(path) ? null : path;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string? ResolveConfigPath(string? installDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(installDirectory)) return null;
+
+        var root = installDirectory!;
+        var cstrike = Path.Combine(root, "cstrike");
+        if (Directory.Exists(cstrike))
+            return Path.Combine(cstrike, "config.cfg");
+
+        if (File.Exists(Path.Combine(root, "config.cfg")) ||
+            File.Exists(Path.Combine(root, "liblist.gam")))
+            return Path.Combine(root, "config.cfg");
+
+        return Path.Combine(cstrike, "config.cfg");
     }
 }

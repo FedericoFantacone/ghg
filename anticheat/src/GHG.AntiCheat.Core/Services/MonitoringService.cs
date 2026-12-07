@@ -96,6 +96,10 @@ public sealed class MonitoringService : IDisposable
 
         _cts = new CancellationTokenSource();
         SetState(MonitorState.Starting);
+
+        if (_settings.ServerPluginIntegrationEnabled)
+            _serverBridge.EnsureFromRemembered();
+
         EmitEvent(DetectionEvent.Info("monitor", "GHG AntiCheat inició el monitoreo"));
         _loopTask = Task.Run(() => LoopAsync(_cts.Token));
     }
