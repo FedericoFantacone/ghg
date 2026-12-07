@@ -102,7 +102,7 @@ public partial class MainWindow : Window
         };
         var text = new System.Windows.Controls.TextBlock
         {
-            Text = "Cerrando y limpiando config.cfg...",
+            Text = "Cerrando GHG AntiCheat y Counter-Strike",
             Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(243, 240, 250)),
             FontSize = 13,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
