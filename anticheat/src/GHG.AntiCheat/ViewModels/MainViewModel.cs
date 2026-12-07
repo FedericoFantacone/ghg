@@ -15,7 +15,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly AppSettings _settings;
     private readonly ClientState _state;
-    private readonly MonitoringService _monitor;
+    public readonly MonitoringService _monitor;
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _uptimeTimer;
     private readonly DateTimeOffset _sessionStarted = DateTimeOffset.Now;

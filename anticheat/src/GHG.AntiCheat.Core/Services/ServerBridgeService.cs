@@ -24,6 +24,18 @@ public sealed class ServerBridgeService
 
         try
         {
+            // Limpiar residuos de sesiones anteriores (cierre forzado, crash, etc.)
+            if (File.Exists(path))
+            {
+                var existing = File.ReadAllLines(path).ToList();
+                if (existing.Any(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\"")))
+                {
+                    existing.RemoveAll(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""));
+                    File.WriteAllLines(path, existing);
+                    AppLogger.Info("server-plugin", $"Residuo limpiado en: {path}");
+                }
+            }
+
             var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
 
             lines.RemoveAll(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""));
