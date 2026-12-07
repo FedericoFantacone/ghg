@@ -94,6 +94,7 @@ public check(id)
     // Se lee con get_user_info (no requiere inyeccion).
     new ghg[4]
     get_user_info(id, "ghg", ghg, charsmax(ghg))
+    server_print("[GHG] %d ghg=%s", id, ghg)
 
     if (equal(ghg, "1"))
         TrieSetCell(g_tInfo, SteamId(id), 1)
