@@ -21,8 +21,9 @@ public sealed class ServerBridgeService
     public const string CommandName = "ghg_verify";
 
     private const string ConfigContent =
-        "// GHG AntiCheat - redefine alias para responder al servidor\n" +
-        "alias alias \"" + CommandName + "\"\n";
+        "// GHG AntiCheat - verificacion de presencia\n" +
+        "alias ghg_check \"" + CommandName + "\"\n" +
+        "ghg_check\n";
 
     private string? _lastPath;
 

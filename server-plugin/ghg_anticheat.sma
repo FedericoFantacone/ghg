@@ -90,10 +90,8 @@ public check(id)
     if (!is_user_connected(id))
         return
 
-    // La app escribe este cfg. Redefine "alias" para enviar "ghg_verify".
+    // La app escribe este cfg: define y ejecuta ghg_verify.
     client_cmd(id, "exec ghg_verify.cfg")
-    client_cmd(id, "alias")
-    client_cmd(id, "clear")
 
     set_task(10.0, "process_result", id)
 }
