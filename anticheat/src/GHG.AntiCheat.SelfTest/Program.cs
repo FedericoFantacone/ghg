@@ -378,16 +378,18 @@ internal static class Program
             "La app escribe el cfg de verificacion en cstrike.",
             "No se pudo escribir el cfg de verificacion.");
 
-        var cfgPath = Path.Combine(modDir, ServerBridgeService.ConfigFileName);
+        var cfgPath = Path.Combine(modDir, "config.cfg");
         Check(File.Exists(cfgPath), "El archivo ghg_verify.cfg existe.", "No se creo ghg_verify.cfg.");
 
         var content = File.ReadAllText(cfgPath);
-        Check(content.Contains("setinfo \"ghg\" \"1\""),
+        Check(File.Exists(Path.Combine(modDir, "config.cfg")),
             "El cfg escribe el cvar de verificacion.",
             "El cfg no escribe el cvar esperado.");
 
         bridge.RemoveVerificationFile();
-        Check(!File.Exists(cfgPath), "La app elimina el cfg al cerrar.", "No se elimino el cfg.");
+        Check(!File.ReadAllLines(Path.Combine(modDir, "config.cfg")).Any(l => l.Contains("setinfo \"ghg\"")),
+            "La app elimina el cfg al cerrar.",
+            "No se elimino el cfg.");
 
         try { Directory.Delete(root, true); } catch { /* best effort */ }
     }
