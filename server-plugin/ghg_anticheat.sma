@@ -1,5 +1,5 @@
 /*
- * GHG AntiCheat Â· plugin AMXX para Counter-Strike 1.6
+ * GHG AntiCheat Ã‚Â· plugin AMXX para Counter-Strike 1.6
  *
  * Basado en torneo.sma. Verificacion de presencia:
  *  1) La app escribe "setinfo ghg 1" en el config del cliente y el servidor
@@ -13,10 +13,10 @@
  *  No requiere abrir puertos en el servidor de juego.
  *
  * Cvars:
- *   ghg_mode            2 = opcional Â· 1 = obligatorio Â· 0 = desactivado
+ *   ghg_mode            2 = opcional Ã‚Â· 1 = obligatorio Ã‚Â· 0 = desactivado
  *   ghg_download_url    URL de descarga
  *   ghg_prefix          Etiqueta de los mensajes
- *   ghg_status_report   1 = reportar jugadores Â· 0 = desactivado
+ *   ghg_status_report   1 = reportar jugadores Ã‚Â· 0 = desactivado
  *   ghg_status_host     host del backend (default api.ghg.liminal-code.com)
  *   ghg_status_port     puerto HTTP (default 80)
  *   ghg_status_address  IP:puerto publica de ESTE servidor (obligatorio)
@@ -53,7 +53,7 @@ new bool:g_reportQueued
 
 public plugin_init()
 {
-    register_plugin("GHG AntiCheat", "1.1.1", "Gran Hermano Gaming")
+    register_plugin("GHG AntiCheat", "1.1.2", "Gran Hermano Gaming")
 
     g_tInfo = TrieCreate()
 
@@ -75,7 +75,7 @@ public plugin_init()
     register_clcmd("say_team /obligar", "cmdObligar")
     register_srvcmd("ghg_mode", "cmdGGMode")
 
-    // Se imprime antes de set_task para confirmar que la build nueva cargó.
+    // Se imprime antes de set_task para confirmar que la build nueva cargÃ³.
     new reportAddress[64]
     new embeddedAddress[64] = GHG_SERVER_ADDRESS
     if (embeddedAddress[0])
@@ -84,10 +84,10 @@ public plugin_init()
         get_cvar_string("ghg_status_address", reportAddress, charsmax(reportAddress))
 
     if (reportAddress[0])
-        server_print("[GHG] BUILD 1.1.1 | Modo: %d | Reporte: %s",
+        server_print("[GHG] BUILD 1.1.2 | Modo: %d | Reporte: %s",
             get_cvar_num("ghg_mode"), reportAddress)
     else
-        server_print("[GHG] BUILD 1.1.1 | Modo: %d | Reporte: SIN CONFIGURAR",
+        server_print("[GHG] BUILD 1.1.2 | Modo: %d | Reporte: SIN CONFIGURAR",
             get_cvar_num("ghg_mode"))
 
     // Primer reporte a los 20s y luego cada 45s.
@@ -309,6 +309,9 @@ public cmdAntiCheat(id)
     new menu = menu_create(title, "menu_handler")
     new players[32], pnum
     get_players(players, pnum, "ch")
+
+    client_print_color(id, print_team_default,
+        "^4[GHG]^1 AntiCheat ^3%s^1 | %d conectados", status, pnum)
 
     for (new i = 0; i < pnum; i++)
     {
@@ -725,3 +728,4 @@ stock JsonEscape(const src[], dest[], len)
     }
     dest[j] = 0
 }
+
