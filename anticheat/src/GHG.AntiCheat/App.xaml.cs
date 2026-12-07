@@ -20,10 +20,22 @@ public partial class App : Application
                 mw.DisposeViewModel();
         }
         catch { /* best effort */ }
+
+        try
+        {
+            _singleInstance?.ReleaseMutex();
+        }
+        catch (ApplicationException)
+        {
+            // Not owned by this thread (e.g. startup was rejected).
+        }
+        finally
+        {
+            _singleInstance?.Dispose();
+        }
+
         base.OnExit(e);
     }
-
-    protected override void OnStartup(StartupEventArgs e)
     {
         _singleInstance = new Mutex(true, SingleInstanceName, out var created);
         if (!created)
@@ -59,6 +71,13 @@ public partial class App : Application
     {
         try
         {
+            if (Current?.MainWindow is MainWindow mw)
+                mw.DisposeViewModel();
+        }
+        catch { /* best effort */ }
+
+        try
+        {
             _singleInstance?.ReleaseMutex();
         }
         catch (ApplicationException)
@@ -68,8 +87,9 @@ public partial class App : Application
         finally
         {
             _singleInstance?.Dispose();
-            base.OnExit(e);
         }
+
+        base.OnExit(e);
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
