@@ -783,7 +783,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (users is null)
         {
             OnlineUsers.Clear();
-            var localName = IsGameOnline && !string.IsNullOrWhiteSpace(PlayerNameText) && PlayerNameText != "—"
+
+            if (!IsGameOnline)
+            {
+                OnlineUsersCountText = "0";
+                OnlineUsersStatus = "No hay usuarios online ahora. Abrí Counter-Strike para aparecer.";
+                return;
+            }
+
+            var localName = !string.IsNullOrWhiteSpace(PlayerNameText) && PlayerNameText != "—"
                 ? PlayerNameText
                 : WindowsUser;
 
@@ -792,13 +800,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 Name = localName,
                 Status = SecurityLevelText,
                 Score = SecurityScore,
-                GameFound = IsGameOnline,
+                GameFound = true,
                 Installation = InstallationText,
                 LastSeen = DateTimeOffset.Now
             });
 
             OnlineUsersCountText = "1";
-            OnlineUsersStatus = "Modo local · se muestra solo tu sesión. El backend no está disponible.";
+            OnlineUsersStatus = "Modo local · solo tu sesión (backend no disponible).";
             return;
         }
 

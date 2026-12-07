@@ -141,7 +141,7 @@ async function onlineUsers(env) {
       `SELECT install_id, player_name, steam_id, last_status, last_score,
               game_found, installation, last_seen
          FROM clients
-        WHERE last_seen >= ?
+        WHERE last_seen >= ? AND game_found = 1
         ORDER BY last_seen DESC
         LIMIT 200`
     ).bind(cutoff).all();
@@ -152,7 +152,7 @@ async function onlineUsers(env) {
       `SELECT install_id, NULL AS player_name, steam_id, last_status, last_score,
               game_found, installation, last_seen
          FROM clients
-        WHERE last_seen >= ?
+        WHERE last_seen >= ? AND game_found = 1
         ORDER BY last_seen DESC
         LIMIT 200`
     ).bind(cutoff).all();
