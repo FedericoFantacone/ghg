@@ -13,43 +13,29 @@ Plugin para servidores de Counter-Strike 1.6 con AMX Mod X. Hace tres cosas:
 | `ghg_anticheat.sma` | Código fuente |
 | `ghg_anticheat.amxx` | Compilado con AMX Mod X 1.10.0-git5467 |
 
-## Instalación
+## Instalación (build por servidor)
 
-El plugin ya está cargado en los servidores de GHG (`ghg_anticheat.amxx` en `plugins.ini`). Para actualizarlo:
+El paquete `GHG-Plugin-Servidores/MIX N/ghg_anticheat.amxx` ya trae embebidas la IP:puerto y la API key de ese servidor. No necesita `.cfg` ni `exec`.
 
-1. Reemplazar el archivo:
+1. Reemplazar el archivo en el hosting:
 
 ```text
 cstrike/addons/amxmodx/plugins/ghg_anticheat.amxx
 ```
 
-2. Crear `cstrike/addons/amxmodx/configs/ghg_status.cfg`:
+2. Cambiar de mapa o reiniciar el servidor. El `.amxx` no se recarga solo: el proceso sigue usando el plugin viejo que tiene en memoria. Un cambio de mapa al final de la partida no expulsa a los jugadores.
 
-```cfg
-ghg_status_report 1
-ghg_status_host "api.ghg.liminal-code.com"
-ghg_status_port 80
-ghg_status_address "45.235.98.64:27015"
-ghg_status_key "TU_API_KEY"
-ghg_mode 2
-ghg_download_url "https://ghg.liminal-code.com/#descargar"
-```
-
-`ghg_status_address` tiene que ser la IP:puerto pública de **ese** servidor. El mismo plugin se usa en las tres salas; solo cambia este archivo.
-
-3. Ejecutar el archivo desde `amxx.cfg` (una sola línea al final):
-
-```cfg
-exec addons/amxmodx/configs/ghg_status.cfg
-```
-
-4. Reiniciar el servidor o cambiar de mapa. En consola tiene que aparecer:
+3. Verificar en consola:
 
 ```text
 [GHG] Plugin v1.1.0 cargado | Modo: 2
 ```
 
-5. Verificar en la web: el servidor debe mostrar la lista de jugadores con sus frags.
+4. Abrir la web y comprobar que aparece la lista de jugadores con frags.
+
+El archivo `server-plugin/ghg_anticheat.amxx` del repositorio es la build **configurable** (sin IP ni key embebidas). Esa variante sí usa `ghg_status_address` y `ghg_status_key` por cvar o por `ghg_status.cfg`.
+
+Si ya existía un `ghg_status.cfg` o un `exec` en `amxx.cfg`, las builds por servidor los ignoran para la IP y la key, así que no interfieren.
 
 ## Cvars
 

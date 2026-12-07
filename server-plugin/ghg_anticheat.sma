@@ -1,5 +1,5 @@
 /*
- * GHG AntiCheat · plugin AMXX para Counter-Strike 1.6
+ * GHG AntiCheat Â· plugin AMXX para Counter-Strike 1.6
  *
  * Basado en torneo.sma. Verificacion de presencia:
  *  1) La app escribe "setinfo ghg 1" en el config del cliente y el servidor
@@ -13,10 +13,10 @@
  *  No requiere abrir puertos en el servidor de juego.
  *
  * Cvars:
- *   ghg_mode            2 = opcional · 1 = obligatorio · 0 = desactivado
+ *   ghg_mode            2 = opcional Â· 1 = obligatorio Â· 0 = desactivado
  *   ghg_download_url    URL de descarga
  *   ghg_prefix          Etiqueta de los mensajes
- *   ghg_status_report   1 = reportar jugadores · 0 = desactivado
+ *   ghg_status_report   1 = reportar jugadores Â· 0 = desactivado
  *   ghg_status_host     host del backend (default api.ghg.liminal-code.com)
  *   ghg_status_port     puerto HTTP (default 80)
  *   ghg_status_address  IP:puerto publica de ESTE servidor (obligatorio)
@@ -38,6 +38,16 @@
 #define REPORT_PERIOD 45.0
 #define MAX_REPORT_PLAYERS 40
 
+// La build de cada servidor inyecta estos dos valores al compilar.
+// Si quedan vacios, se pueden configurar por cvar/archivo .cfg.
+#if !defined GHG_SERVER_ADDRESS
+    #define GHG_SERVER_ADDRESS ""
+#endif
+
+#if !defined GHG_API_KEY
+    #define GHG_API_KEY ""
+#endif
+
 new Trie:g_tInfo
 new bool:g_reportQueued
 
@@ -53,8 +63,8 @@ public plugin_init()
     register_cvar("ghg_status_report", "1")
     register_cvar("ghg_status_host", "api.ghg.liminal-code.com")
     register_cvar("ghg_status_port", "80")
-    register_cvar("ghg_status_address", "")
-    register_cvar("ghg_status_key", "")
+    register_cvar("ghg_status_address", GHG_SERVER_ADDRESS)
+    register_cvar("ghg_status_key", GHG_API_KEY)
 
     register_clcmd("ghg_verify", "cmdVerify")
     register_clcmd("say /anticheat", "cmdAntiCheat")
@@ -69,12 +79,25 @@ public plugin_init()
     set_task(20.0, "TaskReport")
     set_task(REPORT_PERIOD, "TaskReport", _, _, _, "b")
 
-    server_print("[GHG] Plugin v1.1.0 cargado | Modo: %d", get_cvar_num("ghg_mode"))
+    new reportAddress[64]
+    new embeddedAddress[64] = GHG_SERVER_ADDRESS
+    if (embeddedAddress[0])
+        copy(reportAddress, charsmax(reportAddress), embeddedAddress)
+    else
+        get_cvar_string("ghg_status_address", reportAddress, charsmax(reportAddress))
+
+    if (reportAddress[0])
+        server_print("[GHG] Plugin v1.1.0 cargado | Modo: %d | Reporte: %s",
+            get_cvar_num("ghg_mode"), reportAddress)
+    else
+        server_print("[GHG] Plugin v1.1.0 cargado | Modo: %d | Reporte: SIN CONFIGURAR",
+            get_cvar_num("ghg_mode"))
 }
 
 public plugin_end()
 {
-    TrieDestroy(g_tInfo)
+    if (g_tInfo != Invalid_Trie)
+        TrieDestroy(g_tInfo)
 }
 
 public client_putinserver(id)
@@ -82,7 +105,7 @@ public client_putinserver(id)
     if (is_user_bot(id) || is_user_hltv(id))
         return PLUGIN_CONTINUE
 
-    TrieSetCell(g_tInfo, SteamId(id), 0)
+    SetPlayerState(id, 0)
 
     set_task(2.0, "welcome_message", id)
     set_task(4.0, "check", id)
@@ -93,8 +116,10 @@ public client_putinserver(id)
 
 public client_disconnected(id)
 {
-    if (TrieKeyExists(g_tInfo, SteamId(id)))
-        TrieDeleteKey(g_tInfo, SteamId(id))
+    new authid[35]
+    get_user_authid(id, authid, charsmax(authid))
+    if (g_tInfo != Invalid_Trie && IsUsableAuthId(authid) && TrieKeyExists(g_tInfo, authid))
+        TrieDeleteKey(g_tInfo, authid)
 
     if (!is_user_bot(id) && !is_user_hltv(id))
         QueueReport()
@@ -125,7 +150,7 @@ public check(id)
     new ghg[4]
     get_user_info(id, "ghg", ghg, charsmax(ghg))
     if (equal(ghg, "1"))
-        TrieSetCell(g_tInfo, SteamId(id), 1)
+        SetPlayerState(id, 1)
 
     // Compatibilidad con el metodo alias de torneo.sma.
     client_cmd(id, "alias")
@@ -136,7 +161,7 @@ public check(id)
 public cmdVerify(id)
 {
     if (is_user_connected(id) && !is_user_bot(id) && !is_user_hltv(id))
-        TrieSetCell(g_tInfo, SteamId(id), 1)
+        SetPlayerState(id, 1)
 
     return PLUGIN_CONTINUE
 }
@@ -150,7 +175,7 @@ public client_command(id)
     read_argv(0, cmd, charsmax(cmd))
 
     if (equal(cmd, "ghg_verify"))
-        TrieSetCell(g_tInfo, SteamId(id), 1)
+        SetPlayerState(id, 1)
 
     return PLUGIN_CONTINUE
 }
@@ -167,16 +192,17 @@ public process_result(id)
     if (!is_user_connected(id))
         return
 
-    new result
+    new result = GetPlayerState(id)
     new name[32]
     new mode = get_cvar_num("ghg_mode")
     new url[192]
     get_cvar_string("ghg_download_url", url, charsmax(url))
 
-    TrieGetCell(g_tInfo, SteamId(id), result)
     get_user_name(id, name, charsmax(name))
 
-    new bool:obligado = IsPlayerObligated(SteamId(id))
+    new authid[35]
+    get_user_authid(id, authid, charsmax(authid))
+    new bool:obligado = IsUsableAuthId(authid) && IsPlayerObligated(authid)
 
     if (obligado && result == 0)
     {
@@ -287,7 +313,7 @@ public cmdAntiCheat(id)
     {
         new pid = players[i], result, name[32], item[128]
         get_user_name(pid, name, charsmax(name))
-        TrieGetCell(g_tInfo, SteamId(pid), result)
+        result = GetPlayerState(pid)
 
         if (result == 1)
             formatex(item, charsmax(item), "\w%s \y[\gANTICHEAT ON\y]", name)
@@ -316,6 +342,9 @@ stock GetObligadosLog(logfile[], len)
 
 stock bool:IsPlayerObligated(const steamid[])
 {
+    if (!steamid[0])
+        return false
+
     new logfile[256]
     GetObligadosLog(logfile, charsmax(logfile))
     if (!file_exists(logfile)) return false
@@ -351,9 +380,11 @@ public cmdObligar(id)
     {
         new pid = players[i], name[32], item[128], info[8], result
         get_user_name(pid, name, charsmax(name))
-        TrieGetCell(g_tInfo, SteamId(pid), result)
+        result = GetPlayerState(pid)
 
-        new bool:obligado = IsPlayerObligated(SteamId(pid))
+        new authid[35]
+        get_user_authid(pid, authid, charsmax(authid))
+        new bool:obligado = IsUsableAuthId(authid) && IsPlayerObligated(authid)
 
         if (result == 1)
         {
@@ -483,6 +514,50 @@ stock SteamId(id)
     return authid
 }
 
+stock bool:IsUsableAuthId(const authid[])
+{
+    if (!authid[0])
+        return false
+
+    if (equal(authid, "STEAM_ID_PENDING") || equal(authid, "VALVE_ID_PENDING"))
+        return false
+
+    return true
+}
+
+// Evita llamar a TrieSetCell con un handle o un authid invalido.
+// Ese era el origen del "Run time error 10 (TrieSetCell)".
+stock SetPlayerState(id, value)
+{
+    if (g_tInfo == Invalid_Trie)
+        g_tInfo = TrieCreate()
+
+    if (g_tInfo == Invalid_Trie)
+        return
+
+    new authid[35]
+    get_user_authid(id, authid, charsmax(authid))
+    if (!IsUsableAuthId(authid))
+        return
+
+    TrieSetCell(g_tInfo, authid, value)
+}
+
+stock GetPlayerState(id)
+{
+    if (g_tInfo == Invalid_Trie)
+        return 0
+
+    new authid[35]
+    get_user_authid(id, authid, charsmax(authid))
+    if (!IsUsableAuthId(authid))
+        return 0
+
+    new value
+    TrieGetCell(g_tInfo, authid, value)
+    return value
+}
+
 /* ============================ Reporte en vivo ============================ */
 
 public TaskReport()
@@ -505,8 +580,15 @@ stock SendStatusReport()
     if (!get_cvar_num("ghg_status_report"))
         return
 
+    // La build de cada servidor trae la direccion y la key embebidas.
+    // Si estan vacias, se leen de las cvars (modo configurable).
     new key[96]
-    get_cvar_string("ghg_status_key", key, charsmax(key))
+    new embeddedKey[96] = GHG_API_KEY
+    if (embeddedKey[0])
+        copy(key, charsmax(key), embeddedKey)
+    else
+        get_cvar_string("ghg_status_key", key, charsmax(key))
+
     if (!key[0])
         return
 
@@ -516,7 +598,12 @@ stock SendStatusReport()
         return
 
     new address[64]
-    get_cvar_string("ghg_status_address", address, charsmax(address))
+    new embeddedAddress[64] = GHG_SERVER_ADDRESS
+    if (embeddedAddress[0])
+        copy(address, charsmax(address), embeddedAddress)
+    else
+        get_cvar_string("ghg_status_address", address, charsmax(address))
+
     if (!address[0])
         BuildAddress(address, charsmax(address))
     if (!address[0])
