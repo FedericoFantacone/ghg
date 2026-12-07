@@ -1,5 +1,5 @@
 /*
- * GHG Live Players Â· plugin AMXX independiente
+ * GHG Live Players Ã‚Â· plugin AMXX independiente
  *
  * Solo reporta nombres y frags de los jugadores al backend de GHG.
  * NO verifica anticheat, NO abre menus, NO kickea y NO toca
@@ -12,7 +12,7 @@
  * Reporta al entrar/salir (con 3s de debounce) y cada 45 segundos.
  *
  * Cvars:
- *   ghg_live_enabled   1 = reportar Â· 0 = desactivado
+ *   ghg_live_enabled   1 = reportar Ã‚Â· 0 = desactivado
  *   ghg_live_host      dominio para el header Host
  *   ghg_live_ip        IP de Cloudflare para conectar (sin DNS)
  *   ghg_live_port      puerto HTTP
@@ -55,15 +55,18 @@ new Float:g_socketStart
 new g_request[3584]
 new g_requestLen
 new g_body[3072]
+new bool:g_awaitResponse
+new Float:g_responseStart
+new g_response[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Live Players", "1.0.2", "Gran Hermano Gaming")
+    register_plugin("GHG Live Players", "1.0.3", "Gran Hermano Gaming")
 
     register_cvar("ghg_live_enabled", "1")
     register_cvar("ghg_live_host", "api.ghg.liminal-code.com")
     register_cvar("ghg_live_ip", GHG_API_IP)
-    register_cvar("ghg_live_port", "80")
+    register_cvar("ghg_live_port", "8080")
     register_cvar("ghg_live_address", GHG_SERVER_ADDRESS)
     register_cvar("ghg_live_key", GHG_API_KEY)
 
@@ -77,9 +80,9 @@ public plugin_init()
         get_cvar_string("ghg_live_address", address, charsmax(address))
 
     if (address[0])
-        server_print("[GHG-LIVE] BUILD 1.0.2 | Servidor: %s | HTTP no bloqueante", address)
+        server_print("[GHG-LIVE] BUILD 1.0.3 | Servidor: %s | HTTP no bloqueante", address)
     else
-        server_print("[GHG-LIVE] BUILD 1.0.2 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-LIVE] BUILD 1.0.3 | Servidor: SIN CONFIGURAR")
 
     new embeddedKey[96] = GHG_API_KEY
     if (embeddedKey[0])
@@ -153,6 +156,41 @@ stock PollSocket()
     if (g_socket <= 0)
         return
 
+    // Esperando la respuesta HTTP de Cloudflare.
+    if (g_awaitResponse)
+    {
+        if (get_gametime() - g_responseStart > 5.0)
+        {
+            socket_close(g_socket)
+            g_socket = 0
+            g_awaitResponse = false
+            server_print("[GHG-LIVE] Sin respuesta de Cloudflare.")
+            return
+        }
+
+        if (!socket_is_readable(g_socket, 0))
+            return
+
+        new len = socket_recv(g_socket, g_response, charsmax(g_response))
+        if (len > 0)
+        {
+            new end
+            while (end < len && g_response[end] != 13 && g_response[end] != 10)
+                end++
+            g_response[end] = 0
+            server_print("[GHG-LIVE] Respuesta: %s", g_response)
+        }
+        else
+        {
+            server_print("[GHG-LIVE] Conexion cerrada sin respuesta.")
+        }
+
+        socket_close(g_socket)
+        g_socket = 0
+        g_awaitResponse = false
+        return
+    }
+
     if (get_gametime() - g_socketStart > CONNECT_TIMEOUT)
     {
         socket_close(g_socket)
@@ -186,9 +224,9 @@ stock PollSocket()
         return
     }
 
-    socket_close(g_socket)
-    g_socket = 0
-    server_print("[GHG-LIVE] Enviado: %d bytes", sent)
+    server_print("[GHG-LIVE] Enviado: %d bytes, esperando respuesta", sent)
+    g_awaitResponse = true
+    g_responseStart = get_gametime()
 }
 
 stock SendReport()
@@ -233,13 +271,13 @@ stock SendReport()
 
     new port = get_cvar_num("ghg_live_port")
     if (port <= 0 || port > 65535)
-        port = 80
+        port = 8080
 
     new total = BuildReportBody(g_body, charsmax(g_body), address)
     if (!g_body[0])
         return
 
-    server_print("[GHG-LIVE] Reporte: %d jugadores -> %s:%d", total, ip, port)
+    server_print("[GHG-LIVE] Reporte: %d jugadores -> %s:%d (Host: %s)", total, ip, port, host)
 
     formatex(g_request, charsmax(g_request),
         "POST %s HTTP/1.1^r^nHost: %s^r^nUser-Agent: GHG-LIVE-AMXX/1.0^r^nAccept: */*^r^nContent-Type: application/json^r^nX-GHG-Key: %s^r^nContent-Length: %d^r^nConnection: close^r^n^r^n%s",
@@ -347,4 +385,5 @@ stock JsonEscape(const src[], dest[], len)
     }
     dest[j] = 0
 }
+
 
