@@ -313,13 +313,15 @@ Reglas actuales (build **1.0.2 de prueba**; 1.0.1 sigue siendo la release públi
 Build de prueba:
 
 ```text
-anticheat/publish/GHG.AntiCheat.exe
+anticheat/publish-next/GHG.AntiCheat.exe
 versión 1.0.2.0
-61.334.866 bytes
-SHA-256 57F9E9006E992B8C7B9AFB638C7BDFE2A03BB794F451694E3078122D86BC6626
+61.335.237 bytes
+SHA-256 F79E50F4CF3453DDC1A636011A872CCF3421BE73CB744FE7A3678C731A1E170E
 ```
 
 No está publicado en GitHub/D1 todavía. El plugin AMXX del anticheat **no se tocó**.
+
+`anticheat/publish` puede quedar bloqueado si la app está abierta; por eso el build nuevo se generó en `anticheat/publish-next`.
 
 ## 8. Release del .exe
 
@@ -498,7 +500,7 @@ WHERE id = 5;
   - Contacto del footer: `www.liminal-code.com`.
   - Descarga con fallback a GitHub latest.
 - Limpieza manual de mixes viejos (mirage, dust2, inferno) para dejarlos 5 vs 5 y corregir scores.
-- Cliente 1.0.2 (build de prueba, no publicado): deja de marcar DLLs del cliente No-Steam, módulos firmados, memoria privada normal y código parcheado como cheat; mantiene la detección de inyección real (hilos sin respaldo, PE manual, RWX, debugger, breakpoints de hardware).
+- Cliente 1.0.2 (build de prueba, no publicado): deja de marcar DLLs del cliente No-Steam, módulos firmados, memoria privada normal y código parcheado como cheat; mantiene la detección de inyección real (hilos sin respaldo, PE manual, RWX, debugger, breakpoints de hardware). Los hilos sin respaldo ahora deben persistir en dos escaneos para marcar SUSPICIOUS; un pico transitorio de Steam no alerta.
 
 ## 16. Documentos relacionados
 

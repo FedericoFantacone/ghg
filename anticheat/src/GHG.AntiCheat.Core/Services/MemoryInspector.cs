@@ -10,6 +10,8 @@ public sealed class MemoryScanResult
     public int ThreadCount { get; set; }
     public int ThreadsReadable { get; set; }
     public int UnbackedThreadCount { get; set; }
+    public int ConfirmedUnbackedThreadCount { get; set; }
+    public List<long> UnbackedThreadAddresses { get; } = new();
     public int PrivateExecutableRegions { get; set; }
     public int WritableExecutableRegions { get; set; }
     public int CodeSectionsChecked { get; set; }
@@ -30,6 +32,8 @@ public sealed class MemoryScanResult
 public sealed class MemoryInspector
 {
     private const long MaxUserAddress = 0x7FFF0000L;
+    private string _lastUnbackedSignature = string.Empty;
+    private int _unbackedStrikes;
 
     // Módulos que Steam/el runtime parchean legítimamente en memoria.
     private static readonly HashSet<string> RuntimePatched = new(StringComparer.OrdinalIgnoreCase)
@@ -75,13 +79,14 @@ public sealed class MemoryInspector
                 "Ejecutá GHG AntiCheat como administrador para inspeccionar la memoria de hl.exe."));
         }
 
-        if (result.UnbackedThreadCount > 0)
+        var confirmedUnbacked = ConfirmUnbackedThreads(result);
+        if (result.UnbackedThreadCount > 0 && confirmedUnbacked)
         {
             result.Findings.Add(new Finding(
                 "MEM_UNBACKED_THREAD",
                 "Hilos sin módulo de respaldo",
                 result.UnbackedThreadCount > 1 ? SecurityLevel.Suspicious : SecurityLevel.Warning,
-                $"{result.UnbackedThreadCount} hilo(s) con dirección de inicio fuera de los módulos conocidos. Indicador típico de CreateRemoteThread."));
+                $"{result.UnbackedThreadCount} hilo(s) con dirección de inicio fuera de los módulos conocidos. Indicador típico de CreateRemoteThread. Confirmado en escaneos consecutivos."));
         }
 
         if (result.WritableExecutableRegions > 0)
@@ -204,7 +209,10 @@ public sealed class MemoryInspector
 
                     var backed = ranges.Any(range => address >= range.Start && address < range.End);
                     if (!backed)
+                    {
                         result.UnbackedThreadCount++;
+                        result.UnbackedThreadAddresses.Add(address);
+                    }
                 }
                 finally
                 {
@@ -247,6 +255,30 @@ public sealed class MemoryInspector
         {
             Marshal.FreeHGlobal(buffer);
         }
+    }
+
+    private bool ConfirmUnbackedThreads(MemoryScanResult result)
+    {
+        if (result.UnbackedThreadCount == 0)
+        {
+            _lastUnbackedSignature = string.Empty;
+            _unbackedStrikes = 0;
+            result.ConfirmedUnbackedThreadCount = 0;
+            return false;
+        }
+
+        var signature = string.Join(",", result.UnbackedThreadAddresses.OrderBy(address => address));
+        if (string.Equals(signature, _lastUnbackedSignature, StringComparison.Ordinal))
+            _unbackedStrikes++;
+        else
+        {
+            _lastUnbackedSignature = signature;
+            _unbackedStrikes = 1;
+        }
+
+        var confirmed = _unbackedStrikes >= 2;
+        result.ConfirmedUnbackedThreadCount = confirmed ? result.UnbackedThreadCount : 0;
+        return confirmed;
     }
 
     private static bool LooksLikePeImage(IntPtr process, IntPtr address)

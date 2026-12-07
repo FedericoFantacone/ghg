@@ -350,7 +350,7 @@ public sealed class MonitoringService : IDisposable
                 TotalProcessCount = processResult.TotalProcesses,
                 Modules = moduleResult.Modules,
                 ThreadCount = _memoryResult?.ThreadCount ?? 0,
-                UnbackedThreadCount = _memoryResult?.UnbackedThreadCount ?? 0,
+                UnbackedThreadCount = _memoryResult?.ConfirmedUnbackedThreadCount ?? 0,
                 PrivateExecutableRegions = _memoryResult?.PrivateExecutableRegions ?? 0,
                 IntegrityCheckedFiles = _integrityResult?.CheckedFiles ?? 0,
                 IntegrityFailures = _integrityResult?.Failures ?? 0,
