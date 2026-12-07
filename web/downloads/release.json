@@ -1,8 +1,8 @@
-{
-  "version": "1.0.0",
-  "publishedAt": "2026-12-06T00:00:00Z",
-  "sha256": "0ba681dab024095ca2ba3c4dcb5ee6356fbd68241c5e562001ee96c08244a740",
-  "notes": "Primera versión pública de GHG AntiCheat.",
-  "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.0/GHG-AntiCheat.exe",
-  "size": 61421054
+﻿{
+    "version":  "1.0.0",
+    "publishedAt":  "2026-12-06T00:00:00Z",
+    "sha256":  "23df83e09304ea95a39cac611e0c30adcbf92e4003515e9be31507cd53e3079a",
+    "notes":  "Primera versión pública de GHG AntiCheat.",
+    "url":  "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.0/GHG-AntiCheat.exe",
+    "size":  61420606
 }

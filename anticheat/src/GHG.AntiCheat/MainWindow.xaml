@@ -358,15 +358,15 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                   <!-- Indicador ONLINE/OFFLINE -->
-                  <Border Background="{Binding IsMonitoring, Converter={StaticResource BoolToBrush}, ConverterParameter=#19683F|#2D1A1A}"
-                          BorderBrush="{Binding IsMonitoring, Converter={StaticResource BoolToBrush}, ConverterParameter=#6DFFB0|#5C2020}"
-                          BorderThickness="1" Padding="14,7">
+                  <Border Background="{StaticResource Surface2Brush}"
+                          BorderBrush="{StaticResource StrokeBrush}"
+                          BorderThickness="1" Style="{StaticResource PillBorder}" Padding="14,7">
                     <StackPanel Orientation="Horizontal">
-                      <Ellipse Width="8" Height="8" Fill="{Binding IsMonitoring, Converter={StaticResource BoolToBrush}, ConverterParameter=#6DFFB0|#FF5C6C}"
+                      <Ellipse Width="8" Height="8" Fill="{Binding IsMonitoring, Converter={StaticResource BoolBrush}}"
                                VerticalAlignment="Center" Margin="0,0,8,0" />
-                      <TextBlock Text="{Binding IsMonitoring, Converter={StaticResource BoolToText}, ConverterParameter=ONLINE|OFFLINE}"
+                      <TextBlock Text="{Binding IsMonitoring, Converter={StaticResource BoolText}, ConverterParameter=ONLINE|OFFLINE}"
                                  FontSize="11" FontWeight="Bold"
-                                 Foreground="{Binding IsMonitoring, Converter={StaticResource BoolToBrush}, ConverterParameter=#6DFFB0|#FF8A8A}" />
+                                 Foreground="{Binding IsMonitoring, Converter={StaticResource BoolBrush}}" />
                     </StackPanel>
                   </Border>
                 </StackPanel>
@@ -519,7 +519,7 @@
                       </StackPanel>
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding GameStatusText}" FontSize="11" FontWeight="Bold"
-                               Foreground="{Binding GameFound, Converter={StaticResource BoolToBrush}, ConverterParameter=#6DFFB0|#827A94}" />
+                               Foreground="{Binding GameFound, Converter={StaticResource BoolBrush}}" />
                   </Grid>
 
                   <Grid>

@@ -20,6 +20,7 @@ public sealed class MonitoringService : IDisposable
 
     private readonly SemaphoreSlim _scanLock = new(1, 1);
     private readonly SemaphoreSlim _reportLock = new(1, 1);
+    private readonly object _eventLock = new();
     private readonly Queue<DetectionEvent> _history = new();
     private readonly HashSet<string> _activeFindingKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> _recentMessages = new(StringComparer.OrdinalIgnoreCase);
@@ -328,7 +329,7 @@ public sealed class MonitoringService : IDisposable
                 UpdateVersion = _updateResult?.Manifest?.Version,
                 ScanCount = _scanCounter,
                 PendingReports = _reportClient.GetQueueCount(),
-                Events = _history.TakeLast(30).ToList()
+                Events = RecentEvents()
             };
 
             _lastSnapshot = snapshot;
@@ -591,7 +592,7 @@ public sealed class MonitoringService : IDisposable
                 IntegrityFailures = snapshot.IntegrityFailures,
                 DeepScanSeconds = _settings.DeepScanIntervalSeconds
             },
-            Events = _history.TakeLast(30).Select(e => new EventPayload
+            Events = RecentEvents().Select(e => new EventPayload
             {
                 Timestamp = e.Timestamp,
                 Severity = e.SeverityText,
@@ -634,25 +635,34 @@ public sealed class MonitoringService : IDisposable
         foreach (var key in currentKeys) _activeFindingKeys.Add(key);
     }
 
+    private List<DetectionEvent> RecentEvents()
+    {
+        lock (_eventLock)
+            return _history.TakeLast(30).ToList();
+    }
+
     private void EmitEvent(DetectionEvent detectionEvent, int dedupeMinutes = 0)
     {
-        if (dedupeMinutes > 0)
+        lock (_eventLock)
         {
-            if (_recentMessages.TryGetValue(detectionEvent.Message, out var seen) &&
-                DateTimeOffset.Now - seen < TimeSpan.FromMinutes(dedupeMinutes))
-                return;
-
-            _recentMessages[detectionEvent.Message] = DateTimeOffset.Now;
-            if (_recentMessages.Count > 300)
+            if (dedupeMinutes > 0)
             {
-                var cutoff = DateTimeOffset.Now.AddHours(-6);
-                foreach (var key in _recentMessages.Where(pair => pair.Value < cutoff).Select(pair => pair.Key).ToList())
-                    _recentMessages.Remove(key);
-            }
-        }
+                if (_recentMessages.TryGetValue(detectionEvent.Message, out var seen) &&
+                    DateTimeOffset.Now - seen < TimeSpan.FromMinutes(dedupeMinutes))
+                    return;
 
-        _history.Enqueue(detectionEvent);
-        while (_history.Count > 200) _history.Dequeue();
+                _recentMessages[detectionEvent.Message] = DateTimeOffset.Now;
+                if (_recentMessages.Count > 300)
+                {
+                    var cutoff = DateTimeOffset.Now.AddHours(-6);
+                    foreach (var key in _recentMessages.Where(pair => pair.Value < cutoff).Select(pair => pair.Key).ToList())
+                        _recentMessages.Remove(key);
+                }
+            }
+
+            _history.Enqueue(detectionEvent);
+            while (_history.Count > 200) _history.Dequeue();
+        }
 
         var level = detectionEvent.Severity switch
         {
