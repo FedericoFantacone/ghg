@@ -284,7 +284,7 @@
     if (!server) return "Sin datos del servidor";
     if (server.stale) return "Sin señal del servidor";
     if (server.players <= 0) return "Servidor vacío · entrá y arrancá";
-    if (!names.length) return `Sincronizando nombres · ${server.players} conectados`;
+    if (!names.length) return `${server.players} conectados · nombres no disponibles`;
     const visible = names.slice(0, 3).join(", ");
     return names.length > 3 ? `${visible} +${names.length - 3}` : visible;
   };
@@ -300,7 +300,7 @@
 
     const fresh = isFresh(server, "playersUpdatedAt", ROSTER_MAX_AGE);
     if (!fresh || !names.length) {
-      return `<li class="roster-empty">La lista de nombres se está sincronizando.<br><b>${server.players}</b> jugador${server.players === 1 ? "" : "es"} conectado${server.players === 1 ? "" : "s"}.</li>`;
+      return `<li class="roster-empty">La lista de nombres no está disponible ahora.<br><b>${server.players}</b> jugador${server.players === 1 ? "" : "es"} conectado${server.players === 1 ? "" : "s"}.</li>`;
     }
 
     const entries = Array.isArray(server.playerList) ? server.playerList : [];
