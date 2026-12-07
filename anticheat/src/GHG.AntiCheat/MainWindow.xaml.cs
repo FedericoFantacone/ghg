@@ -12,8 +12,10 @@ namespace GHG.AntiCheat;
 
 public partial class MainWindow : Window
 {
-    public void DisposeViewModel() => _viewModel.Dispose();
+    private readonly MainViewModel _viewModel;
     private Forms.NotifyIcon? _trayIcon;
+
+    public void DisposeViewModel() => _viewModel.Dispose();
     private bool _reallyClose;
     private bool _trayHintShown;
 
