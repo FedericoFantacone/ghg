@@ -1,4 +1,4 @@
-﻿/*
+/*
  * GHG AntiCheat · Cloudflare Worker
  *
  * Endpoints:
@@ -692,7 +692,7 @@ async function latestRelease(env) {
       }
     : {
         version: "1.0.0",
-        url: "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.0/GHG-AntiCheat.exe",
+        url: "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.1/GHG-AntiCheat.exe",
         sha256: "",
         size: 0,
         notes: "GHG AntiCheat",
@@ -707,7 +707,7 @@ async function latestRelease(env) {
 }
 
 async function downloadClient(request, env) {
-  const githubUrl = "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.0/GHG-AntiCheat.exe";
+  const githubUrl = "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.1/GHG-AntiCheat.exe";
 
   if (!env.BUCKET) {
     return Response.redirect(githubUrl, 302);
