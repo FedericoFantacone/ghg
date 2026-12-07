@@ -500,7 +500,7 @@ WHERE id = 5;
   - Sección **Solo en GHG** (03) debajo de Historial, con acceso **Funciones** en el menú.
   - Mixes en columnas CT/TT con stats; K/D violeta; bloque Left neutro con etiqueta roja.
   - Paginación de 10 tarjetas; retención 1.000 mixes.
-  - Nuevo preview cuadrado y favicons.
+  - Nuevo preview cuadrado y favicons. Favicon corregido: “GHG” completo y centrado, sin recorte, con `.ico` y PNG actualizados.
   - Contacto del footer: `www.liminal-code.com`.
   - Descarga con fallback a GitHub latest.
 - Limpieza manual de mixes viejos (mirage, dust2, inferno) para dejarlos 5 vs 5 y corregir scores.
