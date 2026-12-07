@@ -65,7 +65,10 @@ public sealed class LaunchMonitor
                     if (allowedSet.Contains(name)) continue;
 
                     var path = NativeMethods.GetProcessPath(pid);
-                    var level = IsSuspiciousLocation(path) ? SecurityLevel.Suspicious : SecurityLevel.Warning;
+                    var suspiciousLocation = IsSuspiciousLocation(path);
+                    if (!suspiciousLocation && IsWindowsComponent(path)) continue;
+
+                    var level = suspiciousLocation ? SecurityLevel.Suspicious : SecurityLevel.Warning;
 
                     _flagged[pid] = new Finding(
                         "LAUNCH_UNLISTED",
@@ -86,6 +89,27 @@ public sealed class LaunchMonitor
 
         findings.AddRange(_flagged.Values);
         return findings;
+    }
+
+    private static bool IsWindowsComponent(string? path)
+    {
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            if (path.StartsWith(windows, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        try
+        {
+            var company = string.IsNullOrWhiteSpace(path)
+                ? null
+                : FileVersionInfo.GetVersionInfo(path).CompanyName;
+            return company is not null && company.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static bool IsSuspiciousLocation(string? path)

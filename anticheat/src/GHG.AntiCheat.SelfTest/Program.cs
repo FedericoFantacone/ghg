@@ -330,20 +330,25 @@ internal static class Program
         monitor.Scan(session, allowed);
 
         Process? launched = null;
+        var probe = Path.Combine(Path.GetTempPath(), "ghgprobe-" + Guid.NewGuid().ToString("N")[..8] + ".exe");
         try
         {
+            File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), probe);
             launched = Process.Start(new ProcessStartInfo
             {
-                FileName = "cmd.exe",
+                FileName = probe,
                 Arguments = "/c ping -n 6 127.0.0.1 >nul",
                 CreateNoWindow = true,
                 UseShellExecute = false
             });
             Thread.Sleep(600);
             var launches = monitor.Scan(session, allowed);
-            Check(launches.Any(f => f.Code == "LAUNCH_UNLISTED"),
+            Check(launches.Any(f => f.Code == "LAUNCH_UNLISTED" && f.Detail.Contains("ghgprobe")),
                 "Un proceso abierto durante la partida y fuera de la lista se marca.",
                 "No se marcó el proceso nuevo fuera de la lista.");
+            Check(!launches.Any(f => f.Detail.Contains(@"\Windows\", StringComparison.OrdinalIgnoreCase)),
+                "Los componentes de Windows no generan avisos.",
+                "Se marcó un componente de Windows como app abierta.");
         }
         catch (Exception ex)
         {
@@ -353,6 +358,7 @@ internal static class Program
         {
             try { if (launched is { HasExited: false }) launched.Kill(); } catch { /* best effort */ }
             launched?.Dispose();
+            try { File.Delete(probe); } catch { /* best effort */ }
         }
     }
 
