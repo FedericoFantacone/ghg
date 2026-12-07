@@ -64,7 +64,7 @@ new g_response[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Live Players", "1.1.1", "Gran Hermano Gaming")
+    register_plugin("GHG Live Players", "1.1.2", "Gran Hermano Gaming")
 
     register_cvar("ghg_live_enabled", "1")
     register_cvar("ghg_live_host", "api.granhermanogaming.com")
@@ -84,9 +84,9 @@ public plugin_init()
         get_cvar_string("ghg_live_address", address, charsmax(address))
 
     if (address[0])
-        server_print("[GHG-LIVE] BUILD 1.1.1 | Servidor: %s | HTTP no bloqueante", address)
+        server_print("[GHG-LIVE] BUILD 1.1.2 | Servidor: %s | HTTP no bloqueante", address)
     else
-        server_print("[GHG-LIVE] BUILD 1.1.1 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-LIVE] BUILD 1.1.2 | Servidor: SIN CONFIGURAR")
 
     new embeddedKey[96] = GHG_API_KEY
     if (embeddedKey[0])
@@ -159,6 +159,9 @@ public EventTeamScore()
         g_scoreCT = read_data(2)
     else
         g_scoreTT = read_data(2)
+
+    // Refresca la web apenas termina la ronda, sin esperar los 45s.
+    g_reportPending = true
 }
 
 public cmdSendReport(id)
@@ -329,13 +332,24 @@ stock BuildReportBody(body[], len, const address[])
     get_cvar_string("hostname", hostname, charsmax(hostname))
     get_mapname(map, charsmax(map))
 
+    // Competitive_Maker reinicia el score del juego en el cambio de lado.
+    // El acumulado real esta en el hostname: [TT 13 - 13 CT].
+    new scoreCT = g_scoreCT
+    new scoreTT = g_scoreTT
+    new hostCT, hostTT
+    if (ParseHostnameScore(hostname, hostCT, hostTT))
+    {
+        scoreCT = hostCT
+        scoreTT = hostTT
+    }
+
     new safeHost[256], safeMap[128]
     JsonEscape(hostname, safeHost, charsmax(safeHost))
     JsonEscape(map, safeMap, charsmax(safeMap))
 
     formatex(body, len,
         "{^"address^":^"%s^",^"hostname^":^"%s^",^"map^":^"%s^",^"maxPlayers^":%d,^"scoreCT^":%d,^"scoreTT^":%d,^"players^":[",
-        address, safeHost, safeMap, get_maxplayers(), g_scoreCT, g_scoreTT)
+        address, safeHost, safeMap, get_maxplayers(), scoreCT, scoreTT)
 
     new players[32], count
     get_players(players, count, "ch")
@@ -419,6 +433,83 @@ stock JsonEscape(const src[], dest[], len)
         }
     }
     dest[j] = 0
+}
+
+// Competitive_Maker muestra el acumulado en el hostname:
+//   "#2 ... [MIX NO RECOIL] [TT 13 - 13 CT]"
+// El score del juego se reinicia al cambiar de lado, el hostname no.
+stock bool:ParseHostnameScore(const hostname[], &scoreCT, &scoreTT)
+{
+    new found = -1
+
+    for (new i = 0; hostname[i] != 0; i++)
+    {
+        if (hostname[i] == '[' &&
+            hostname[i + 1] != 0 && hostname[i + 2] != 0 &&
+            (hostname[i + 1] == 'T' || hostname[i + 1] == 't') &&
+            (hostname[i + 2] == 'T' || hostname[i + 2] == 't'))
+        {
+            found = i
+        }
+    }
+
+    if (found == -1)
+        return false
+
+    new index = found + 3
+    new tt = ParseScoreNumber(hostname, index)
+    if (tt < 0)
+        return false
+
+    SkipScoreNoise(hostname, index)
+    if (hostname[index] != '-')
+        return false
+    index++
+
+    new ct = ParseScoreNumber(hostname, index)
+    if (ct < 0)
+        return false
+
+    SkipScoreNoise(hostname, index)
+    if ((hostname[index] == 'C' || hostname[index] == 'c') &&
+        hostname[index + 1] != 0 &&
+        (hostname[index + 1] == 'T' || hostname[index + 1] == 't') &&
+        hostname[index + 2] == ']')
+    {
+        scoreTT = tt
+        scoreCT = ct
+        return true
+    }
+
+    return false
+}
+
+stock ParseScoreNumber(const str[], &index)
+{
+    SkipScoreNoise(str, index)
+
+    new value = 0
+    new digits = 0
+
+    while (str[index] >= '0' && str[index] <= '9')
+    {
+        value = value * 10 + (str[index] - '0')
+        index++
+        digits++
+    }
+
+    return digits > 0 ? value : -1
+}
+
+stock SkipScoreNoise(const str[], &index)
+{
+    while (str[index] == ' ' || (str[index] == '^^' && str[index + 1] >= '0' && str[index + 1] <= '9'))
+    {
+        if (str[index] == '^^')
+            index += 2
+        else
+            index++
+    }
 }
 
 

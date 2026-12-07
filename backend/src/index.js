@@ -298,6 +298,20 @@ async function updateServerStatus(request, env) {
 }
 
 // Reporte del plugin AMXX: lista completa de jugadores (nombre + frags).
+function parseHostnameScore(hostname) {
+  if (typeof hostname !== "string") return null;
+
+  const plain = hostname.replace(/\^\d/g, "");
+  const match = plain.match(/\[TT\s+(\d+)\s*-\s*(\d+)\s*CT\]/i);
+  if (!match) return null;
+
+  const scoreTT = Number(match[1]);
+  const scoreCT = Number(match[2]);
+  if (!Number.isFinite(scoreTT) || !Number.isFinite(scoreCT)) return null;
+
+  return { scoreCT, scoreTT };
+}
+
 async function receiveServerPlayers(request, env) {
   if (!env.DB) throw httpError(503, "database_not_configured");
 
@@ -340,8 +354,12 @@ async function receiveServerPlayers(request, env) {
   const hostname = clean(body?.hostname, 128) ?? "";
   const map = clean(body?.map, 64) ?? "";
   const maxPlayers = clampInt(body?.maxPlayers, 0, 64);
-  const scoreCT = clampInt(body?.scoreCT, 0, 999);
-  const scoreTT = clampInt(body?.scoreTT, 0, 999);
+
+  // Competitive_Maker reinicia el score del juego en el cambio de lado.
+  // El acumulado real esta en el hostname: [TT 13 - 13 CT].
+  const hostScore = parseHostnameScore(hostname);
+  const scoreCT = hostScore ? hostScore.scoreCT : clampInt(body?.scoreCT, 0, 999);
+  const scoreTT = hostScore ? hostScore.scoreTT : clampInt(body?.scoreTT, 0, 999);
   const now = new Date().toISOString();
 
   await env.DB.prepare(

@@ -35,6 +35,7 @@
 #define MAX_MIX_PLAYERS 32
 #define MAX_BODY 5120
 #define MAX_REQUEST 5632
+#define END_GRACE 15.0
 #define PLUGIN "GHG Mix Log"
 
 #if !defined GHG_API_IP
@@ -68,6 +69,9 @@ new bool:g_active
 new bool:g_armed = true
 new g_scoreCT
 new g_scoreTT
+new bool:g_hasHostScore
+new bool:g_endPending
+new Float:g_endSeenAt
 new g_startTime
 new g_endTime
 new g_startCvar
@@ -94,7 +98,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Mix Log", "1.0.1", "Gran Hermano Gaming")
+    register_plugin("GHG Mix Log", "1.0.2", "Gran Hermano Gaming")
 
     register_event("TeamScore", "OnTeamScore", "a")
     register_event("RoundTime", "OnRoundStart", "bc")
@@ -115,9 +119,9 @@ public plugin_init()
         get_cvar_string("ghg_mix_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-MIX] BUILD 1.0.1 | Servidor: %s | Esperando mix", g_address)
+        server_print("[GHG-MIX] BUILD 1.0.2 | Servidor: %s | Esperando mix", g_address)
     else
-        server_print("[GHG-MIX] BUILD 1.0.1 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-MIX] BUILD 1.0.2 | Servidor: SIN CONFIGURAR")
 }
 
 public plugin_cfg()
@@ -150,7 +154,7 @@ public client_disconnected(id)
 
 public OnTeamScore()
 {
-    if (!g_active)
+    if (!g_active || g_hasHostScore)
         return
 
     new team[16]
@@ -272,6 +276,16 @@ stock CheckMixState()
         return
     }
 
+    // Competitive_Maker reinicia el score del juego en el cambio de lado.
+    // El acumulado real esta en el hostname: [TT 13 - 13 CT].
+    new hostCT, hostTT
+    if (hasSuffix && ParseHostnameScore(hostname, hostCT, hostTT))
+    {
+        g_scoreCT = hostCT
+        g_scoreTT = hostTT
+        g_hasHostScore = true
+    }
+
     new total = g_scoreCT + g_scoreTT
 
     if (get_cvar_num("cmaker_liquidated_enable") &&
@@ -291,10 +305,27 @@ stock CheckMixState()
 
     if ((g_startCvar == 1 && mixCvar == 0) || !hasSuffix)
     {
-        if (total > 0)
-            FinalizeMix("")
-        else
+        // El restart del cambio de lado suele sacar el sufijo por unos segundos.
+        // Esperamos END_GRACE antes de cerrar para no cortar el mix en el medio.
+        if (total <= 0 && !g_hasHostScore)
+        {
             ResetMix()
+            return
+        }
+
+        if (!g_endPending)
+        {
+            g_endPending = true
+            g_endSeenAt = get_gametime()
+        }
+        else if (get_gametime() - g_endSeenAt >= END_GRACE)
+        {
+            FinalizeMix("")
+        }
+    }
+    else
+    {
+        g_endPending = false
     }
 }
 
@@ -304,6 +335,8 @@ stock StartMix()
     g_armed = true
     g_scoreCT = 0
     g_scoreTT = 0
+    g_hasHostScore = false
+    g_endPending = false
     g_startTime = get_systime()
     g_endTime = 0
     g_startCvar = get_cvar_num("amx_statsx_mix")
@@ -344,6 +377,8 @@ stock ResetMix()
     g_armed = false
     g_scoreCT = 0
     g_scoreTT = 0
+    g_hasHostScore = false
+    g_endPending = false
     g_playerCount = 0
     g_pending = false
     ClearDamage()
@@ -356,6 +391,7 @@ stock FinalizeMix(const forcedReason[])
 
     g_active = false
     g_armed = false
+    g_endPending = false
     g_endTime = get_systime()
 
     new total = g_scoreCT + g_scoreTT
@@ -726,4 +762,81 @@ stock JsonEscape(const src[], dest[], len)
         }
     }
     dest[j] = 0
+}
+
+// Competitive_Maker muestra el acumulado en el hostname:
+//   "#2 ... [MIX NO RECOIL] [TT 13 - 13 CT]"
+// El score del juego se reinicia al cambiar de lado, el hostname no.
+stock bool:ParseHostnameScore(const hostname[], &scoreCT, &scoreTT)
+{
+    new found = -1
+
+    for (new i = 0; hostname[i] != 0; i++)
+    {
+        if (hostname[i] == '[' &&
+            hostname[i + 1] != 0 && hostname[i + 2] != 0 &&
+            (hostname[i + 1] == 'T' || hostname[i + 1] == 't') &&
+            (hostname[i + 2] == 'T' || hostname[i + 2] == 't'))
+        {
+            found = i
+        }
+    }
+
+    if (found == -1)
+        return false
+
+    new index = found + 3
+    new tt = ParseScoreNumber(hostname, index)
+    if (tt < 0)
+        return false
+
+    SkipScoreNoise(hostname, index)
+    if (hostname[index] != '-')
+        return false
+    index++
+
+    new ct = ParseScoreNumber(hostname, index)
+    if (ct < 0)
+        return false
+
+    SkipScoreNoise(hostname, index)
+    if ((hostname[index] == 'C' || hostname[index] == 'c') &&
+        hostname[index + 1] != 0 &&
+        (hostname[index + 1] == 'T' || hostname[index + 1] == 't') &&
+        hostname[index + 2] == ']')
+    {
+        scoreTT = tt
+        scoreCT = ct
+        return true
+    }
+
+    return false
+}
+
+stock ParseScoreNumber(const str[], &index)
+{
+    SkipScoreNoise(str, index)
+
+    new value = 0
+    new digits = 0
+
+    while (str[index] >= '0' && str[index] <= '9')
+    {
+        value = value * 10 + (str[index] - '0')
+        index++
+        digits++
+    }
+
+    return digits > 0 ? value : -1
+}
+
+stock SkipScoreNoise(const str[], &index)
+{
+    while (str[index] == ' ' || (str[index] == '^^' && str[index + 1] >= '0' && str[index + 1] <= '9'))
+    {
+        if (str[index] == '^^')
+            index += 2
+        else
+            index++
+    }
 }
