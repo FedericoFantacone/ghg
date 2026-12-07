@@ -84,13 +84,13 @@ Publica el estado de los servidores. Requiere `X-GHG-Key`. El cuerpo es `{ "serv
 
 ### `GET /api/v1/online`
 
-Lista los clientes con heartbeat en los últimos 2 minutos (anticheat abierto).
+Lista los clientes con **Counter-Strike abierto** y heartbeat en los últimos 90 segundos.
 
 ```json
 {
   "ok": true,
   "count": 1,
-  "onlineWindowSeconds": 120,
+  "onlineWindowSeconds": 90,
   "users": [
     {
       "name": "liminalplayer'fanta",

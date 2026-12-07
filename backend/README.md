@@ -29,7 +29,7 @@ La web consulta `GET /api/v1/servers` cada 30 segundos y muestra jugadores y map
 
 ## Usuarios online
 
-La app envía `playerName` en cada heartbeat y el Worker lo guarda en `clients.player_name`. `GET /api/v1/online` devuelve los clientes con heartbeat en los últimos 2 minutos.
+La app envía `playerName` en cada heartbeat y el Worker lo guarda en `clients.player_name`. `GET /api/v1/online` devuelve solo los clientes con **CS abierto** (`game_found = 1`) y heartbeat en los últimos 90 segundos.
 
 Si tu base D1 ya existía antes de esta función, agregá la columna una vez:
 

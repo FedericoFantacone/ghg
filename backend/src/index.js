@@ -133,7 +133,7 @@ async function route(request, env) {
 async function onlineUsers(env) {
   if (!env.DB) return json({ ok: true, users: [], count: 0 });
 
-  const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  const cutoff = new Date(Date.now() - 90 * 1000).toISOString();
 
   let rows;
   try {
@@ -170,7 +170,7 @@ async function onlineUsers(env) {
   }));
 
   return json(
-    { ok: true, users, count: users.length, onlineWindowSeconds: 120 },
+    { ok: true, users, count: users.length, onlineWindowSeconds: 90 },
     200,
     { "Cache-Control": "no-store" }
   );
