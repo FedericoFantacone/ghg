@@ -113,8 +113,8 @@
 
 .mix-left {
   margin-top: 10px;
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  background: rgba(248, 113, 113, 0.035);
+  border: 1px solid var(--line);
+  background: #0a0c0f;
 }
 
 .mix-left-head {
@@ -122,7 +122,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  border-bottom: 1px solid rgba(248, 113, 113, 0.2);
+  border-bottom: 1px solid var(--line);
 }
 
 .mix-left-label {
@@ -140,7 +140,7 @@
 }
 
 .mix-left .mix-team-row + .mix-team-row {
-  border-top-color: rgba(248, 113, 113, 0.12);
+  border-top-color: rgba(35, 38, 44, 0.5);
 }
 
 @media (max-width: 700px) {
