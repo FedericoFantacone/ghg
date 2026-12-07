@@ -489,6 +489,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _monitor.Dispose();
     }
 
+    public async Task ShutdownAndCloseGameAsync()
+    {
+        if (_shuttingDown) return;
+        _shuttingDown = true;
+        _uptimeTimer.Stop();
+        await _monitor.StopAsync().ConfigureAwait(false);
+        await _monitor.ServerBridge.ShutdownAndCloseGameAsync();
+        _monitor.Dispose();
+    }
+
     private async Task ScanNowAsync()
     {
         if (IsBusy) return;

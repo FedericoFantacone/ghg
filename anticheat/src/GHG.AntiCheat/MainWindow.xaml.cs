@@ -86,6 +86,49 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task ShutdownWithLoaderAsync()
+    {
+        // Mostrar loader de 2-3 segundos
+        var loader = new Window
+        {
+            Title = "Cerrando GHG AntiCheat",
+            Width = 320,
+            Height = 120,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(8, 5, 15)),
+            Topmost = true
+        };
+        var text = new System.Windows.Controls.TextBlock
+        {
+            Text = "Cerrando y limpiando config.cfg...",
+            Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(243, 240, 250)),
+            FontSize = 13,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            VerticalAlignment = System.Windows.VerticalAlignment.Center
+        };
+        loader.Content = text;
+        loader.Show();
+
+        try
+        {
+            await _viewModel.ShutdownAndCloseGameAsync();
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("ui", "Error al cerrar la aplicación", ex);
+        }
+        finally
+        {
+            _viewModel.Dispose();
+            DisposeTrayIcon();
+            loader.Close();
+            _reallyClose = true;
+            Close();
+        }
+    }
+
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ClickCount == 2)
@@ -159,7 +202,7 @@ public partial class MainWindow : Window
             exit.Click += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
             {
                 _reallyClose = true;
-                Close();
+                _ = ShutdownWithLoaderAsync();
             }));
 
             menu.Items.Add(open);

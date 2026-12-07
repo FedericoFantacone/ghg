@@ -76,4 +76,44 @@ public sealed class ServerBridgeService
         }
         _writtenPaths.Clear();
     }
+
+    /// <summary>
+    /// Borra el setinfo y cierra hl.exe. Se llama al cerrar la app.
+    /// </summary>
+    public async Task ShutdownAndCloseGameAsync(CancellationToken token = default)
+    {
+        RemoveVerificationFile();
+        AppLogger.Info("server-plugin", "Verificacion eliminada. Cerrando hl.exe...");
+
+        // Cerrar hl.exe
+        try
+        {
+            foreach (var proc in Process.GetProcessesByName("hl"))
+            {
+                try
+                {
+                    proc.Kill(entireProcessTree: true);
+                    AppLogger.Info("server-plugin", $"hl.exe (PID {proc.Id}) cerrado.");
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Warn("server-plugin", $"No se pudo cerrar hl.exe (PID {proc.Id})", ex);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("server-plugin", "Error al cerrar hl.exe", ex);
+        }
+
+        // Esperar 2-3 segundos para que el cierre se procese
+        try
+        {
+            await Task.Delay(2500, token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelado, seguir.
+        }
+    }
 }
