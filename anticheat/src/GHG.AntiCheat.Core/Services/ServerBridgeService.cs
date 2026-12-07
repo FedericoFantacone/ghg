@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using GHG.AntiCheat.Core.Infrastructure;
 using GHG.AntiCheat.Core.Models;
 
