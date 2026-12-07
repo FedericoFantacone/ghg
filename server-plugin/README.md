@@ -77,10 +77,11 @@ El proyecto se compiló con `amxxpc` 1.10.0-git5490. También se puede usar el c
 
 ## Límites de seguridad
 
-- La verificación es de **presencia**, no criptográfica. Un cliente modificado podría simular la respuesta.
+- La verificación es de **presencia**, no criptográfica. Un CS 1.6 normal también responde `alias`, aunque no tenga GHG instalado.
+- El flujo es idéntico al de `torneo.sma`: `client_cmd(id, "alias")` y marca en `client_command`. Todo el plugin está adaptado a GHG: prefijo `[GHG]`, cvar `ghg_mode`, comandos `/ghg` y `/obligar`, URL `ghg.liminal-code.com` y log `ghg_obligados.log`.
 - El análisis real lo hace `GHG.AntiCheat.exe` y lo reporta al backend.
 - El plugin no puede detectar cheats por sí solo ni impedir que un jugador cierre el anticheat después de verificar.
-- Para una protección más fuerte, en el futuro el plugin debería validar un token firmado por el backend.
+- Para exigir que la app esté abierta haría falta un canal dentro de `hl.exe`, con riesgo de VAC en Steam.
 
 ## Referencia
 
