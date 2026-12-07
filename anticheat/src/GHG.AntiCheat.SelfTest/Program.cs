@@ -29,6 +29,7 @@ internal static class Program
         TestFileIntegrity();
         TestReportPayload();
         TestNativeInspectors();
+        TestDriversAndConfig();
         TestLiveSystem();
 
         Console.WriteLine();
@@ -299,6 +300,29 @@ internal static class Program
 
             child?.Dispose();
         }
+    }
+
+    private static void TestDriversAndConfig()
+    {
+        Section("Drivers y config de CS");
+
+        var drivers = new DriverInspector().Scan();
+        Check(drivers.DriverCount > 0, "Se listan los drivers cargados en el sistema.",
+            "No se pudo listar ningún driver.");
+        Console.WriteLine($"  Drivers:        {drivers.DriverCount}");
+
+        var tempDir = Path.Combine(Path.GetTempPath(), "ghg-cfg-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(tempDir, "cstrike"));
+        File.WriteAllText(Path.Combine(tempDir, "cstrike", "config.cfg"),
+            "// config normal\nbind \"f\" \"+aimbot_toggle\"\nhud_fastswitch 1\n");
+
+        var game = new GameInfo { Found = true, InstallDirectory = tempDir };
+        var cfg = new ConfigInspector().Scan(game);
+        Check(cfg.Count == 1 && cfg[0].Code == "CFG_CHEAT_TOKEN",
+            "Un bind de aimbot en config.cfg se detecta.",
+            $"Se esperaba 1 hallazgo y hubo {cfg.Count}.");
+
+        try { Directory.Delete(tempDir, true); } catch { /* best effort */ }
     }
 
     private static void TestLiveSystem()    {

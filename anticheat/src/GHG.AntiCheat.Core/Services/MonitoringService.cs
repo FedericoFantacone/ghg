@@ -12,6 +12,10 @@ public sealed class MonitoringService : IDisposable
     private readonly ProcessScanner _processScanner = new();
     private readonly ModuleInspector _moduleInspector = new();
     private readonly MemoryInspector _memoryInspector = new();
+    private readonly DriverInspector _driverInspector = new();
+    private readonly ConfigInspector _configInspector = new();
+    private DriverScanResult? _driverResult;
+    private List<Finding> _configFindings = new();
     private readonly FileIntegrityService _fileIntegrity = new();
     private readonly SecurityEngine _securityEngine = new();
     private readonly InjectionEngine _injectionEngine;
@@ -240,6 +244,8 @@ public sealed class MonitoringService : IDisposable
                 var allowBaseline = processResult.Suspicious.Count == 0 && moduleResult.Findings.Count == 0;
                 _memoryResult = _memoryInspector.Scan(game, moduleResult.Modules);
                 _integrityResult = _fileIntegrity.Scan(game, allowBaseline);
+                _driverResult = _driverInspector.Scan();
+                _configFindings = _configInspector.Scan(game);
                 _deepScanPid = game.Pid;
                 _lastDeepScan = now;
 
@@ -253,6 +259,8 @@ public sealed class MonitoringService : IDisposable
             {
                 _memoryResult = null;
                 _integrityResult = null;
+                _driverResult = null;
+                _configFindings = new List<Finding>();
                 _deepScanPid = 0;
             }
 
@@ -298,6 +306,8 @@ public sealed class MonitoringService : IDisposable
 
             if (_memoryResult is not null) findings.AddRange(_memoryResult.Findings);
             if (_integrityResult is not null) findings.AddRange(_integrityResult.Findings);
+            if (_driverResult is not null) findings.AddRange(_driverResult.Findings);
+            findings.AddRange(_configFindings);
 
             var assessment = _securityEngine.Evaluate(findings);
 
