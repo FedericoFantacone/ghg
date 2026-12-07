@@ -61,7 +61,8 @@ ghg_prefix "[GHG]"
 5. Si no verificó:
    - modo `1`: expulsa;
    - modo `2`: avisa a todos y recuerda al jugador.
-6. Los jugadores No-Steam se omiten salvo que `ghg_enforce_nosteam` sea `1`.
+6. El aviso de ingreso indica si el jugador es **Steam** o **No-Steam** y si el anticheat está **ON** u **OFF**. En No-Steam solo cambia el mensaje; no se aplica el modo ni el kick.
+7. Los jugadores No-Steam se omiten salvo que `ghg_enforce_nosteam` sea `1`.
 
 La lista de obligados se guarda en `amxmodx/logs/ghg_obligados.log`.
 

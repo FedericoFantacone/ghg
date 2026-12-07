@@ -22,13 +22,14 @@
 #include <amxmisc>
 #include <sockets>
 
+new Trie:g_tInfo;
 new g_statusEnabled;
 new g_statusHost[64];
 new g_statusPort;
 
 public plugin_init()
 {
-    register_plugin("GHG AntiCheat", "1.0.0", "Gran Hermano Gaming")
+    register_plugin("GHG AntiCheat", "1.0.1", "Gran Hermano Gaming")
 
     g_tInfo = TrieCreate()
 
@@ -54,7 +55,7 @@ public plugin_init()
 
     set_task(60.0, "StatusSync", 0, _, _, "b")
 
-    server_print("[GHG] Plugin v1.0.0 cargado | Modo: %d", get_cvar_num("ghg_mode"))
+    server_print("[GHG] Plugin v1.0.1 cargado | Modo: %d", get_cvar_num("ghg_mode"))
 }
 
 public plugin_end()
@@ -160,8 +161,13 @@ public process_result(id)
 
     if (!IsSteam(id))
     {
-        client_print_color(0, id,
-            "^4[GHG]^1 %s ingreso como ^3No-Steam^1 (sin verificacion).", name)
+        if (result == 1)
+            client_print_color(0, id,
+                "^4[GHG]^1 %s ingreso como ^3No-Steam^1 - Anticheat ^4ON", name)
+        else
+            client_print_color(0, id,
+                "^4[GHG]^1 %s ingreso como ^3No-Steam^1 - Anticheat ^2OFF", name)
+
         return
     }
 
@@ -177,7 +183,7 @@ public process_result(id)
     if (result == 1)
     {
         client_print_color(0, id,
-            "^4[GHG]^1 %s se conecto usando ^4[GHG AntiCheat]^3 ON", name)
+            "^4[GHG]^1 %s ingreso como ^3Steam^1 - Anticheat ^4ON", name)
     }
     else
     {
@@ -185,7 +191,7 @@ public process_result(id)
             return
 
         client_print_color(0, id,
-            "^4[GHG]^1 %s se conecto ^1sin ^3[GHG AntiCheat]^1 ^2OFF", name)
+            "^4[GHG]^1 %s ingreso como ^3Steam^1 - Anticheat ^2OFF", name)
 
         if (mode == 2)
             set_task(8.0, "reminder_no_ac", id)

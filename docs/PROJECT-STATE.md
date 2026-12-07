@@ -230,15 +230,17 @@ ALTER TABLE mix_players ADD COLUMN is_left INTEGER NOT NULL DEFAULT 0;
 
 ## 7. Plugins AMXX
 
-### 7.1 Anticheat — NO TOCAR
+### 7.1 Anticheat 1.0.1
 
-- Binario original que funciona: **6.875 bytes**.
-- SHA-256: `C3947A1E4FB3E34C136C9166AFDEBF23AB33F38D2355AA1C9FB9286F2E58FA72`.
-- **No recompilarlo.** Al recompilar se rompió la detección ON.
+- Binario nuevo: **7.082 bytes**.
+- SHA-256: `E3C43FD55AFB34EAFD7DF746046CF30278FFCEA15904699946173B89C52872E2`.
+- Compilado con AMXX **1.10.0.5490**.
+- Cambio 1.0.1: al entrar un jugador, el aviso indica **Steam / No-Steam** y **Anticheat ON/OFF** para ambos. No se tocó la detección, el modo ni el kick.
+- El `.sma` no compilaba porque faltaba `new Trie:g_tInfo;`; se agregó esa declaración. Es la única corrección de código además de los mensajes.
+- La detección sigue usando `setinfo ghg 1` (lo escribe el cliente) + `get_user_info` + Trie.
+- **Backup del binario original de 6.875 bytes** (hash `C3947A1E4FB3E34C136C9166AFDEBF23AB33F38D2355AA1C9FB9286F2E58FA72`) en `C:\Users\fede2\Desktop\tcagame_svc6794\cstrike\addons\amxmodx\plugins\ghg_anticheat.amxx`. No borrarlo.
 - No tiene `plugin_cfg` ni registro en Pause Plugins; el plugin separado que se agregó se eliminó.
-- La detección usa `setinfo ghg 1`; el cliente lo escribe.
-- El `.sma` del repo puede no compilar tal cual; el binario de 6.875 es la fuente de verdad.
-- Si alguna vez hace falta Pause Plugins, no tocar este binario: evaluar un plugin aparte o una config, pero no recompilar el anticheat.
+- Paquete: `C:\Users\fede2\Desktop\GHG-Plugin-Servidores\` (MIX 1/2/3).
 
 ### 7.2 Live Players 1.1.2
 
@@ -458,7 +460,7 @@ WHERE id = 5;
 
 ## 13. Cosas que NO tocar
 
-1. **Anticheat**: no recompilar el binario de 6.875. No agregar `plugin_cfg` por recompilación. No tocar la detección ON.
+1. **Anticheat**: no tocar la detección ON. Si se recompila, partir del `.sma` con `new Trie:g_tInfo;`; el binario original de 6.875 queda como backup. No agregar `plugin_cfg`.
 2. **Dominio viejo**: no retirar `ghg.liminal-code.com` / `api.ghg.liminal-code.com` hasta actualizar todo.
 3. **Pages**: no subir el `.exe` de 61 MB; usar staging y excluirlo.
 4. **Claves**: no commitear `API_KEY`, `ADMIN_KEY`, tokens de GitHub ni el `.txt` de llaves.
@@ -480,7 +482,7 @@ WHERE id = 5;
 - [ ] La tarjeta de mix muestra CT/TT, stats y Left (si hay).
 - [ ] El K/D se ve violeta y en negrita.
 - [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.4`, `GHG Mix Log 1.0.4`.
-- [ ] El anticheat sigue en 6.875 bytes y detecta ON.
+- [ ] El anticheat 1.0.1 está cargado y muestra Steam/No-Steam + ON/OFF en el aviso de ingreso.
 - [ ] `/ghgneed` llega como texto plano, sin `^4`/`^1`.
 - [ ] Si se publicó un `.exe`: GitHub release + D1 + hash/tamaño correctos.
 
@@ -488,7 +490,7 @@ WHERE id = 5;
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
 - App 1.0.8 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
-- Anticheat restaurado al binario original de 6.875; se eliminó el plugin separado de Pause Plugins. No recompilar.
+- Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
 - Mix Log 1.0.3 / 1.0.4:
