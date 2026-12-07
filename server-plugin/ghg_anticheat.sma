@@ -33,7 +33,7 @@ public plugin_init()
     g_tInfo = TrieCreate()
 
     register_cvar("ghg_mode", "2")
-    register_cvar("ghg_download_url", "https://ghg.liminal-code.com/#descargar")
+    register_cvar("ghg_download_url", "www.granhermanogaming.com")
     register_cvar("ghg_prefix", "[GHG]")
     register_cvar("ghg_status_report", "1")
     register_cvar("ghg_status_host", "127.0.0.1")
