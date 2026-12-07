@@ -21,7 +21,8 @@ public sealed class AppSettings
     public bool StartMinimized { get; set; } = false;
     public int MaxEvents { get; set; } = 150;
     public string NativeDllName { get; set; } = "GHGClient.dll";
-    public bool LaunchMonitorEnabled { get; set; } = true;
+    public bool ProcessDetectionEnabled { get; set; } = false;
+    public bool LaunchMonitorEnabled { get; set; } = false;
     public bool TerminateCheatProcesses { get; set; } = false;
     public string[] AllowedProcesses { get; set; } =
     {

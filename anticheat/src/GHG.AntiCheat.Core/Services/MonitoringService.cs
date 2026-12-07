@@ -231,7 +231,7 @@ public sealed class MonitoringService : IDisposable
 
             var processResult = _processScanner.Scan();
 
-            if (_settings.TerminateCheatProcesses)
+            if (_settings.ProcessDetectionEnabled && _settings.TerminateCheatProcesses)
                 TerminateCheatProcesses(processResult.Suspicious);
 
             var moduleResult = game.Found
@@ -284,6 +284,7 @@ public sealed class MonitoringService : IDisposable
 
             var findings = new List<Finding>();
 
+            if (_settings.ProcessDetectionEnabled)
             foreach (var process in processResult.Suspicious)
             {
                 findings.Add(new Finding(
