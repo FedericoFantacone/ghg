@@ -64,7 +64,7 @@ public sealed class MemoryInspector
             result.Findings.Add(new Finding(
                 "MEM_PRIVATE_EXEC",
                 "Memoria ejecutable privada",
-                result.PrivateExecutableRegions > 2 ? SecurityLevel.Suspicious : SecurityLevel.Warning,
+                result.PrivateExecutableRegions > 8 ? SecurityLevel.Suspicious : SecurityLevel.Warning,
                 $"{result.PrivateExecutableRegions} región(es) ejecutables no respaldadas por un archivo. Puede ser shellcode o código generado dinámicamente."));
         }
 
