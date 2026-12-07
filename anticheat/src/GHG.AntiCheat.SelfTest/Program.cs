@@ -323,6 +323,37 @@ internal static class Program
             $"Se esperaba 1 hallazgo y hubo {cfg.Count}.");
 
         try { Directory.Delete(tempDir, true); } catch { /* best effort */ }
+
+        var monitor = new LaunchMonitor();
+        var session = new GameInfo { Found = true, Pid = 4242 };
+        var allowed = new[] { "explorer", "GHG.AntiCheat" };
+        monitor.Scan(session, allowed);
+
+        Process? launched = null;
+        try
+        {
+            launched = Process.Start(new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = "/c ping -n 6 127.0.0.1 >nul",
+                CreateNoWindow = true,
+                UseShellExecute = false
+            });
+            Thread.Sleep(600);
+            var launches = monitor.Scan(session, allowed);
+            Check(launches.Any(f => f.Code == "LAUNCH_UNLISTED"),
+                "Un proceso abierto durante la partida y fuera de la lista se marca.",
+                "No se marcó el proceso nuevo fuera de la lista.");
+        }
+        catch (Exception ex)
+        {
+            Check(false, "El monitor de aperturas se ejecutó.", ex.Message);
+        }
+        finally
+        {
+            try { if (launched is { HasExited: false }) launched.Kill(); } catch { /* best effort */ }
+            launched?.Dispose();
+        }
     }
 
     private static void TestLiveSystem()    {

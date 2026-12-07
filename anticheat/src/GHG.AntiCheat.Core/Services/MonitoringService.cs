@@ -14,6 +14,7 @@ public sealed class MonitoringService : IDisposable
     private readonly MemoryInspector _memoryInspector = new();
     private readonly DriverInspector _driverInspector = new();
     private readonly ConfigInspector _configInspector = new();
+    private readonly LaunchMonitor _launchMonitor = new();
     private DriverScanResult? _driverResult;
     private List<Finding> _configFindings = new();
     private readonly FileIntegrityService _fileIntegrity = new();
@@ -230,6 +231,9 @@ public sealed class MonitoringService : IDisposable
 
             var processResult = _processScanner.Scan();
 
+            if (_settings.TerminateCheatProcesses)
+                TerminateCheatProcesses(processResult.Suspicious);
+
             var moduleResult = game.Found
                 ? _moduleInspector.Scan(game)
                 : new ModuleScanResult();
@@ -309,6 +313,9 @@ public sealed class MonitoringService : IDisposable
             if (_driverResult is not null) findings.AddRange(_driverResult.Findings);
             findings.AddRange(_configFindings);
 
+            if (_settings.LaunchMonitorEnabled)
+                findings.AddRange(_launchMonitor.Scan(game, _settings.AllowedProcesses));
+
             var assessment = _securityEngine.Evaluate(findings);
 
             EmitFindingEvents(assessment);
@@ -370,6 +377,31 @@ public sealed class MonitoringService : IDisposable
             _scanLock.Release();
         }
     }
+
+    private void TerminateCheatProcesses(IEnumerable<ProcessSnapshot> suspicious)
+    {
+        foreach (var process in suspicious.Where(p => p.Level == SecurityLevel.Suspicious).ToList())
+        {
+            if (IsTrustedPublisher(process.Company)) continue;
+
+            try
+            {
+                System.Diagnostics.Process.GetProcessById(process.Pid).Kill(entireProcessTree: true);
+                EmitEvent(DetectionEvent.Critical("process",
+                    $"Proceso cerrado: {process.Name}.exe",
+                    $"PID {process.Pid} · {process.Reason}"));
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("process", $"No se pudo cerrar {process.Name}", ex);
+            }
+        }
+    }
+
+    private static bool IsTrustedPublisher(string? company) =>
+        !string.IsNullOrWhiteSpace(company) &&
+        (company.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) ||
+         company.Contains("Valve", StringComparison.OrdinalIgnoreCase));
 
     private InjectionEvaluation EvaluateInjection(GameInfo game, bool moduleLoaded)
     {

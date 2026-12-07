@@ -21,6 +21,16 @@ public sealed class AppSettings
     public bool StartMinimized { get; set; } = false;
     public int MaxEvents { get; set; } = 150;
     public string NativeDllName { get; set; } = "GHGClient.dll";
+    public bool LaunchMonitorEnabled { get; set; } = true;
+    public bool TerminateCheatProcesses { get; set; } = false;
+    public string[] AllowedProcesses { get; set; } =
+    {
+        "hl", "hlds", "obs64", "obs32", "chrome", "msedge", "firefox", "discord",
+        "steam", "steamwebhelper", "gameoverlayui", "GHG.AntiCheat", "explorer",
+        "dwm", "csrss", "svchost", "conhost", "dllhost", "RuntimeBroker", "taskhostw",
+        "sihost", "ctfmon", "SearchHost", "ShellExperienceHost", "StartMenuExperienceHost",
+        "TextInputHost", "SecurityHealthSystray", "OneDrive", "WmiPrvSE", "audiodg"
+    };
 
     public static AppSettings Load()
     {
