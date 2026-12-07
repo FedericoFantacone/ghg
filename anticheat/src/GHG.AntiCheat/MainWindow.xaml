@@ -189,8 +189,8 @@
         </Grid.ColumnDefinitions>
 
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-          <Border Width="24" Height="24" CornerRadius="7" ClipToBounds="True" Background="#160F25">
-            <Image Source="Assets/ghg-icon.png" Stretch="Uniform" />
+          <Border Width="40" Height="24" CornerRadius="6" ClipToBounds="True" Background="#160F25">
+            <Image Source="Assets/ghg-icon.png" Stretch="Uniform" Margin="4" />
           </Border>
           <TextBlock Text="GHG" Style="{StaticResource DisplayText}" FontSize="13" Margin="9,0,0,0"
                      VerticalAlignment="Center" />
@@ -319,11 +319,11 @@
                       BorderThickness="1" CornerRadius="10" Padding="11,9">
                 <Grid>
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="30" />
+                    <ColumnDefinition Width="46" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Width="28" Height="28" CornerRadius="8" Background="#1B1230" VerticalAlignment="Center">
-                    <Image Source="Assets/ghg-icon.png" Stretch="Uniform" Margin="3" />
+                  <Border Width="44" Height="28" CornerRadius="7" Background="#1B1230" VerticalAlignment="Center">
+                    <Image Source="Assets/ghg-icon.png" Stretch="Uniform" Margin="4" />
                   </Border>
                   <StackPanel Grid.Column="1" Margin="9,0,0,0">
                     <TextBlock Text="{Binding VersionText}" FontSize="10.5" FontWeight="SemiBold"
