@@ -1,4 +1,4 @@
-﻿/*
+/*
  * GHG AntiCheat · plugin AMXX para Counter-Strike 1.6
  *
  * Verificación de presencia del cliente GHG en el servidor, inspirada en el
