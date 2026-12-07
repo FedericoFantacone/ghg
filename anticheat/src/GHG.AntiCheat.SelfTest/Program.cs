@@ -31,6 +31,7 @@ internal static class Program
         TestNativeInspectors();
         TestDriversAndConfig();
         TestServerBridge();
+        TestShutdownFlow();
         TestLiveSystem();
 
         Console.WriteLine();
@@ -361,6 +362,42 @@ internal static class Program
             launched?.Dispose();
             try { File.Delete(probe); } catch { /* best effort */ }
         }
+    }
+
+    private static void TestShutdownFlow()
+    {
+        Section("Cierre: borrar setinfo y cerrar el juego");
+
+        var root = Path.Combine(Path.GetTempPath(), "ghg-shutdown-" + Guid.NewGuid().ToString("N"));
+        var modDir = Path.Combine(root, "cstrike");
+        Directory.CreateDirectory(modDir);
+
+        var cfg = Path.Combine(modDir, "config.cfg");
+        File.WriteAllText(cfg, "hud_fastswitch \"1\"\n");
+
+        var bridge = new ServerBridgeService();
+        var game = new GameInfo { Found = true, InstallDirectory = root, ProcessName = "hl" };
+        bridge.EnsureVerificationFile(game);
+
+        Check(File.ReadAllText(cfg).Contains("setinfo \"ghg\" \"1\""),
+            "El setinfo esta presente mientras la app corre.",
+            "El setinfo no se escribio.");
+
+        var task = bridge.ShutdownAndCloseGameAsync();
+        task.GetAwaiter().GetResult();
+
+        var final = File.ReadAllText(cfg);
+        Check(!final.Contains("setinfo \"ghg\""),
+            "Al cerrar, el setinfo se borra de config.cfg.",
+            "El setinfo sigue en config.cfg.");
+        Check(!final.Contains("GHG AntiCheat - verificacion"),
+            "Al cerrar, el marcador tambien se borra.",
+            "El marcador sigue en config.cfg.");
+        Check(final.Contains("hud_fastswitch"),
+            "El resto de config.cfg se conserva.",
+            "Se perdieron lineas del config del jugador.");
+
+        try { Directory.Delete(root, true); } catch { /* best effort */ }
     }
 
     private static void TestServerBridge()
