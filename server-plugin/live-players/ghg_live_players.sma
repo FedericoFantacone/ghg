@@ -1,5 +1,5 @@
 /*
- * GHG Live Players · plugin AMXX independiente
+ * GHG Live Players Â· plugin AMXX independiente
  *
  * Solo reporta nombres y frags de los jugadores al backend de GHG.
  * NO verifica anticheat, NO abre menus, NO kickea y NO toca
@@ -12,7 +12,7 @@
  * Reporta al entrar/salir (con 3s de debounce) y cada 45 segundos.
  *
  * Cvars:
- *   ghg_live_enabled   1 = reportar · 0 = desactivado
+ *   ghg_live_enabled   1 = reportar Â· 0 = desactivado
  *   ghg_live_host      dominio para el header Host
  *   ghg_live_ip        IP de Cloudflare para conectar (sin DNS)
  *   ghg_live_port      puerto HTTP
@@ -23,6 +23,11 @@
 #include <amxmodx>
 #include <engine>
 #include <sockets>
+
+// El cuerpo del JSON y el request son grandes. En AMXX cada celda son
+// 4 bytes: arrays locales de 3 KB se comen el stack y lo corrompen.
+// Se usan globales y se amplia el stack/heap.
+#pragma dynamic 32768
 
 #define REPORT_PATH "/api/v1/servers/players"
 #define REPORT_PERIOD 45.0
@@ -49,10 +54,11 @@ new g_socket
 new Float:g_socketStart
 new g_request[3584]
 new g_requestLen
+new g_body[3072]
 
 public plugin_init()
 {
-    register_plugin("GHG Live Players", "1.0.1", "Gran Hermano Gaming")
+    register_plugin("GHG Live Players", "1.0.2", "Gran Hermano Gaming")
 
     register_cvar("ghg_live_enabled", "1")
     register_cvar("ghg_live_host", "api.ghg.liminal-code.com")
@@ -71,9 +77,9 @@ public plugin_init()
         get_cvar_string("ghg_live_address", address, charsmax(address))
 
     if (address[0])
-        server_print("[GHG-LIVE] BUILD 1.0.1 | Servidor: %s | HTTP no bloqueante", address)
+        server_print("[GHG-LIVE] BUILD 1.0.2 | Servidor: %s | HTTP no bloqueante", address)
     else
-        server_print("[GHG-LIVE] BUILD 1.0.1 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-LIVE] BUILD 1.0.2 | Servidor: SIN CONFIGURAR")
 
     new embeddedKey[96] = GHG_API_KEY
     if (embeddedKey[0])
@@ -160,18 +166,29 @@ stock PollSocket()
         return
 
     new sent = socket_send(g_socket, g_request, g_requestLen)
-    socket_close(g_socket)
-    g_socket = 0
-
-    if (sent < 0)
+    if (sent <= 0)
     {
+        socket_close(g_socket)
+        g_socket = 0
         server_print("[GHG-LIVE] Fallo el envio de la lista.")
         log_amx("[GHG-LIVE] Fallo el envio de la lista de jugadores.")
+        return
     }
-    else
+
+    // En un socket no bloqueante el envio puede ser parcial.
+    if (sent < g_requestLen)
     {
-        server_print("[GHG-LIVE] Enviado: %d bytes", sent)
+        for (new i = 0; i < g_requestLen - sent; i++)
+            g_request[i] = g_request[i + sent]
+
+        g_requestLen -= sent
+        server_print("[GHG-LIVE] Envio parcial: %d bytes, quedan %d", sent, g_requestLen)
+        return
     }
+
+    socket_close(g_socket)
+    g_socket = 0
+    server_print("[GHG-LIVE] Enviado: %d bytes", sent)
 }
 
 stock SendReport()
@@ -212,25 +229,28 @@ stock SendReport()
         return
 
     new ip[64]
-    get_cvar_string("ghg_live_ip", ip, charsmax(ip))
-    if (!ip[0])
-        copy(ip, charsmax(ip), GHG_API_IP)
+    copy(ip, charsmax(ip), GHG_API_IP)
 
     new port = get_cvar_num("ghg_live_port")
     if (port <= 0 || port > 65535)
         port = 80
 
-    new body[3072]
-    new total = BuildReportBody(body, charsmax(body), address)
-    if (!body[0])
+    new total = BuildReportBody(g_body, charsmax(g_body), address)
+    if (!g_body[0])
         return
 
     server_print("[GHG-LIVE] Reporte: %d jugadores -> %s:%d", total, ip, port)
 
     formatex(g_request, charsmax(g_request),
         "POST %s HTTP/1.1^r^nHost: %s^r^nUser-Agent: GHG-LIVE-AMXX/1.0^r^nAccept: */*^r^nContent-Type: application/json^r^nX-GHG-Key: %s^r^nContent-Length: %d^r^nConnection: close^r^n^r^n%s",
-        REPORT_PATH, host, key, strlen(body), body)
+        REPORT_PATH, host, key, strlen(g_body), g_body)
     g_requestLen = strlen(g_request)
+
+    if (g_requestLen < 50)
+    {
+        server_print("[GHG-LIVE] Request invalido (%d bytes), no se envia.", g_requestLen)
+        return
+    }
 
     new error
     g_socket = socket_open(ip, port, SOCKET_TCP, error, SOCK_NON_BLOCKING)
@@ -327,3 +347,4 @@ stock JsonEscape(const src[], dest[], len)
     }
     dest[j] = 0
 }
+
