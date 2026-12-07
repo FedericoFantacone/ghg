@@ -52,7 +52,7 @@ new g_requestLen
 
 public plugin_init()
 {
-    register_plugin("GHG Live Players", "1.0.0", "Gran Hermano Gaming")
+    register_plugin("GHG Live Players", "1.0.1", "Gran Hermano Gaming")
 
     register_cvar("ghg_live_enabled", "1")
     register_cvar("ghg_live_host", "api.ghg.liminal-code.com")
@@ -71,12 +71,30 @@ public plugin_init()
         get_cvar_string("ghg_live_address", address, charsmax(address))
 
     if (address[0])
-        server_print("[GHG-LIVE] BUILD 1.0.0 | Servidor: %s | HTTP no bloqueante", address)
+        server_print("[GHG-LIVE] BUILD 1.0.1 | Servidor: %s | HTTP no bloqueante", address)
     else
-        server_print("[GHG-LIVE] BUILD 1.0.0 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-LIVE] BUILD 1.0.1 | Servidor: SIN CONFIGURAR")
+
+    new embeddedKey[96] = GHG_API_KEY
+    if (embeddedKey[0])
+        server_print("[GHG-LIVE] Key embebida: OK")
+    else
+        server_print("[GHG-LIVE] Key embebida: FALTA")
 }
 
 public server_frame()
+{
+    Tick()
+}
+
+// Refuerzo: si server_frame no se dispara en este hosting,
+// client_PreThink hace el mismo trabajo mientras haya jugadores.
+public client_PreThink(id)
+{
+    Tick()
+}
+
+stock Tick()
 {
     PollSocket()
 
@@ -133,6 +151,7 @@ stock PollSocket()
     {
         socket_close(g_socket)
         g_socket = 0
+        server_print("[GHG-LIVE] Timeout de conexion con Cloudflare.")
         log_amx("[GHG-LIVE] Timeout de conexion con Cloudflare.")
         return
     }
@@ -145,7 +164,14 @@ stock PollSocket()
     g_socket = 0
 
     if (sent < 0)
+    {
+        server_print("[GHG-LIVE] Fallo el envio de la lista.")
         log_amx("[GHG-LIVE] Fallo el envio de la lista de jugadores.")
+    }
+    else
+    {
+        server_print("[GHG-LIVE] Enviado: %d bytes", sent)
+    }
 }
 
 stock SendReport()
@@ -195,9 +221,11 @@ stock SendReport()
         port = 80
 
     new body[3072]
-    BuildReportBody(body, charsmax(body), address)
+    new total = BuildReportBody(body, charsmax(body), address)
     if (!body[0])
         return
+
+    server_print("[GHG-LIVE] Reporte: %d jugadores -> %s:%d", total, ip, port)
 
     formatex(g_request, charsmax(g_request),
         "POST %s HTTP/1.1^r^nHost: %s^r^nUser-Agent: GHG-LIVE-AMXX/1.0^r^nAccept: */*^r^nContent-Type: application/json^r^nX-GHG-Key: %s^r^nContent-Length: %d^r^nConnection: close^r^n^r^n%s",
