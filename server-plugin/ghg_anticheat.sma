@@ -90,32 +90,24 @@ public check(id)
     if (!is_user_connected(id))
         return
 
-    // La app escribe este cfg: define y ejecuta ghg_verify.
-    client_cmd(id, "exec ghg_verify.cfg")
+    // La app escribe setinfo ghg 1 en el config del cliente.
+    // Se lee con get_user_info (no requiere inyeccion).
+    new ghg[4]
+    get_user_info(id, "ghg", ghg, charsmax(ghg))
+
+    if (equal(ghg, "1"))
+        TrieSetCell(g_tInfo, SteamId(id), 1)
 
     set_task(10.0, "process_result", id)
 }
 
 public cmdVerify(id)
 {
-    if (!is_user_connected(id) || is_user_bot(id) || is_user_hltv(id))
-        return PLUGIN_CONTINUE
-
-    TrieSetCell(g_tInfo, SteamId(id), 1)
-    return PLUGIN_HANDLED
+    return PLUGIN_CONTINUE
 }
 
 public client_command(id)
 {
-    if (!is_user_connected(id) || is_user_bot(id) || is_user_hltv(id))
-        return PLUGIN_CONTINUE
-
-    new cmd[64]
-    read_argv(0, cmd, charsmax(cmd))
-
-    if (equal(cmd, "alias") || equal(cmd, "ghg_verify"))
-        TrieSetCell(g_tInfo, SteamId(id), 1)
-
     return PLUGIN_CONTINUE
 }
 

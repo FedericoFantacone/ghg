@@ -22,9 +22,7 @@ public sealed class ServerBridgeService
 
     private const string ConfigContent =
         "// GHG AntiCheat - verificacion de presencia\n" +
-        "alias ghg_check \"" + CommandName + "\"\n" +
-        "ghg_check\n" +
-        CommandName + "\n";
+        "setinfo \"ghg\" \"1\"\n";
 
     private string? _lastPath;
 
