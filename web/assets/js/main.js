@@ -269,6 +269,55 @@
 
   loadRelease();
 
+  /* --------------------------- Server status --------------------------- */
+
+  const loadServerStatus = async () => {
+    const cards = Array.from(document.querySelectorAll(".live-players"));
+    if (!cards.length) return;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4500);
+
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/servers`, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+
+      const data = await response.json();
+      const byAddress = new Map(
+        (data.servers || []).map(server => [server.address, server])
+      );
+
+      cards.forEach(card => {
+        const server = byAddress.get(card.dataset.live);
+        const count = card.querySelector(".live-count");
+        const map = card.querySelector(".live-map");
+
+        card.classList.remove("is-online", "is-stale");
+        if (!server) {
+          if (count) count.textContent = "—";
+          if (map) map.textContent = "";
+          card.classList.add("is-stale");
+          return;
+        }
+
+        if (count) count.textContent = `${server.players}/${server.maxPlayers}`;
+        if (map) map.textContent = server.map || "";
+        card.classList.add(server.stale ? "is-stale" : "is-online");
+      });
+    } catch {
+      cards.forEach(card => card.classList.add("is-stale"));
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
+  loadServerStatus();
+  setInterval(loadServerStatus, 30000);
+
   /* ----------------------------- Misc ----------------------------- */
 
   const year = $("#year");

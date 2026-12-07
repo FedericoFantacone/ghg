@@ -6,11 +6,26 @@ Cloudflare Worker que recibe reportes y heartbeats, publica versiones y sirve el
 
 ```text
 backend/
-├─ src/index.js      Worker (router, validación, D1, R2)
-├─ schema.sql        Tablas D1 y release inicial
-├─ wrangler.toml     Bindings D1/R2 y variables
-└─ package.json      Scripts de Wrangler
+├─ src/index.js                Worker (router, validación, D1, R2)
+├─ server-status-bridge.cjs    Puente UDP → Worker para el estado de los servers
+├─ schema.sql                  Tablas D1 y release inicial
+├─ wrangler.toml               Bindings D1/R2 y variables
+└─ package.json                Scripts de Wrangler
 ```
+
+## Estado en vivo de los servidores
+
+Cloudflare Workers no soporta UDP, y los servidores CS 1.6 solo responden consultas A2S por UDP. El script `server-status-bridge.cjs` corre en una máquina con Node.js (una PC o uno de los servidores) y publica el estado en el Worker:
+
+```powershell
+$env:API_KEY="la-misma-api-key-del-worker"
+$env:INTERVAL=30000
+node server-status-bridge.cjs
+```
+
+Variables: `API_URL` (default `https://api.ghg.liminal-code.com`), `API_KEY` (requerida), `INTERVAL` y `TIMEOUT` en milisegundos.
+
+La web consulta `GET /api/v1/servers` cada 30 segundos y muestra jugadores y mapa en cada tarjeta. Si el puente no corre, la web muestra `—`.
 
 ## Puesta en marcha
 

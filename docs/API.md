@@ -54,6 +54,34 @@ Devuelve la última release activa. La respuesta incluye `release` y los mismos 
 
 La respuesta se cachea 5 minutos. Si no hay releases en D1, devuelve un manifiesto de respaldo con `size: 0` y `sha256: ""`; el cliente rechaza actualizaciones sin hash.
 
+### `GET /api/v1/servers`
+
+Devuelve el estado en vivo de los tres servidores MIX, guardado en D1 por el puente UDP (`backend/server-status-bridge.cjs`).
+
+```json
+{
+  "ok": true,
+  "servers": [
+    {
+      "address": "45.235.98.64:27015",
+      "hostname": "#1 GRAN HERMANO GAMING [MIX RECOIL]",
+      "map": "aim_map",
+      "players": 16,
+      "maxPlayers": 47,
+      "updatedAt": "2026-12-06T23:10:00.000Z",
+      "stale": false
+    }
+  ],
+  "count": 1
+}
+```
+
+`stale: true` significa que el estado tiene más de 2 minutos sin actualizarse. Se cachea 15 segundos.
+
+### `POST /api/v1/servers/update`
+
+Publica el estado de los servidores. Requiere `X-GHG-Key`. El cuerpo es `{ "servers": [...] }` con `address`, `hostname`, `map`, `players` y `maxPlayers` por servidor. Responde `{ "ok": true, "updated": 3 }`.
+
 ### `GET|HEAD /api/v1/download`
 
 Descarga `GHG-AntiCheat.exe` desde el bucket R2 (`DOWNLOAD_KEY`). Soporta `Range` y devuelve `206 Partial Content` cuando corresponde.

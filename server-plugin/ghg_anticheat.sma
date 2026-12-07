@@ -1,8 +1,9 @@
 /*
  * GHG AntiCheat · plugin AMXX para Counter-Strike 1.6
  *
- * Verificación de presencia del cliente GHG en el servidor, inspirada en el
- * flujo de torneo.sma (client_cmd "alias" + respuesta del cliente). Es una
+ * Verificación de presencia del cliente GHG en el servidor. La app escribe
+ * ghg_verify.cfg en la carpeta de CS con un alias que envia "ghg_verify"
+ * al servidor; el plugin ejecuta el cfg y espera esa respuesta. Es una
  * comprobación de presencia, NO una atestación criptográfica: el cliente de
  * escritorio GHG AntiCheat es el que realiza el análisis real y reporta al
  * backend (api.ghg.liminal-code.com).
@@ -44,6 +45,8 @@ public plugin_init()
     register_cvar("ghg_prefix", "[GHG]");
 
     // Comandos de verificación GHG
+    register_clcmd("ghg_verify", "cmdVerify");
+    register_clcmd("say /ghg_verify", "cmdVerify");
     register_clcmd("say /ghg", "cmdStatus");
     register_clcmd("say_team /ghg", "cmdStatus");
     register_clcmd("say /anticheat", "cmdStatus");
@@ -112,29 +115,24 @@ public StartCheck(id)
     GetAuthKey(id, key, charsmax(key));
     TrieSetCell(g_verified, key, 0);
 
-    client_cmd(id, "alias");
+    // El plugin no puede verificar al cliente con un comando local: "alias"
+    // se ejecuta dentro del juego y nunca vuelve al servidor. La app escribe
+    // ghg_verify.cfg con un alias que envia "ghg_verify" al servidor.
+    client_cmd(id, "exec ghg_verify.cfg");
 
     set_task(8.0, "ProcessCheck", id);
 }
 
-
-
-public client_command(id)
+public cmdVerify(id)
 {
     if (!is_user_connected(id) || is_user_bot(id) || is_user_hltv(id))
         return PLUGIN_CONTINUE;
 
-    new command[32];
-    read_argv(0, command, charsmax(command));
+    new key[40];
+    GetAuthKey(id, key, charsmax(key));
+    TrieSetCell(g_verified, key, 1);
 
-    if (equal(command, "alias", false))
-    {
-        new key[40];
-        GetAuthKey(id, key, charsmax(key));
-        TrieSetCell(g_verified, key, 1);
-    }
-
-    return PLUGIN_CONTINUE;
+    return PLUGIN_HANDLED;
 }
 
 public ProcessCheck(id)

@@ -3,6 +3,8 @@
  *
  * Endpoints:
  *   GET  /api/v1/health
+ *   GET  /api/v1/servers
+ *   POST /api/v1/servers/update   (X-GHG-Key)
  *   GET  /api/v1/version/latest
  *   POST /api/v1/reports        (X-GHG-Key)
  *   POST /api/v1/heartbeat      (X-GHG-Key)
@@ -71,6 +73,15 @@ async function route(request, env) {
     return latestRelease(env);
   }
 
+  if (method === "GET" && path === "/api/v1/servers") {
+    return serverStatus(env);
+  }
+
+  if (method === "POST" && path === "/api/v1/servers/update") {
+    requireKey(request, env);
+    return updateServerStatus(request, env);
+  }
+
   if ((method === "GET" || method === "HEAD") && path === "/api/v1/download") {
     return downloadClient(request, env);
   }
@@ -114,6 +125,74 @@ async function route(request, env) {
 }
 
 /* ------------------------------- Releases ------------------------------- */
+
+async function serverStatus(env) {
+  if (!env.DB) return json({ ok: true, servers: [], stale: true });
+
+  try {
+    const result = await env.DB.prepare(
+      `SELECT address, hostname, map, players, max_players, updated_at
+         FROM server_status
+        ORDER BY address`
+    ).all();
+
+    const now = Date.now();
+    const servers = (result.results ?? []).map(row => ({
+      address: row.address,
+      hostname: row.hostname ?? "",
+      map: row.map ?? "",
+      players: Number(row.players ?? 0),
+      maxPlayers: Number(row.max_players ?? 0),
+      updatedAt: row.updated_at,
+      stale: !row.updated_at || now - new Date(row.updated_at).getTime() > 120000
+    }));
+
+    return json(
+      { ok: true, servers, count: servers.length },
+      200,
+      { "Cache-Control": "public, max-age=15" }
+    );
+  } catch (error) {
+    return json({ ok: true, servers: [], stale: true, error: String(error?.message ?? "db_error") });
+  }
+}
+
+async function updateServerStatus(request, env) {
+  if (!env.DB) throw httpError(503, "database_not_configured");
+
+  const body = await readJson(request);
+  const rows = Array.isArray(body?.servers) ? body.servers : [];
+
+  for (const row of rows.slice(0, 50)) {
+    const address = clean(row?.address, 64);
+    if (!address) continue;
+
+    const players = clampInt(row?.players, 0, 255);
+    const maxPlayers = clampInt(row?.maxPlayers ?? row?.max_players, 0, 255);
+    const hostname = clean(row?.hostname, 128) ?? "";
+    const map = clean(row?.map, 64) ?? "";
+    const updatedAt = new Date().toISOString();
+
+    await env.DB.prepare(
+      `INSERT INTO server_status (address, hostname, map, players, max_players, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(address) DO UPDATE SET
+         hostname = excluded.hostname,
+         map = excluded.map,
+         players = excluded.players,
+         max_players = excluded.max_players,
+         updated_at = excluded.updated_at`
+    ).bind(address, hostname, map, players, maxPlayers, updatedAt).run();
+  }
+
+  return json({ ok: true, updated: rows.length });
+}
+
+function clampInt(value, min, max) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return min;
+  return Math.max(min, Math.min(max, Math.round(num)));
+}
 
 async function latestRelease(env) {
   const row = await env.DB.prepare(

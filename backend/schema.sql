@@ -68,6 +68,16 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS idx_events_report ON events(report_id);
 CREATE INDEX IF NOT EXISTS idx_events_install ON events(install_id, occurred_at DESC);
 
+-- Estado en vivo de los servidores (lo publica backend/server-status-bridge.js)
+CREATE TABLE IF NOT EXISTS server_status (
+  address     TEXT PRIMARY KEY,
+  hostname    TEXT,
+  map         TEXT,
+  players     INTEGER NOT NULL DEFAULT 0,
+  max_players INTEGER NOT NULL DEFAULT 0,
+  updated_at  TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS releases (
   version      TEXT PRIMARY KEY,
   url          TEXT NOT NULL,

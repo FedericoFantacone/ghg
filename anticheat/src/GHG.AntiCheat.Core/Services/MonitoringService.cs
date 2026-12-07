@@ -15,6 +15,7 @@ public sealed class MonitoringService : IDisposable
     private readonly DriverInspector _driverInspector = new();
     private readonly ConfigInspector _configInspector = new();
     private readonly LaunchMonitor _launchMonitor = new();
+    private readonly ServerBridgeService _serverBridge = new();
     private DriverScanResult? _driverResult;
     private List<Finding> _configFindings = new();
     private readonly FileIntegrityService _fileIntegrity = new();
@@ -214,6 +215,9 @@ public sealed class MonitoringService : IDisposable
 
             var game = _gameDetector.Detect();
             var previousGame = _lastSnapshot.Game;
+
+            if (_settings.ServerPluginIntegrationEnabled)
+                _serverBridge.EnsureVerificationFile(game);
 
             if (game.Found && (!previousGame.Found || previousGame.Pid != game.Pid))
             {
@@ -782,6 +786,8 @@ public sealed class MonitoringService : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        if (_settings.ServerPluginIntegrationEnabled)
+            _serverBridge.RemoveVerificationFile();
         _cts?.Cancel();
         _cts?.Dispose();
         _scanLock.Dispose();

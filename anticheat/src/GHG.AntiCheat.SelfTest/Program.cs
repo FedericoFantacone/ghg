@@ -30,6 +30,7 @@ internal static class Program
         TestReportPayload();
         TestNativeInspectors();
         TestDriversAndConfig();
+        TestServerBridge();
         TestLiveSystem();
 
         Console.WriteLine();
@@ -360,6 +361,38 @@ internal static class Program
             launched?.Dispose();
             try { File.Delete(probe); } catch { /* best effort */ }
         }
+    }
+
+    private static void TestServerBridge()
+    {
+        Section("Puente con el plugin del servidor");
+
+        var root = Path.Combine(Path.GetTempPath(), "ghg-bridge-test-" + Guid.NewGuid().ToString("N"));
+        var modDir = Path.Combine(root, "cstrike");
+        Directory.CreateDirectory(modDir);
+
+        var bridge = new ServerBridgeService();
+        var game = new GameInfo { Found = true, InstallDirectory = root, ProcessName = "hl" };
+
+        Check(bridge.EnsureVerificationFile(game),
+            "La app escribe el cfg de verificacion en cstrike.",
+            "No se pudo escribir el cfg de verificacion.");
+
+        var cfgPath = Path.Combine(modDir, ServerBridgeService.ConfigFileName);
+        Check(File.Exists(cfgPath), "El archivo ghg_verify.cfg existe.", "No se creo ghg_verify.cfg.");
+
+        var content = File.ReadAllText(cfgPath);
+        Check(content.Contains($"alias ghg_verify_now \"{ServerBridgeService.CommandName}\""),
+            "El cfg define el alias con el comando del servidor.",
+            "El cfg no define el alias esperado.");
+        Check(content.Contains("ghg_verify_now"),
+            "El cfg ejecuta el alias automaticamente.",
+            "El cfg no ejecuta el alias.");
+
+        bridge.RemoveVerificationFile();
+        Check(!File.Exists(cfgPath), "La app elimina el cfg al cerrar.", "No se elimino el cfg.");
+
+        try { Directory.Delete(root, true); } catch { /* best effort */ }
     }
 
     private static void TestLiveSystem()    {
