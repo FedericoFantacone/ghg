@@ -1,8 +1,8 @@
 {
-    "version": "1.0.4",
-    "publishedAt": "2026-12-07T23:08:59.066Z",
-    "sha256": "2db4c42f5611412a1dbd09726d7206e6fb24084ca555938ae9c73a015d3bf927",
-    "notes": "Cliente 1.0.4: paleta neutra como la web, tarjetas rectas y botones con redondeo sutil.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.4/GHG-AntiCheat.exe",
-    "size": 61479108
+    "version": "1.0.5",
+    "publishedAt": "2026-12-07T23:17:35.481Z",
+    "sha256": "197e02eb11eff2928c774ecbc07203896e63a52107ca400c3d5be1cfc6224730",
+    "notes": "Cliente 1.0.5: recuadros más oscuros y actualización disponible en el Panel general.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.5/GHG-AntiCheat.exe",
+    "size": 61479620
 }

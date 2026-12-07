@@ -45,11 +45,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bg" Property="Background" Value="#14171C" />
+                <Setter TargetName="bg" Property="Background" Value="#0E1014" />
                 <Setter Property="Foreground" Value="{StaticResource Text2Brush}" />
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="bg" Property="Background" Value="#191D23" />
+                <Setter TargetName="bg" Property="Background" Value="#12151A" />
                 <Setter TargetName="indicator" Property="Background" Value="{StaticResource VioletBrush}" />
                 <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
               </Trigger>
@@ -89,7 +89,7 @@
 
     <!-- ============================ Finding template ============================ -->
     <DataTemplate x:Key="FindingTemplate">
-      <Border Background="#0F1115" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
+      <Border Background="#0B0D10" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
               CornerRadius="0" Padding="11,9" Margin="0,0,0,6">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -113,7 +113,7 @@
 
     <!-- ============================ Module template ============================ -->
     <DataTemplate x:Key="ModuleTemplate">
-      <Border Background="#0F1115" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
+      <Border Background="#0B0D10" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
               CornerRadius="0" Padding="11,9" Margin="0,0,0,6">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -298,7 +298,7 @@
             </StackPanel>
 
             <StackPanel Grid.Row="4">
-              <Border Background="#0B0D10" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
+              <Border Background="#090B0E" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
                       CornerRadius="0" Padding="11,9" Margin="0,0,0,10">
                 <Grid>
                   <Grid.RowDefinitions>
@@ -373,7 +373,7 @@
               </Grid>
 
               <!-- Notificacion (online / conexion) -->
-              <Border Background="#162922" BorderBrush="#2F6B4A" BorderThickness="1" CornerRadius="0"
+              <Border Background="#122019" BorderBrush="#2F6B4A" BorderThickness="1" CornerRadius="0"
                       Padding="14,10" Margin="0,0,0,14"
                       Visibility="{Binding NotificationVisible, Converter={StaticResource BoolToVis}}">
                 <StackPanel Orientation="Horizontal">
@@ -381,6 +381,49 @@
                   <TextBlock Text="{Binding NotificationText}" Foreground="#C7F9D9" FontSize="12"
                              TextWrapping="Wrap" VerticalAlignment="Center" />
                 </StackPanel>
+              </Border>
+
+              <!-- Actualizacion disponible -->
+              <Border Background="{StaticResource Surface2Brush}" BorderBrush="#34383F" BorderThickness="1"
+                      CornerRadius="0" Margin="0,0,0,14"
+                      Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Border Background="{StaticResource VioletBrush}" />
+                  <StackPanel Grid.Column="1" Margin="16,13" VerticalAlignment="Center">
+                    <TextBlock Text="Actualización disponible" FontSize="13" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                      <TextBlock Text="GHG AntiCheat" FontSize="11.5" Foreground="{StaticResource Text2Brush}" />
+                      <TextBlock Text="{Binding UpdateVersionText}" FontSize="11.5" FontWeight="Bold"
+                                 Foreground="{StaticResource Violet2Brush}" Margin="6,0,0,0" />
+                      <TextBlock Text="· lista para instalar" FontSize="11.5"
+                                 Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" />
+                    </StackPanel>
+                    <ProgressBar Style="{StaticResource ScoreProgress}" Height="4" Margin="0,9,0,0"
+                                 Width="260" HorizontalAlignment="Left"
+                                 Background="{StaticResource SidebarBrush}"
+                                 Foreground="{StaticResource VioletBrush}"
+                                 Value="{Binding DownloadProgress, Mode=OneWay}"
+                                 Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVis}}" />
+                  </StackPanel>
+                  <Button Grid.Column="2" Margin="0,13,16,13" MinWidth="170" Padding="18,11"
+                          VerticalAlignment="Center" Command="{Binding InstallUpdateCommand}">
+                    <Button.Style>
+                      <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                        <Setter Property="Content" Value="Actualizar ahora" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsDownloading}" Value="True">
+                            <Setter Property="Content" Value="Descargando…" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Button.Style>
+                  </Button>
+                </Grid>
               </Border>
 
               <!-- Hero + side status -->
@@ -427,7 +470,7 @@
                   </StackPanel>
 
                   <StackPanel Grid.Column="1" Width="238" Margin="26,0,0,0" VerticalAlignment="Center">
-                    <Border Background="#14171C" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
+                    <Border Background="#0E1014" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
                             CornerRadius="0" Padding="12,10" Margin="0,0,0,7">
                       <Grid>
                         <Grid.ColumnDefinitions>
@@ -445,7 +488,7 @@
                       </Grid>
                     </Border>
 
-                    <Border Background="#14171C" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
+                    <Border Background="#0E1014" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
                             CornerRadius="0" Padding="12,10" Margin="0,0,0,7">
                       <Grid>
                         <Grid.ColumnDefinitions>
@@ -460,7 +503,7 @@
                       </Grid>
                     </Border>
 
-                    <Border Background="#14171C" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
+                    <Border Background="#0E1014" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
                             CornerRadius="0" Padding="12,10">
                       <Grid>
                         <Grid.ColumnDefinitions>
@@ -477,7 +520,7 @@
                       </Grid>
                     </Border>
 
-                    <Border Background="#14171C" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
+                    <Border Background="#0E1014" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
                             CornerRadius="0" Padding="12,10" Margin="0,7,0,0">
                       <StackPanel>
                         <TextBlock Text="JUGADOR" Style="{StaticResource SectionLabel}" />
@@ -526,7 +569,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal">
-                      <Border Width="34" Height="34" CornerRadius="0" Background="#14171C" Margin="0,0,10,0">
+                      <Border Width="34" Height="34" CornerRadius="0" Background="#0E1014" Margin="0,0,10,0">
                         <TextBlock Text="✛" FontSize="15" Foreground="{StaticResource Violet2Brush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
@@ -662,7 +705,7 @@
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="Eventos" Style="{StaticResource CardTitle}" />
-                      <Border Grid.Column="1" Background="#14171C" Style="{StaticResource PillBorder}">
+                      <Border Grid.Column="1" Background="#0E1014" Style="{StaticResource PillBorder}">
                         <TextBlock Text="{Binding EventCountText}" FontSize="9.5" Foreground="{StaticResource Text2Brush}" />
                       </Border>
                     </Grid>
@@ -684,7 +727,7 @@
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Hallazgos" Style="{StaticResource CardTitle}" />
-                        <Border Grid.Column="1" Background="#14171C" Style="{StaticResource PillBorder}">
+                        <Border Grid.Column="1" Background="#0E1014" Style="{StaticResource PillBorder}">
                           <TextBlock Text="{Binding FindingCountText}" FontSize="9.5" Foreground="{StaticResource Text2Brush}" />
                         </Border>
                       </Grid>
@@ -703,7 +746,7 @@
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Módulos sospechosos" Style="{StaticResource CardTitle}" />
-                        <Border Grid.Column="1" Background="#14171C" Style="{StaticResource PillBorder}">
+                        <Border Grid.Column="1" Background="#0E1014" Style="{StaticResource PillBorder}">
                           <TextBlock Text="{Binding SuspiciousModules.Count}" FontSize="9.5" Foreground="{StaticResource Text2Brush}" />
                         </Border>
                       </Grid>
@@ -869,19 +912,6 @@
             </StackPanel>
           </ScrollViewer>
 
-          <!-- Update banner -->
-          <Border VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,22,18"
-                  CornerRadius="0" Background="#14171C" BorderBrush="#34383F" BorderThickness="1"
-                  Padding="13,10" Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Nueva versión disponible" FontSize="11.5" Foreground="{StaticResource Text2Brush}"
-                         VerticalAlignment="Center" />
-              <TextBlock Text="{Binding UpdateVersionText}" FontSize="11.5" FontWeight="Bold"
-                         Foreground="{StaticResource Violet2Brush}" Margin="7,0,10,0" VerticalAlignment="Center" />
-              <Button Style="{StaticResource LinkButton}" Content="Actualizar"
-                      Command="{Binding InstallUpdateCommand}" />
-            </StackPanel>
-          </Border>
         </Grid>
       </Grid>
     </Grid>
