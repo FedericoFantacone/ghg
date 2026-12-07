@@ -1081,7 +1081,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _ => "Sin conexión"
         };
         BackendMessage = snapshot.BackendMessage;
-        BackendLatencyText = snapshot.BackendLatencyMs > 0 ? $"{snapshot.BackendLatencyMs} ms" : "—";
+        BackendLatencyText = "—";
 
         var wasBackendOnline = _wasBackendOnline;
         var backendOnline = snapshot.BackendState == BackendState.Online;

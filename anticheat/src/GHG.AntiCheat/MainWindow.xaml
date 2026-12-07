@@ -464,8 +464,6 @@
                           <TextBlock Text="{Binding BackendStateText}" FontSize="12" FontWeight="SemiBold"
                                      Foreground="{Binding BackendState, Converter={StaticResource BackendBrush}}" />
                         </StackPanel>
-                        <TextBlock Grid.Column="1" Text="{Binding BackendLatencyText}" Style="{StaticResource MonoText}"
-                                   VerticalAlignment="Center" />
                       </Grid>
                     </Border>
 

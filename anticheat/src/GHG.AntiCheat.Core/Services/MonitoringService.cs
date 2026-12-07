@@ -754,7 +754,7 @@ public sealed class MonitoringService : IDisposable
         {
             EmitEvent(state switch
             {
-                BackendState.Online => DetectionEvent.Info("backend", "Conectado al backend", $"{latencyMs} ms"),
+                BackendState.Online => DetectionEvent.Info("backend", "Conectado al backend"),
                 BackendState.Local => DetectionEvent.Info("backend", "Modo local activo", "Backend no configurado · el anticheat funciona sin reportes"),
                 BackendState.Disabled => DetectionEvent.Info("backend", "Backend desactivado", message),
                 _ => DetectionEvent.Warning("backend", "Sin conexión con el backend", message)
