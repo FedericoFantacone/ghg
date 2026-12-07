@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.1` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.1, 61.334.943 bytes |
-| SHA-256 cliente 1.0.1 | `000cc300490b5773f7cff980801540cebb800ffcdd1247e46677d50ae5a8a31d` |
+| Release actual | `v1.0.2` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.2, 61.335.244 bytes |
+| SHA-256 cliente 1.0.2 | `2D9B0CFAD595D0BBDAA4B99A9DEC64E1512264E581689A85F1C252EE30B4F48F` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -301,35 +301,38 @@ Normal: 16 (rival <= 14)
 
 El cliente no debe marcar como cheat la simple presencia de archivos del cliente No-Steam.
 
-Reglas actuales (build **1.0.2 de prueba**; 1.0.1 sigue siendo la release pública):
+Reglas actuales (cliente **1.0.2**, publicado el 2026-12-07):
 
 - Los módulos cargados desde la carpeta de instalación del juego se consideran componentes del cliente (`Clean`), salvo que su nombre coincida con firmas de cheat.
 - Los módulos externos **firmados** se consideran confiables; los no firmados quedan como máximo en `Warning`, no `Suspicious`.
 - `Memoria ejecutable privada` y `Código del juego modificado en memoria` ya no generan hallazgo por sí solos: son normales en clientes No-Steam.
 - La inyección real se sigue detectando con: hilos sin módulo de respaldo, imágenes PE mapeadas manualmente, regiones RWX, debugger adjunto y breakpoints de hardware.
+- Los hilos sin módulo de respaldo deben aparecer con la misma firma en **dos escaneos consecutivos** para marcar `SUSPICIOUS`; un pico transitorio de Steam no alerta.
+- No ser administrador o no poder leer memoria/módulos es **Warning**, no `Suspicious`.
 - En `cstrike/cl_dlls` y `cstrike/dlls` solo se marca una DLL extra si el nombre contiene una firma de cheat; las DLLs del cliente No-Steam se ignoran.
 - La línea base de integridad se puede crear aunque haya warnings; así no queda el warning “Sin referencia de integridad” en una instalación No-Steam.
 
-Build de prueba:
+Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
 versión 1.0.2.0
-61.335.237 bytes
-SHA-256 F79E50F4CF3453DDC1A636011A872CCF3421BE73CB744FE7A3678C731A1E170E
+61.335.244 bytes
+SHA-256 2D9B0CFAD595D0BBDAA4B99A9DEC64E1512264E581689A85F1C252EE30B4F48F
 ```
 
-No está publicado en GitHub/D1 todavía. El plugin AMXX del anticheat **no se tocó**.
+Publicado en GitHub (`v1.0.2`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.2. El plugin AMXX del anticheat **no se tocó**.
 
-`anticheat/publish` puede quedar bloqueado si la app está abierta; por eso el build nuevo se generó en `anticheat/publish-next`.
+`anticheat/publish` puede quedar bloqueado si la app está abierta; este build se generó en `anticheat/publish-next`.
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.1; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.2; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
-- Release en GitHub: `v1.0.1` con asset `GHG-AntiCheat.exe` (61.334.943 bytes).
+- Release en GitHub: `v1.0.2` con asset `GHG-AntiCheat.exe` (61.335.244 bytes).
 - Script de publicación: `scripts/release.ps1`.
 - Guía corta: `docs/RELEASE.md`.
+- **Importante:** el `.exe` de release se compila con la `backendApiKey` real en `appsettings.json` (sin commitearla) y después se revierte el archivo. Sin esa clave, `/reports` y `/heartbeat` devuelven **401** y el panel no recibe datos.
 - Flujo:
 
 ```powershell
@@ -482,7 +485,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.1 publicada en GitHub; botón de descarga siempre al último release.
+- App 1.0.2 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat restaurado al binario original de 6.875; se eliminó el plugin separado de Pause Plugins. No recompilar.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -501,7 +504,7 @@ WHERE id = 5;
   - Contacto del footer: `www.liminal-code.com`.
   - Descarga con fallback a GitHub latest.
 - Limpieza manual de mixes viejos (mirage, dust2, inferno) para dejarlos 5 vs 5 y corregir scores.
-- Cliente 1.0.2 (build de prueba, no publicado): deja de marcar DLLs del cliente No-Steam, módulos firmados, memoria privada normal y código parcheado como cheat; mantiene la detección de inyección real (hilos sin respaldo, PE manual, RWX, debugger, breakpoints de hardware). Los hilos sin respaldo ahora deben persistir en dos escaneos para marcar SUSPICIOUS; un pico transitorio de Steam no alerta.
+- Cliente 1.0.2 (publicado): deja de marcar DLLs del cliente No-Steam, módulos firmados, memoria privada normal y código parcheado como cheat; mantiene la detección de inyección real (hilos sin respaldo, PE manual, RWX, debugger, breakpoints de hardware). Los hilos sin respaldo ahora deben persistir en dos escaneos para marcar SUSPICIOUS; un pico transitorio de Steam no alerta.
 
 ## 16. Documentos relacionados
 
