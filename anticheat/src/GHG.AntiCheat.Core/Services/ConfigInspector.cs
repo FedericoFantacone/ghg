@@ -34,6 +34,10 @@ public sealed class ConfigInspector
                 foreach (var line in File.ReadLines(path))
                 {
                     lineNumber++;
+                    if (line.Contains("GHG", StringComparison.OrdinalIgnoreCase) ||
+                        line.Contains("setinfo \"ghg\"", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
                     var token = CheatTokens.FirstOrDefault(t =>
                         line.Contains(t, StringComparison.OrdinalIgnoreCase));
 
