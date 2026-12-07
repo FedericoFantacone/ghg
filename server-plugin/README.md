@@ -1,4 +1,4 @@
-﻿# Plugin AMXX · GHG AntiCheat
+# Plugin AMXX · GHG AntiCheat
 
 Plugin para servidores de Counter-Strike 1.6 con AMX Mod X. Hace tres cosas:
 
@@ -11,7 +11,7 @@ Plugin para servidores de Counter-Strike 1.6 con AMX Mod X. Hace tres cosas:
 | Archivo | Descripción |
 | --- | --- |
 | `ghg_anticheat.sma` | Código fuente |
-| `ghg_anticheat.amxx` | Compilado con AMX Mod X 1.10.0-git5467 |
+| `ghg_anticheat.amxx` | Compilado con AMX Mod X 1.9.0.5294 |
 
 ## Instalación (build por servidor)
 
@@ -83,13 +83,13 @@ La lista de obligados se guarda en `amxmodx/logs/ghg_obligados.log`.
 
 ## Compilar
 
-Con el compilador de AMX Mod X 1.10 (`amxxpc.exe`):
+Con el compilador de AMX Mod X 1.9.0 (`amxxpc.exe`):
 
 ```powershell
 amxxpc.exe ghg_anticheat.sma
 ```
 
-Los includes deben corresponder a AMX Mod X 1.10.0. El proyecto se compiló con `amxxpc` 1.10.0.5467.
+Los includes tienen que corresponder a AMX Mod X **1.9.0.5294**, que es la versión que corre el servidor. Un plugin compilado con 1.10 puede cargar mal o fallar en ejecución con errores como `Function is not present` o `TrieSetCell`.
 
 ## Límites de seguridad
 
@@ -101,3 +101,4 @@ Los includes deben corresponder a AMX Mod X 1.10.0. El proyecto se compiló con 
 ## Referencia
 
 El flujo de verificación está inspirado en `torneo.sma` (`client_cmd(id, "alias")` + `client_command`), adaptado a GHG AntiCheat con menús, modo obligatorio, registro de obligados y reporte de jugadores en vivo.
+
