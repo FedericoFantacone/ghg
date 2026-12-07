@@ -322,6 +322,14 @@
     </li>`;
   };
 
+  const specRow = (entry) => {
+    const name = entryName(entry);
+    if (!name) return "";
+    return `<li class="spec-row">
+      <span class="team-player" title="${escapeAttr(name)}">${escapeHtml(name)}</span>
+    </li>`;
+  };
+
   const teamColumn = (team, entries) => `
     <div class="team-col team-${team.toLowerCase()}">
       <div class="team-col-head">
@@ -394,8 +402,7 @@
           <span class="team-label spec">SPEC</span>
           <span class="team-count">${groups.SPEC.length}</span>
         </div>
-        <div class="team-col-labels"><span>Jugador</span><span>K</span><span>D</span></div>
-        <ol class="team-list spec-list">${groups.SPEC.map(teamRow).join("")}</ol>
+        <ol class="spec-list">${groups.SPEC.map(specRow).join("")}</ol>
       </div>` : ""}
     </div>`;
   };
