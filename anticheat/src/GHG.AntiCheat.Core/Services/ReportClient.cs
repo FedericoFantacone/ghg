@@ -180,6 +180,32 @@ public sealed class ReportClient : IDisposable
         }
     }
 
+    public async Task<List<OnlineUser>?> GetOnlineUsersAsync(CancellationToken token = default)
+    {
+        if (!TryBuildUri("api/v1/online", out var uri)) return null;
+
+        try
+        {
+            using var response = await HttpClient.GetAsync(uri, token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode) return null;
+
+            var body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+            var payload = JsonSerializer.Deserialize<OnlineUsersResponse>(body, AppSettings.JsonOptions);
+            return payload?.Users;
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("reports", "No se pudo obtener la lista de usuarios online", ex);
+            return null;
+        }
+    }
+
+    private sealed class OnlineUsersResponse
+    {
+        public List<OnlineUser> Users { get; set; } = new();
+        public int Count { get; set; }
+    }
+
     private bool TryBuildUri(string relative, out Uri? uri)
     {
         uri = null;

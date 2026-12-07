@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS clients (
   install_id      TEXT PRIMARY KEY,
   machine_hash    TEXT NOT NULL,
   steam_id        TEXT,
+  player_name     TEXT,
   first_seen      TEXT NOT NULL,
   last_seen       TEXT NOT NULL,
   client_version  TEXT,

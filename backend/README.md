@@ -27,6 +27,16 @@ Variables: `API_URL` (default `https://api.ghg.liminal-code.com`), `API_KEY` (re
 
 La web consulta `GET /api/v1/servers` cada 30 segundos y muestra jugadores y mapa en cada tarjeta. Si el puente no corre, la web muestra `—`.
 
+## Usuarios online
+
+La app envía `playerName` en cada heartbeat y el Worker lo guarda en `clients.player_name`. `GET /api/v1/online` devuelve los clientes con heartbeat en los últimos 2 minutos.
+
+Si tu base D1 ya existía antes de esta función, agregá la columna una vez:
+
+```powershell
+npx wrangler d1 execute ghg-anticheat --remote --command="ALTER TABLE clients ADD COLUMN player_name TEXT"
+```
+
 ## Puesta en marcha
 
 ```powershell

@@ -138,6 +138,11 @@ public sealed class MonitoringService : IDisposable
         return _lastSnapshot;
     }
 
+    public async Task<List<OnlineUser>?> FetchOnlineUsersAsync(CancellationToken token = default)
+    {
+        return await _reportClient.GetOnlineUsersAsync(token).ConfigureAwait(false);
+    }
+
     public async Task<UpdateCheckResult> CheckForUpdatesAsync()
     {
         var result = await _updateService.CheckAsync().ConfigureAwait(false);
@@ -497,6 +502,7 @@ public sealed class MonitoringService : IDisposable
         var heartbeat = new HeartbeatPayload
         {
             SteamId = _lastSnapshot.Game.SteamId64,
+            PlayerName = _lastSnapshot.Game.PlayerName,
             Status = _lastSnapshot.Assessment.LevelText,
             Score = _lastSnapshot.Assessment.Score,
             GameFound = _lastSnapshot.Game.Found,

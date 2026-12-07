@@ -270,10 +270,24 @@
                   <TextBlock Text="Ajustes" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
               </RadioButton>
+              <RadioButton Style="{StaticResource NavItem}" GroupName="Nav" IsChecked="{Binding ShowOnline, Mode=OneWay}"
+                           Command="{Binding NavigateCommand}" CommandParameter="online">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="◉" FontSize="13" Margin="0,0,10,0" VerticalAlignment="Center" />
+                  <TextBlock Text="Usuarios online" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+              </RadioButton>
             </StackPanel>
 
             <StackPanel Grid.Row="2" Margin="0,20,0,0">
               <TextBlock Text="ACCIONES RÁPIDAS" Style="{StaticResource SectionLabel}" Margin="10,0,0,8" />
+              <Button Style="{StaticResource GhostButton}" Command="{Binding NavigateCommand}" CommandParameter="online"
+                      HorizontalContentAlignment="Left" Margin="0,0,0,6" Padding="11,8">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="◉" FontSize="12" Margin="0,0,9,0" VerticalAlignment="Center" />
+                  <TextBlock Text="Usuarios online" FontSize="11.5" />
+                </StackPanel>
+              </Button>
               <Button Style="{StaticResource GhostButton}" Command="{Binding ScanNowCommand}"
                       HorizontalContentAlignment="Left" Margin="0,0,0,6" Padding="11,8">
                 <StackPanel Orientation="Horizontal">
@@ -890,6 +904,77 @@
                   </Border>
                 </StackPanel>
               </Grid>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- ONLINE USERS -->
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="26,22,26,26"
+                        Visibility="{Binding ShowOnline, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+              <Grid Margin="0,0,0,18">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="Usuarios online" Style="{StaticResource PageTitle}" />
+                  <TextBlock Text="{Binding OnlineUsersStatus}" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                             Margin="0,4,0,0" />
+                </StackPanel>
+                <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="Actualizar"
+                        Command="{Binding RefreshOnlineUsersCommand}" VerticalAlignment="Center" />
+              </Grid>
+
+              <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="2*" />
+                      <ColumnDefinition Width="1.2*" />
+                      <ColumnDefinition Width="1.2*" />
+                      <ColumnDefinition Width="1.2*" />
+                      <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="JUGADOR" Style="{StaticResource SectionLabel}" />
+                    <TextBlock Grid.Column="1" Text="ESTADO" Style="{StaticResource SectionLabel}" />
+                    <TextBlock Grid.Column="2" Text="CS" Style="{StaticResource SectionLabel}" />
+                    <TextBlock Grid.Column="3" Text="INSTALACIÓN" Style="{StaticResource SectionLabel}" />
+                    <TextBlock Grid.Column="4" Text="VISTO" Style="{StaticResource SectionLabel}" HorizontalAlignment="Right" />
+                  </Grid>
+
+                  <ItemsControl ItemsSource="{Binding OnlineUsers}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="0,0,0,1" Padding="0,9">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="2*" />
+                              <ColumnDefinition Width="1.2*" />
+                              <ColumnDefinition Width="1.2*" />
+                              <ColumnDefinition Width="1.2*" />
+                              <ColumnDefinition Width="1*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="11.5"
+                                       Foreground="{StaticResource Text2Brush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{Binding GameText}" FontSize="11.5"
+                                       Foreground="{StaticResource Text2Brush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="{Binding InstallationText}" FontSize="11.5"
+                                       Foreground="{StaticResource Text2Brush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="{Binding LastSeenText}" Style="{StaticResource MonoText}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <TextBlock Text="No hay usuarios online ahora." FontSize="12"
+                             Foreground="{StaticResource MutedBrush}" Margin="0,12,0,0"
+                             Visibility="{Binding OnlineUsers.Count, Converter={StaticResource ZeroCountToVis}}" />
+                </StackPanel>
+              </Border>
             </StackPanel>
           </ScrollViewer>
 

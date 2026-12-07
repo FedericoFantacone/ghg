@@ -77,6 +77,10 @@ async function route(request, env) {
     return serverStatus(env);
   }
 
+  if (method === "GET" && path === "/api/v1/online") {
+    return onlineUsers(env);
+  }
+
   if (method === "POST" && path === "/api/v1/servers/update") {
     requireKey(request, env);
     return updateServerStatus(request, env);
@@ -125,6 +129,52 @@ async function route(request, env) {
 }
 
 /* ------------------------------- Releases ------------------------------- */
+
+async function onlineUsers(env) {
+  if (!env.DB) return json({ ok: true, users: [], count: 0 });
+
+  const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+
+  let rows;
+  try {
+    const result = await env.DB.prepare(
+      `SELECT install_id, player_name, steam_id, last_status, last_score,
+              game_found, installation, last_seen
+         FROM clients
+        WHERE last_seen >= ?
+        ORDER BY last_seen DESC
+        LIMIT 200`
+    ).bind(cutoff).all();
+    rows = result.results ?? [];
+  } catch {
+    // Compatibilidad con bases sin la columna player_name.
+    const result = await env.DB.prepare(
+      `SELECT install_id, NULL AS player_name, steam_id, last_status, last_score,
+              game_found, installation, last_seen
+         FROM clients
+        WHERE last_seen >= ?
+        ORDER BY last_seen DESC
+        LIMIT 200`
+    ).bind(cutoff).all();
+    rows = result.results ?? [];
+  }
+
+  const users = rows.map(row => ({
+    name: row.player_name || "Jugador",
+    steamId: row.steam_id ?? "",
+    status: row.last_status ?? "CLEAN",
+    score: Number(row.last_score ?? 100),
+    gameFound: row.game_found === 1,
+    installation: row.installation ?? "",
+    lastSeen: row.last_seen
+  }));
+
+  return json(
+    { ok: true, users, count: users.length, onlineWindowSeconds: 120 },
+    200,
+    { "Cache-Control": "no-store" }
+  );
+}
 
 async function serverStatus(env) {
   if (!env.DB) return json({ ok: true, servers: [], stale: true });
@@ -422,48 +472,80 @@ async function receiveHeartbeat(request, env) {
   const now = new Date().toISOString();
   const country = request.cf?.country ? String(request.cf.country).slice(0, 2) : null;
 
-  await env.DB.prepare(
-    `INSERT INTO clients (
-        install_id, machine_hash, steam_id, first_seen, last_seen, client_version,
-        last_status, last_score, game_found, game_pid, game_process, game_path,
-        installation, windows_user, windows_version, is_elevated, total_reports, last_country
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
-     ON CONFLICT(install_id) DO UPDATE SET
-        machine_hash = excluded.machine_hash,
-        steam_id = COALESCE(excluded.steam_id, clients.steam_id),
-        last_seen = excluded.last_seen,
-        client_version = excluded.client_version,
-        last_status = excluded.last_status,
-        last_score = excluded.last_score,
-        game_found = excluded.game_found,
-        game_pid = excluded.game_pid,
-        game_process = excluded.game_process,
-        game_path = excluded.game_path,
-        installation = excluded.installation,
-        windows_version = excluded.windows_version,
-        is_elevated = excluded.is_elevated,
-        last_country = excluded.last_country`
-  )
-    .bind(
-      installId,
-      machineHash,
-      clean(body.steamId, 24),
-      now,
-      now,
-      clean(body.clientVersion, 32),
-      status,
-      score,
-      body.gameFound ? 1 : 0,
-      Number.isFinite(body.gamePid) ? Math.trunc(body.gamePid) : null,
-      clean(body.gameProcess, 64),
-      clean(body.gamePath, 1024),
-      clean(body.installation, 32),
-      null,
-      clean(body.windowsVersion, 160),
-      body.isElevated ? 1 : 0,
-      country
+  const steamId = clean(body.steamId, 24);
+  const playerName = clean(body.playerName, 64);
+  const gameFound = body.gameFound ? 1 : 0;
+  const gamePid = Number.isFinite(body.gamePid) ? Math.trunc(body.gamePid) : null;
+  const gameProcess = clean(body.gameProcess, 64);
+  const gamePath = clean(body.gamePath, 1024);
+  const installation = clean(body.installation, 32);
+  const windowsVersion = clean(body.windowsVersion, 160);
+  const isElevated = body.isElevated ? 1 : 0;
+  const clientVersion = clean(body.clientVersion, 32);
+
+  try {
+    await env.DB.prepare(
+      `INSERT INTO clients (
+          install_id, machine_hash, steam_id, player_name, first_seen, last_seen, client_version,
+          last_status, last_score, game_found, game_pid, game_process, game_path,
+          installation, windows_user, windows_version, is_elevated, total_reports, last_country
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+       ON CONFLICT(install_id) DO UPDATE SET
+          machine_hash = excluded.machine_hash,
+          steam_id = COALESCE(excluded.steam_id, clients.steam_id),
+          player_name = COALESCE(excluded.player_name, clients.player_name),
+          last_seen = excluded.last_seen,
+          client_version = excluded.client_version,
+          last_status = excluded.last_status,
+          last_score = excluded.last_score,
+          game_found = excluded.game_found,
+          game_pid = excluded.game_pid,
+          game_process = excluded.game_process,
+          game_path = excluded.game_path,
+          installation = excluded.installation,
+          windows_version = excluded.windows_version,
+          is_elevated = excluded.is_elevated,
+          last_country = excluded.last_country`
     )
-    .run();
+      .bind(
+        installId, machineHash, steamId, playerName, now, now, clientVersion,
+        status, score, gameFound, gamePid, gameProcess, gamePath,
+        installation, null, windowsVersion, isElevated, country
+      )
+      .run();
+  } catch (error) {
+    // Bases creadas antes de agregar player_name: reintentar sin esa columna.
+    if (!String(error?.message ?? "").includes("player_name")) throw error;
+
+    await env.DB.prepare(
+      `INSERT INTO clients (
+          install_id, machine_hash, steam_id, first_seen, last_seen, client_version,
+          last_status, last_score, game_found, game_pid, game_process, game_path,
+          installation, windows_user, windows_version, is_elevated, total_reports, last_country
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+       ON CONFLICT(install_id) DO UPDATE SET
+          machine_hash = excluded.machine_hash,
+          steam_id = COALESCE(excluded.steam_id, clients.steam_id),
+          last_seen = excluded.last_seen,
+          client_version = excluded.client_version,
+          last_status = excluded.last_status,
+          last_score = excluded.last_score,
+          game_found = excluded.game_found,
+          game_pid = excluded.game_pid,
+          game_process = excluded.game_process,
+          game_path = excluded.game_path,
+          installation = excluded.installation,
+          windows_version = excluded.windows_version,
+          is_elevated = excluded.is_elevated,
+          last_country = excluded.last_country`
+    )
+      .bind(
+        installId, machineHash, steamId, now, now, clientVersion,
+        status, score, gameFound, gamePid, gameProcess, gamePath,
+        installation, null, windowsVersion, isElevated, country
+      )
+      .run();
+  }
 
   return json({ ok: true, serverTime: now });
 }

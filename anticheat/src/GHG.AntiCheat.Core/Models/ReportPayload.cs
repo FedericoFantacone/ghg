@@ -22,6 +22,7 @@ public sealed class HeartbeatPayload
     public string MachineHash { get; set; } = string.Empty;
     public DateTimeOffset Timestamp { get; set; } = DateTimeOffset.Now;
     public string? SteamId { get; set; }
+    public string? PlayerName { get; set; }
     public string Status { get; set; } = "CLEAN";
     public int Score { get; set; } = 100;
     public bool GameFound { get; set; }

@@ -82,6 +82,29 @@ Devuelve el estado en vivo de los tres servidores MIX, guardado en D1 por el pue
 
 Publica el estado de los servidores. Requiere `X-GHG-Key`. El cuerpo es `{ "servers": [...] }` con `address`, `hostname`, `map`, `players` y `maxPlayers` por servidor. Responde `{ "ok": true, "updated": 3 }`.
 
+### `GET /api/v1/online`
+
+Lista los clientes con heartbeat en los últimos 2 minutos (anticheat abierto).
+
+```json
+{
+  "ok": true,
+  "count": 1,
+  "onlineWindowSeconds": 120,
+  "users": [
+    {
+      "name": "liminalplayer'fanta",
+      "steamId": "",
+      "status": "CLEAN",
+      "score": 100,
+      "gameFound": true,
+      "installation": "Steam",
+      "lastSeen": "2026-12-07T04:32:50.099Z"
+    }
+  ]
+}
+```
+
 ### `GET|HEAD /api/v1/download`
 
 Descarga `GHG-AntiCheat.exe` desde el bucket R2 (`DOWNLOAD_KEY`). Soporta `Range` y devuelve `206 Partial Content` cuando corresponde.

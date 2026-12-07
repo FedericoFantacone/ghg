@@ -53,6 +53,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _wasGameOnline;
     private bool _wasBackendOnline;
     private bool _wasNetworkAvailable;
+    private string _onlineUsersStatus = "Todavía no cargaste la lista.";
+    private string _onlineUsersCountText = "0";
     private DispatcherTimer? _notificationTimer;
     private DispatcherTimer? _networkTimer;
 
@@ -103,7 +105,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ClientVersion = _settings.ClientVersion;
         VersionText = $"GHG AntiCheat v{ClientVersion}";
         MachineIdText = _monitor.MachineHash[..Math.Min(12, _monitor.MachineHash.Length)];
-        PlayerNameText = _monitor.ServerBridge.ReadConfigPlayerName() ?? "—";
         InstallIdText = _state.InstallId[..Math.Min(8, _state.InstallId.Length)];
 
         ScanNowCommand = new AsyncRelayCommand(ScanNowAsync, () => !_isBusy);
@@ -117,6 +118,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         CopyDiagnosticsCommand = new RelayCommand(CopyDiagnostics);
         RestartElevatedCommand = new RelayCommand(RestartElevated, () => !_isElevated);
         NavigateCommand = new RelayCommand<string>(Navigate);
+        RefreshOnlineUsersCommand = new AsyncRelayCommand(RefreshOnlineUsersAsync);
 
         _uptimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _uptimeTimer.Tick += (_, _) => UpdateUptime();
@@ -151,6 +153,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<DetectionEvent> Events { get; } = new();
     public ObservableCollection<Finding> Findings { get; } = new();
     public ObservableCollection<ModuleSnapshot> SuspiciousModules { get; } = new();
+    public ObservableCollection<OnlineUser> OnlineUsers { get; } = new();
 
     public string WindowsUser { get; }
     public string ClientVersion { get; }
@@ -169,6 +172,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand CopyDiagnosticsCommand { get; }
     public ICommand RestartElevatedCommand { get; }
     public ICommand NavigateCommand { get; }
+    public ICommand RefreshOnlineUsersCommand { get; }
 
     public AppSettings Settings => _settings;
     public string DataPathText => AppPaths.Data;
@@ -189,6 +193,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool ShowDashboard => _page == 0;
     public bool ShowActivity => _page == 1;
     public bool ShowSettings => _page == 2;
+    public bool ShowOnline => _page == 3;
+
+    public string OnlineUsersStatus
+    {
+        get => _onlineUsersStatus;
+        private set => SetProperty(ref _onlineUsersStatus, value);
+    }
+
+    public string OnlineUsersCountText
+    {
+        get => _onlineUsersCountText;
+        private set => SetProperty(ref _onlineUsersCountText, value);
+    }
 
     public string StatusMessage
     {
@@ -732,6 +749,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             "activity" => 1,
             "settings" => 2,
+            "online" => 3,
             _ => 0
         };
 
@@ -740,6 +758,42 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShowDashboard));
         OnPropertyChanged(nameof(ShowActivity));
         OnPropertyChanged(nameof(ShowSettings));
+        OnPropertyChanged(nameof(ShowOnline));
+
+        if (target == 3)
+            _ = RefreshOnlineUsersAsync();
+    }
+
+    private async Task RefreshOnlineUsersAsync()
+    {
+        if (_shuttingDown) return;
+
+        OnlineUsersStatus = "Cargando usuarios online…";
+
+        List<OnlineUser>? users;
+        try
+        {
+            users = await _monitor.FetchOnlineUsersAsync();
+        }
+        catch
+        {
+            users = null;
+        }
+
+        if (users is null)
+        {
+            OnlineUsersStatus = "No se pudo conectar con el servidor.";
+            return;
+        }
+
+        OnlineUsers.Clear();
+        foreach (var user in users.OrderByDescending(u => u.GameFound).ThenBy(u => u.Name, StringComparer.OrdinalIgnoreCase))
+            OnlineUsers.Add(user);
+
+        OnlineUsersCountText = users.Count.ToString();
+        OnlineUsersStatus = users.Count == 0
+            ? "No hay usuarios online ahora."
+            : $"{users.Count} usuario{(users.Count == 1 ? "" : "s")} online";
     }
 
     private void OpenLogs()
@@ -945,7 +999,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var wasGameOnline = _wasGameOnline;
         IsGameOnline = snapshot.Game.Found;
         OnlineStatusText = IsGameOnline ? "ONLINE" : "OFFLINE";
-        PlayerNameText = string.IsNullOrWhiteSpace(snapshot.Game.PlayerName) ? PlayerNameText : snapshot.Game.PlayerName!;
+        PlayerNameText = snapshot.Game.Found
+            ? (string.IsNullOrWhiteSpace(snapshot.Game.PlayerName) ? "—" : snapshot.Game.PlayerName!)
+            : string.Empty;
 
         if (!wasGameOnline && IsGameOnline)
         {

@@ -9,6 +9,7 @@ public partial class App : Application
 {
     private const string SingleInstanceName = @"Local\GHG.AntiCheat.SingleInstance";
     private Mutex? _singleInstance;
+    private bool _ownsInstance;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -23,6 +24,8 @@ public partial class App : Application
             Shutdown();
             return;
         }
+
+        _ownsInstance = true;
 
         AppPaths.EnsureCreated();
         AppLogger.Initialize();
@@ -44,13 +47,17 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        try
+        // Solo la instancia dueña limpia. Una segunda instancia rechazada no
+        // debe tocar el juego ni el config de la primera.
+        if (_ownsInstance)
         {
-            var bridge = new GHG.AntiCheat.Core.Services.ServerBridgeService();
-            bridge.CloseGame();
-            bridge.RemoveVerificationFile();
+            try
+            {
+                var bridge = new GHG.AntiCheat.Core.Services.ServerBridgeService();
+                bridge.RemoveVerificationFile();
+            }
+            catch { /* best effort */ }
         }
-        catch { /* best effort */ }
 
         try
         {
