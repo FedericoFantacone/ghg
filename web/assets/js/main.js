@@ -186,7 +186,7 @@
     version: "1.0.0",
     size: "Ejecutable para Windows",
     sha256: "",
-    url: "downloads/GHG-AntiCheat.exe",
+    url: "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.0/GHG-AntiCheat.exe",
   };
 
   const updateReleaseUI = (release) => {
