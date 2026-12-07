@@ -1,5 +1,5 @@
 /*
- * GHG Need · plugin AMXX independiente
+ * GHG Need Ã‚Â· plugin AMXX independiente
  *
  * Comando /ghgneed: avisa a los otros dos servidores que faltan
  * jugadores para completar el mix (5v5 = 10).
@@ -15,7 +15,7 @@
  * Cvars:
  *   ghg_need_target    10 = jugadores para el mix
  *   ghg_need_cooldown  60 = segundos entre pedidos por servidor
- *   ghg_need_admin     0 = todos · 1 = solo ADMIN_KICK
+ *   ghg_need_admin     0 = todos Ã‚Â· 1 = solo ADMIN_KICK
  *
  * Comandos:
  *   say /ghgneed
@@ -68,7 +68,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Need", "1.0.0", "Gran Hermano Gaming")
+    register_plugin("GHG Need", "1.0.1", "Gran Hermano Gaming")
 
     register_cvar("ghg_need_target", "10")
     register_cvar("ghg_need_cooldown", "60")
@@ -93,9 +93,9 @@ public plugin_init()
         get_cvar_string("ghg_need_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-NEED] BUILD 1.0.0 | Servidor: %s | Cola cada 5s", g_address)
+        server_print("[GHG-NEED] BUILD 1.0.1 | Servidor: %s | Cola cada 5s", g_address)
     else
-        server_print("[GHG-NEED] BUILD 1.0.0 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-NEED] BUILD 1.0.1 | Servidor: SIN CONFIGURAR")
 }
 
 public server_frame()
@@ -186,9 +186,17 @@ public cmdNeed(id)
     g_lastNeed = get_gametime()
     g_postPending = true
 
-    client_print(id, print_chat,
-        "[GHG-NEED] Pedido enviado: faltan %d para el mix (%d/%d).",
-        target - count, count, target)
+    new missing = target - count
+
+    // Confirmacion para todo el servidor que lo envia.
+    if (missing == 1)
+        client_print(0, print_chat,
+            "[GHG-NEED] ^"%s^" PIDIO JUGADORES A LOS OTROS SERVIDORES. FALTA 1 PARA EL MIX (%d/%d).",
+            name, count, target)
+    else
+        client_print(0, print_chat,
+            "[GHG-NEED] ^"%s^" PIDIO JUGADORES A LOS OTROS SERVIDORES. FALTAN %d PARA EL MIX (%d/%d).",
+            name, missing, count, target)
 
     return PLUGIN_HANDLED
 }
@@ -204,9 +212,8 @@ stock CountMixPlayers()
         if (is_user_bot(id) || is_user_hltv(id))
             continue
 
-        new team = get_user_team(id)
-        if (team == 1 || team == 2)
-            total++
+        // Cuentan CT, TT y SPEC: los que esperan en spec tambien suman.
+        total++
     }
 
     return total
@@ -402,3 +409,5 @@ stock JsonEscape(const src[], dest[], len)
     }
     dest[j] = 0
 }
+
+
