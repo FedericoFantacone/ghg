@@ -35,6 +35,7 @@
 #define MAX_MIX_PLAYERS 32
 #define MAX_BODY 5120
 #define MAX_REQUEST 5632
+#define PLUGIN "GHG Mix Log"
 
 #if !defined GHG_API_IP
     #define GHG_API_IP "104.21.74.198"
@@ -117,6 +118,12 @@ public plugin_init()
         server_print("[GHG-MIX] BUILD 1.0.1 | Servidor: %s | Esperando mix", g_address)
     else
         server_print("[GHG-MIX] BUILD 1.0.1 | Servidor: SIN CONFIGURAR")
+}
+
+public plugin_cfg()
+{
+    if (is_plugin_loaded("Pause Plugins") != -1)
+        server_cmd("amx_pausecfg add ^"%s^"", PLUGIN)
 }
 
 public server_frame()

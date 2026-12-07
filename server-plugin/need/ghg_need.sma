@@ -33,6 +33,7 @@
 #define POLL_PERIOD 5.0
 #define CONNECT_TIMEOUT 10.0
 #define RESPONSE_TIMEOUT 5.0
+#define PLUGIN "GHG Need"
 
 #if !defined GHG_API_IP
     #define GHG_API_IP "104.21.74.198"
@@ -97,6 +98,12 @@ public plugin_init()
         server_print("[GHG-NEED] BUILD 1.0.4 | Servidor: %s | Cola cada 5s", g_address)
     else
         server_print("[GHG-NEED] BUILD 1.0.4 | Servidor: SIN CONFIGURAR")
+}
+
+public plugin_cfg()
+{
+    if (is_plugin_loaded("Pause Plugins") != -1)
+        server_cmd("amx_pausecfg add ^"%s^"", PLUGIN)
 }
 
 public server_frame()

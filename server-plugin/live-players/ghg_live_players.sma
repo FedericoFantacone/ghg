@@ -33,6 +33,7 @@
 #define REPORT_PERIOD 45.0
 #define MAX_REPORT_PLAYERS 40
 #define CONNECT_TIMEOUT 10.0
+#define PLUGIN "GHG Live Players"
 
 // IP anycast de Cloudflare para api.granhermanogaming.com.
 // Se usa para conectar sin resolver DNS.
@@ -92,6 +93,12 @@ public plugin_init()
         server_print("[GHG-LIVE] Key embebida: OK")
     else
         server_print("[GHG-LIVE] Key embebida: FALTA")
+}
+
+public plugin_cfg()
+{
+    if (is_plugin_loaded("Pause Plugins") != -1)
+        server_cmd("amx_pausecfg add ^"%s^"", PLUGIN)
 }
 
 public server_frame()

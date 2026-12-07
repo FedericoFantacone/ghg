@@ -22,6 +22,9 @@
 #include <amxmisc>
 #include <sockets>
 
+#define PLUGIN "GHG AntiCheat"
+
+new Trie:g_tInfo
 new g_statusEnabled;
 new g_statusHost[64];
 new g_statusPort;
@@ -52,9 +55,13 @@ public plugin_init()
     get_cvar_string("ghg_status_host", g_statusHost, charsmax(g_statusHost))
     g_statusPort = get_cvar_num("ghg_status_port")
 
-    set_task(60.0, "StatusSync", 0, _, _, "b")
-
     server_print("[GHG] Plugin v1.0.0 cargado | Modo: %d", get_cvar_num("ghg_mode"))
+}
+
+public plugin_cfg()
+{
+    if (is_plugin_loaded("Pause Plugins") != -1)
+        server_cmd("amx_pausecfg add ^"%s^"", PLUGIN)
 }
 
 public plugin_end()
