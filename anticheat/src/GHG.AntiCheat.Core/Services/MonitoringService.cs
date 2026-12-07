@@ -666,12 +666,15 @@ public sealed class MonitoringService : IDisposable
 
         var level = detectionEvent.Severity switch
         {
-            EventSeverity.Critical => "ERROR",
-            EventSeverity.Suspicious => "WARN",
-            EventSeverity.Warning => "WARN",
+            EventSeverity.Critical => "DETECTED",
+            EventSeverity.Suspicious => "SUSPICIOUS",
+            EventSeverity.Warning => "WARNING",
             _ => "INFO"
         };
-        AppLogger.Write(level, detectionEvent.Category, detectionEvent.Message, null);
+        var text = string.IsNullOrWhiteSpace(detectionEvent.Detail)
+            ? detectionEvent.Message
+            : $"{detectionEvent.Message} | {detectionEvent.Detail}";
+        AppLogger.Write(level, detectionEvent.Category, text, null);
 
         try
         {
