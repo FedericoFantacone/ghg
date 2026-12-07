@@ -6,6 +6,7 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         mc:Ignorable="d"
         Title="GHG AntiCheat"
+        Icon="Assets/ghg.ico"
         Width="1240" Height="820"
         MinWidth="1020" MinHeight="700"
         WindowStartupLocation="CenterScreen"
@@ -189,7 +190,7 @@
 
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
           <Border Width="24" Height="24" CornerRadius="7" ClipToBounds="True" Background="#160F25">
-            <Image Source="Assets/ghg-avatar.png" Stretch="Uniform" />
+            <Image Source="Assets/ghg-icon.png" Stretch="Uniform" />
           </Border>
           <TextBlock Text="GHG" Style="{StaticResource DisplayText}" FontSize="13" Margin="9,0,0,0"
                      VerticalAlignment="Center" />
@@ -234,7 +235,7 @@
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Border Width="42" Height="42" CornerRadius="11" ClipToBounds="True" Background="#1C132E">
-                  <Image Source="Assets/ghg-avatar.png" Stretch="UniformToFill" />
+                  <Image Source="Assets/ghg-icon.png" Stretch="Uniform" Margin="4" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
                   <TextBlock Text="Gran Hermano" Style="{StaticResource DisplayText}" FontSize="13" />
@@ -322,9 +323,7 @@
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
                   <Border Width="28" Height="28" CornerRadius="8" Background="#1B1230" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding WindowsUser, StringFormat={}{0}}" FontSize="12" FontWeight="Bold"
-                               Foreground="{StaticResource Violet2Brush}" HorizontalAlignment="Center"
-                               VerticalAlignment="Center" />
+                    <Image Source="Assets/ghg-icon.png" Stretch="Uniform" Margin="3" />
                   </Border>
                   <StackPanel Grid.Column="1" Margin="9,0,0,0">
                     <TextBlock Text="{Binding VersionText}" FontSize="10.5" FontWeight="SemiBold"

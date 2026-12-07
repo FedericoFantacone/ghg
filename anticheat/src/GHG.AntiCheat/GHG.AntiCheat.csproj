@@ -39,6 +39,7 @@
   <ItemGroup>
     <Resource Include="Assets\ghg.ico" />
     <Resource Include="Assets\ghg-mark.png" />
+    <Resource Include="Assets\ghg-icon.png" />
     <Resource Include="Assets\ghg-avatar.png" />
   </ItemGroup>
 
