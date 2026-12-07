@@ -202,10 +202,12 @@ public sealed class ModuleInspector
             return module;
         }
 
-        if (module.IsGameModule && !isKnownGame)
+        if (module.IsGameModule)
         {
-            module.Level = SecurityLevel.Suspicious;
-            module.Reason = "DLL no reconocida dentro de la carpeta del juego";
+            // Los clientes No-Steam agregan o reemplazan DLLs dentro de la carpeta.
+            // La presencia en la carpeta no es una inyección por sí sola.
+            module.Level = SecurityLevel.Clean;
+            module.Reason = "Componente del cliente dentro de la carpeta del juego";
             return module;
         }
 
@@ -229,8 +231,8 @@ public sealed class ModuleInspector
             }
             else
             {
-                module.Level = SecurityLevel.Warning;
-                module.Reason = "DLL externa cargada en el proceso";
+                module.Level = SecurityLevel.Clean;
+                module.Reason = "Módulo externo firmado";
             }
         }
 

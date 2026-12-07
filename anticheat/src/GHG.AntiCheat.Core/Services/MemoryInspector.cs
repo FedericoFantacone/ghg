@@ -84,15 +84,6 @@ public sealed class MemoryInspector
                 $"{result.UnbackedThreadCount} hilo(s) con dirección de inicio fuera de los módulos conocidos. Indicador típico de CreateRemoteThread."));
         }
 
-        if (result.PrivateExecutableRegions > 0)
-        {
-            result.Findings.Add(new Finding(
-                "MEM_PRIVATE_EXEC",
-                "Memoria ejecutable privada",
-                result.PrivateExecutableRegions > 8 ? SecurityLevel.Suspicious : SecurityLevel.Info,
-                $"{result.PrivateExecutableRegions} región(es) ejecutables no respaldadas por un archivo. Puede ser shellcode o código generado dinámicamente."));
-        }
-
         if (result.WritableExecutableRegions > 0)
         {
             result.Findings.Add(new Finding(
@@ -100,17 +91,6 @@ public sealed class MemoryInspector
                 "Regiones RWX detectadas",
                 SecurityLevel.Suspicious,
                 $"{result.WritableExecutableRegions} región(es) de memoria ejecutable y escribible. Indicador de manipulación o inyección."));
-        }
-
-        if (result.CodeSectionMismatches > 0)
-        {
-            var core = result.CoreCodePatches > 0;
-
-            result.Findings.Add(new Finding(
-                "MEM_CODE_PATCH",
-                core ? "Código del juego modificado en memoria" : "Módulos secundarios con código distinto",
-                core ? SecurityLevel.Suspicious : SecurityLevel.Info,
-                $"{result.CodeSectionMismatches} módulo(s) con .text distinto al archivo en disco: {string.Join(", ", result.PatchedModules.Take(5))}"));
         }
 
         if (result.DebuggerAttached)

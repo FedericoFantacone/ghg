@@ -259,7 +259,8 @@ public sealed class MonitoringService : IDisposable
 
             if (game.Found && deepDue)
             {
-                var allowBaseline = processResult.Suspicious.Count == 0 && moduleResult.Findings.Count == 0;
+                var allowBaseline = processResult.Suspicious.Count == 0 &&
+                                    moduleResult.Findings.All(f => f.Level < SecurityLevel.Suspicious);
                 _memoryResult = _memoryInspector.Scan(game, moduleResult.Modules);
                 _integrityResult = _fileIntegrity.Scan(game, allowBaseline);
                 _driverResult = _driverInspector.Scan();

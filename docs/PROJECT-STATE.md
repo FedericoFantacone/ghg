@@ -297,6 +297,30 @@ Normal: 16 (rival <= 14)
 10-0: fulminado si el cvar está activo
 ```
 
+## 7.5 Cliente de escritorio: No-Steam y falsos positivos
+
+El cliente no debe marcar como cheat la simple presencia de archivos del cliente No-Steam.
+
+Reglas actuales (build **1.0.2 de prueba**; 1.0.1 sigue siendo la release pública):
+
+- Los módulos cargados desde la carpeta de instalación del juego se consideran componentes del cliente (`Clean`), salvo que su nombre coincida con firmas de cheat.
+- Los módulos externos **firmados** se consideran confiables; los no firmados quedan como máximo en `Warning`, no `Suspicious`.
+- `Memoria ejecutable privada` y `Código del juego modificado en memoria` ya no generan hallazgo por sí solos: son normales en clientes No-Steam.
+- La inyección real se sigue detectando con: hilos sin módulo de respaldo, imágenes PE mapeadas manualmente, regiones RWX, debugger adjunto y breakpoints de hardware.
+- En `cstrike/cl_dlls` y `cstrike/dlls` solo se marca una DLL extra si el nombre contiene una firma de cheat; las DLLs del cliente No-Steam se ignoran.
+- La línea base de integridad se puede crear aunque haya warnings; así no queda el warning “Sin referencia de integridad” en una instalación No-Steam.
+
+Build de prueba:
+
+```text
+anticheat/publish/GHG.AntiCheat.exe
+versión 1.0.2.0
+61.334.870 bytes
+SHA-256 093514F42B10F37CFF510D021FD84A3FEF8CAC7EEA8429040DD849A2A8044405
+```
+
+No está publicado en GitHub/D1 todavía. El plugin AMXX del anticheat **no se tocó**.
+
 ## 8. Release del .exe
 
 - Cliente actual: 1.0.1; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
@@ -474,6 +498,7 @@ WHERE id = 5;
   - Contacto del footer: `www.liminal-code.com`.
   - Descarga con fallback a GitHub latest.
 - Limpieza manual de mixes viejos (mirage, dust2, inferno) para dejarlos 5 vs 5 y corregir scores.
+- Cliente 1.0.2 (build de prueba, no publicado): deja de marcar DLLs del cliente No-Steam, módulos firmados, memoria privada normal y código parcheado como cheat; mantiene la detección de inyección real (hilos sin respaldo, PE manual, RWX, debugger, breakpoints de hardware).
 
 ## 16. Documentos relacionados
 

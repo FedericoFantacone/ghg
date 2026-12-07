@@ -32,6 +32,12 @@ public sealed class FileIntegrityService
     private static readonly string[] AllowedClientDlls = { "client.dll", "gameui.dll" };
     private static readonly string[] AllowedServerDlls = { "mp.dll" };
 
+    private static readonly string[] CheatNameFragments =
+    {
+        "cheat", "hack", "aimbot", "aimware", "wallhack", "triggerbot", "multihack",
+        "bhop", "esp", "inject", "xenos", "sxe", "ghost", "visuals", "chams", "glow"
+    };
+
     private readonly object _lock = new();
     private readonly string _baselineFile;
     private BaselineFile _baseline = new();
@@ -188,6 +194,10 @@ public sealed class FileIntegrityService
                 var name = Path.GetFileName(file);
                 if (allowed.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
 
+                // Un cliente No-Steam agrega DLLs propias. Solo marcamos nombres
+                // asociados a cheats; la inyección real se detecta en memoria.
+                if (!LooksLikeCheatName(name)) continue;
+
                 result.Findings.Add(new Finding(
                     "FILE_EXTRA_DLL",
                     "DLL adicional en la carpeta del juego",
@@ -199,6 +209,11 @@ public sealed class FileIntegrityService
         {
             AppLogger.Warn("integrity", $"No se pudo revisar {label}", ex);
         }
+    }
+
+    private static bool LooksLikeCheatName(string name)
+    {
+        return CheatNameFragments.Any(token => name.Contains(token, StringComparison.OrdinalIgnoreCase));
     }
 
     private static string ComputeHash(string path)
