@@ -139,34 +139,83 @@ public sealed class ServerBridgeService
 
     public void CloseGame()
     {
-        try
+        foreach (var name in GameDetector.GameProcessNames)
         {
-            foreach (var proc in Process.GetProcessesByName("hl"))
+            Process[] processes;
+            try
+            {
+                processes = Process.GetProcessesByName(name);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("server-plugin", $"No se pudieron listar procesos {name}.exe", ex);
+                continue;
+            }
+
+            foreach (var proc in processes)
             {
                 try
                 {
+                    var path = NativeMethods.GetProcessPath(proc.Id);
+                    if (string.IsNullOrWhiteSpace(path))
+                    {
+                        try { path = proc.MainModule?.FileName; } catch { /* access denied */ }
+                    }
+
+                    if (!IsGameProcess(name, path))
+                        continue;
+
                     proc.Kill(entireProcessTree: true);
-                    AppLogger.Info("server-plugin", $"hl.exe (PID {proc.Id}) cerrado.");
+                    AppLogger.Info("server-plugin", $"{name}.exe (PID {proc.Id}) cerrado.");
                 }
                 catch (Exception ex)
                 {
-                    AppLogger.Warn("server-plugin", $"No se pudo cerrar hl.exe (PID {proc.Id})", ex);
+                    AppLogger.Warn("server-plugin", $"No se pudo cerrar {name}.exe (PID {proc.Id})", ex);
+                }
+                finally
+                {
+                    proc.Dispose();
                 }
             }
         }
-        catch (Exception ex)
+    }
+
+    private static bool IsGameProcess(string name, string? path)
+    {
+        // "cs" es un nombre genérico: exigir una ruta que parezca una instalación de CS.
+        if (name.Equals("cs", StringComparison.OrdinalIgnoreCase))
+            return !string.IsNullOrWhiteSpace(path) && LooksLikeGamePath(path);
+
+        // Para hl/cstrike/counter-strike, si conocemos la ruta verificamos que el
+        // ejecutable coincida, para no cerrar un proceso homónimo.
+        if (!string.IsNullOrWhiteSpace(path))
         {
-            AppLogger.Warn("server-plugin", "Error al cerrar hl.exe", ex);
+            var fileName = Path.GetFileName(path);
+            if (!string.Equals(fileName, $"{name}.exe", StringComparison.OrdinalIgnoreCase))
+                return false;
         }
+
+        return true;
+    }
+
+    private static bool LooksLikeGamePath(string path)
+    {
+        return path.Contains("cstrike", StringComparison.OrdinalIgnoreCase)
+            || path.Contains("counter-strike", StringComparison.OrdinalIgnoreCase)
+            || path.Contains("counter strike", StringComparison.OrdinalIgnoreCase)
+            || path.Contains("half-life", StringComparison.OrdinalIgnoreCase)
+            || path.Contains("half life", StringComparison.OrdinalIgnoreCase)
+            || path.Contains("cs 1.6", StringComparison.OrdinalIgnoreCase)
+            || path.Contains("cs1.6", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
-    /// Al cerrar: cierra hl.exe (forzado, para que no reescriba config.cfg),
-    /// borra el setinfo y espera 2 s antes de que la app termine.
+    /// Al cerrar: cierra el cliente de CS (hl/cstrike/cs/counter-strike, forzado
+    /// para que no reescriba config.cfg), borra el setinfo y espera 2 s.
     /// </summary>
     public async Task ShutdownAndCloseGameAsync(CancellationToken token = default)
     {
-        AppLogger.Info("server-plugin", "Cerrando hl.exe...");
+        AppLogger.Info("server-plugin", "Cerrando cliente de Counter-Strike...");
         CloseGame();
 
         try { await Task.Delay(1000, token).ConfigureAwait(false); }

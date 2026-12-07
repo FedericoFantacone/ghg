@@ -1,8 +1,8 @@
 {
-    "version": "1.0.8",
-    "publishedAt": "2026-12-07T23:32:09.547Z",
-    "sha256": "a59d23c69148925fc44155260a399ea752cbb1463ec01e1f66f550b3e9b47cd8",
-    "notes": "Cliente 1.0.8: restaura la línea violeta larga que separa la sidebar.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.8/GHG-AntiCheat.exe",
-    "size": 61479621
+    "version": "1.0.9",
+    "publishedAt": "2026-12-07T23:51:36.096Z",
+    "sha256": "561d1136caaf5d5450bf5849cf5cb50042a723113be1e335e89e8976bf59ce38",
+    "notes": "Cliente 1.0.9: al salir cierra cualquier cliente de CS 1.6, no solo hl.exe de Steam.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.9/GHG-AntiCheat.exe",
+    "size": 61479880
 }

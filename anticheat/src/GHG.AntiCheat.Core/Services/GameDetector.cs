@@ -6,7 +6,7 @@ namespace GHG.AntiCheat.Core.Services;
 
 public sealed class GameDetector
 {
-    private static readonly string[] GameProcessNames = { "hl", "cstrike", "cs", "counter-strike" };
+    internal static readonly string[] GameProcessNames = { "hl", "cstrike", "cs", "counter-strike" };
 
     public GameInfo Detect()
     {
