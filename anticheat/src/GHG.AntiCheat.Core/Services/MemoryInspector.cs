@@ -40,11 +40,14 @@ public sealed class MemoryInspector
 
         if (result.AccessDenied)
         {
+            var level = EnvironmentInfo.IsElevated() ? SecurityLevel.Suspicious : SecurityLevel.Info;
             result.Findings.Add(new Finding(
                 "MEM_ACCESS_DENIED",
                 "No se pudo inspeccionar la memoria del juego",
-                EnvironmentInfo.IsElevated() ? SecurityLevel.Suspicious : SecurityLevel.Warning,
-                "hl.exe está elevado o protegido y el cliente no puede abrir su memoria. Ejecutá GHG AntiCheat como administrador para completar el análisis."));
+                level,
+                EnvironmentInfo.IsElevated()
+                    ? "El anticheat corre elevado pero no puede abrir la memoria del juego. Revisá la configuración."
+                    : "hl.exe está elevado (Steam) y el cliente no puede abrir su memoria. Ejecutá GHG AntiCheat como administrador para completar el análisis."));
         }
 
         if (result.UnbackedThreadCount > 0)

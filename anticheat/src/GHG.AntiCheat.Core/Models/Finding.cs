@@ -28,6 +28,7 @@ public sealed class SecurityAssessment
     public string LevelText => Level switch
     {
         SecurityLevel.Clean => "CLEAN",
+        SecurityLevel.Info => "INFO",
         SecurityLevel.Warning => "WARNING",
         SecurityLevel.Suspicious => "SUSPICIOUS",
         SecurityLevel.Detected => "DETECTED",

@@ -20,10 +20,13 @@ public sealed class SecurityEngine
             .ThenBy(f => f.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var level = list.Count == 0 ? SecurityLevel.Clean : list.Max(f => f.Level);
-        var warnings = list.Count(f => f.Level == SecurityLevel.Warning);
-        var suspicious = list.Count(f => f.Level == SecurityLevel.Suspicious);
-        var detected = list.Count(f => f.Level == SecurityLevel.Detected);
+        // Info-level findings (permission hints) don't count as security findings.
+        var securityFindings = list.Where(f => f.Level > SecurityLevel.Info).ToList();
+
+        var level = securityFindings.Count == 0 ? SecurityLevel.Clean : securityFindings.Max(f => f.Level);
+        var warnings = securityFindings.Count(f => f.Level == SecurityLevel.Warning);
+        var suspicious = securityFindings.Count(f => f.Level == SecurityLevel.Suspicious);
+        var detected = securityFindings.Count(f => f.Level == SecurityLevel.Detected);
 
         var score = 100 - warnings * 6 - suspicious * 18 - detected * 40;
         score = Math.Clamp(score, 0, 100);
@@ -45,7 +48,7 @@ public sealed class SecurityEngine
                 SecurityLevel.Detected => "Modificación prohibida confirmada",
                 SecurityLevel.Suspicious => "Indicadores de posible cheat",
                 SecurityLevel.Warning => "Elementos que requieren revisión",
-                _ => "Sin anomalías detectadas"
+                _ => "Sistema limpio · protegido"
             },
             Findings = list
         };

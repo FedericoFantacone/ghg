@@ -284,11 +284,15 @@ public sealed class MonitoringService : IDisposable
 
             if (game.Found && moduleResult.CouldNotReadModules)
             {
+                // Not elevated = permission hint, not a security threat.
+                var level = EnvironmentInfo.IsElevated() ? SecurityLevel.Suspicious : SecurityLevel.Info;
                 findings.Add(new Finding(
                     "MODULE_ACCESS_DENIED",
                     "No se pudieron leer los módulos del juego",
-                    EnvironmentInfo.IsElevated() ? SecurityLevel.Suspicious : SecurityLevel.Warning,
-                    "hl.exe está elevado o protegido. Ejecutá GHG AntiCheat como administrador para inspeccionar DLLs y técnicas de inyección."));
+                    level,
+                    EnvironmentInfo.IsElevated()
+                        ? "El anticheat corre elevado pero no puede leer los módulos. Revisá la configuración."
+                        : "hl.exe está elevado (Steam). Ejecutá GHG AntiCheat como administrador para inspeccionar DLLs y técnicas de inyección."));
             }
 
             if (_memoryResult is not null) findings.AddRange(_memoryResult.Findings);
@@ -459,13 +463,14 @@ public sealed class MonitoringService : IDisposable
         {
             SetBackend(BackendState.Online, result.LatencyMs, "Conectado");
         }
+        else if (result.StatusCode == 0 || result.StatusCode >= 400)
+        {
+            // 0 = sin red · 4xx/5xx = backend existe pero no configurado
+            SetBackend(BackendState.Local, 0, "Modo local · backend no configurado");
+        }
         else
         {
-            var state = result.StatusCode == 0 ? BackendState.Offline : BackendState.Error;
-            SetBackend(state, 0, result.Message);
-
-            if (result.Message.Contains("no configurado", StringComparison.OrdinalIgnoreCase))
-                SetBackend(BackendState.Disabled, 0, "Backend no configurado");
+            SetBackend(BackendState.Error, 0, result.Message);
         }
 
         RefreshSnapshotMetadata();
@@ -504,9 +509,14 @@ public sealed class MonitoringService : IDisposable
                 SetBackend(BackendState.Online, result.LatencyMs, "Reporte enviado");
                 RefreshSnapshotMetadata();
             }
+            else if (result.StatusCode == 0 || result.StatusCode >= 400)
+            {
+                SetBackend(BackendState.Local, 0, "Modo local · backend no configurado");
+                RefreshSnapshotMetadata();
+            }
             else
             {
-                SetBackend(result.StatusCode == 0 ? BackendState.Offline : BackendState.Error, 0, result.Message);
+                SetBackend(BackendState.Error, 0, result.Message);
                 RefreshSnapshotMetadata();
             }
         }
@@ -611,7 +621,8 @@ public sealed class MonitoringService : IDisposable
                 {
                     SecurityLevel.Detected => EventSeverity.Critical,
                     SecurityLevel.Suspicious => EventSeverity.Suspicious,
-                    _ => EventSeverity.Warning
+                    SecurityLevel.Warning => EventSeverity.Warning,
+                    _ => EventSeverity.Info
                 },
                 Category = finding.Code,
                 Message = finding.Title,
@@ -674,6 +685,7 @@ public sealed class MonitoringService : IDisposable
             EmitEvent(state switch
             {
                 BackendState.Online => DetectionEvent.Info("backend", "Conectado al backend", $"{latencyMs} ms"),
+                BackendState.Local => DetectionEvent.Info("backend", "Modo local activo", "Backend no configurado · el anticheat funciona sin reportes"),
                 BackendState.Disabled => DetectionEvent.Info("backend", "Backend desactivado", message),
                 _ => DetectionEvent.Warning("backend", "Sin conexión con el backend", message)
             }, dedupeMinutes: 1);

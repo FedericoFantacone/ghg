@@ -877,6 +877,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             BackendState.Connecting => "Conectando",
             BackendState.Error => "Error",
             BackendState.Disabled => "Desactivado",
+            BackendState.Local => "Modo local",
             _ => "Sin conexión"
         };
         BackendMessage = snapshot.BackendMessage;

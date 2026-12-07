@@ -10,6 +10,8 @@ internal static class Palette
 {
     public static readonly Brush Green = Freeze("#6DFFB0");
     public static readonly Brush GreenSoft = Freeze("#19683F");
+    public static readonly Brush Blue = Freeze("#5CB8FF");
+    public static readonly Brush BlueSoft = Freeze("#1A3D5C");
     public static readonly Brush Amber = Freeze("#FFC857");
     public static readonly Brush AmberSoft = Freeze("#6B5220");
     public static readonly Brush Orange = Freeze("#FF974D");
@@ -56,6 +58,7 @@ public sealed class SecurityLevelToSoftBrushConverter : IValueConverter
             ? level switch
             {
                 SecurityLevel.Clean => Palette.GreenSoft,
+                SecurityLevel.Info => Palette.BlueSoft,
                 SecurityLevel.Warning => Palette.AmberSoft,
                 SecurityLevel.Suspicious => Palette.OrangeSoft,
                 SecurityLevel.Detected => Palette.RedSoft,
@@ -97,6 +100,7 @@ public sealed class SecurityLevelToBrushConverter : IValueConverter
             ? level switch
             {
                 SecurityLevel.Clean => Palette.Green,
+                SecurityLevel.Info => Palette.Blue,
                 SecurityLevel.Warning => Palette.Amber,
                 SecurityLevel.Suspicious => Palette.Orange,
                 SecurityLevel.Detected => Palette.Red,
@@ -136,6 +140,7 @@ public sealed class BackendStateToBrushConverter : IValueConverter
             ? state switch
             {
                 BackendState.Online => Palette.Green,
+                BackendState.Local => Palette.Green,
                 BackendState.Connecting => Palette.Amber,
                 BackendState.Error => Palette.Red,
                 _ => Palette.Muted

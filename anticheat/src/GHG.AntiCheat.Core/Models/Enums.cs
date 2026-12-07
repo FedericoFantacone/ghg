@@ -3,9 +3,10 @@ namespace GHG.AntiCheat.Core.Models;
 public enum SecurityLevel
 {
     Clean = 0,
-    Warning = 1,
-    Suspicious = 2,
-    Detected = 3
+    Info = 1,
+    Warning = 2,
+    Suspicious = 3,
+    Detected = 4
 }
 
 public enum EventSeverity
@@ -47,5 +48,6 @@ public enum BackendState
     Connecting = 1,
     Online = 2,
     Error = 3,
-    Disabled = 4
+    Disabled = 4,
+    Local = 5
 }
