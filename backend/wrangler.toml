@@ -3,12 +3,16 @@ main = "src/index.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
 
+routes = [
+  { pattern = "api.ghg.liminal-code.com/*", zone_name = "liminal-code.com" }
+]
+
 # Reemplazá database_id por el ID real de tu base D1.
 #   wrangler d1 create ghg-anticheat
 [[d1_databases]]
 binding = "DB"
 database_name = "ghg-anticheat"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "263dc7d3-b57e-41b9-92ef-c5848087d50b"
 
 # Secretos (no los pongas acá):
 #   wrangler secret put API_KEY
