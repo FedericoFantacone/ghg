@@ -421,11 +421,14 @@ async function pollNeed(request, env) {
     const target = Number(row.target ?? 0);
     const missing = Math.max(0, target - players);
     const player = String(row.player_name ?? "")
-      .replace(/[\r\n|]/g, " ")
+      .replace(/[\r\n|^]/g, " ")
       .trim()
       .slice(0, 32);
 
-    return `[GHG-NEED] FALTAN ${missing} JUGADORES PARA EMPEZAR EL MIX (${players}/${target}) ENVIADO POR: "${player}"`;
+    const verb = missing === 1 ? "FALTA" : "FALTAN";
+    const noun = missing === 1 ? "JUGADOR" : "JUGADORES";
+
+    return `^4[GHG-NEED]^1 ${verb} ^4${missing}^1 ${noun} PARA EMPEZAR EL MIX ^4(${players}/${target})^1 ENVIADO POR: ^4"${player}"^1`;
   });
 
   const ids = rows.map((row) => Number(row.id)).filter((id) => Number.isFinite(id));

@@ -1,5 +1,5 @@
 /*
- * GHG Need Ã‚Â· plugin AMXX independiente
+ * GHG Need Ãƒâ€šÃ‚Â· plugin AMXX independiente
  *
  * Comando /ghgneed: avisa a los otros dos servidores que faltan
  * jugadores para completar el mix (5v5 = 10).
@@ -15,7 +15,7 @@
  * Cvars:
  *   ghg_need_target    10 = jugadores para el mix
  *   ghg_need_cooldown  60 = segundos entre pedidos por servidor
- *   ghg_need_admin     0 = todos Ã‚Â· 1 = solo ADMIN_KICK
+ *   ghg_need_admin     0 = todos Ãƒâ€šÃ‚Â· 1 = solo ADMIN_KICK
  *
  * Comandos:
  *   say /ghgneed
@@ -68,7 +68,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Need", "1.0.1", "Gran Hermano Gaming")
+    register_plugin("GHG Need", "1.0.2", "Gran Hermano Gaming")
 
     register_cvar("ghg_need_target", "10")
     register_cvar("ghg_need_cooldown", "60")
@@ -93,9 +93,9 @@ public plugin_init()
         get_cvar_string("ghg_need_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-NEED] BUILD 1.0.1 | Servidor: %s | Cola cada 5s", g_address)
+        server_print("[GHG-NEED] BUILD 1.0.2 | Servidor: %s | Cola cada 5s", g_address)
     else
-        server_print("[GHG-NEED] BUILD 1.0.1 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-NEED] BUILD 1.0.2 | Servidor: SIN CONFIGURAR")
 }
 
 public server_frame()
@@ -141,7 +141,7 @@ public cmdNeed(id)
 {
     if (get_cvar_num("ghg_need_admin") && !(get_user_flags(id) & ADMIN_KICK))
     {
-        client_print(id, print_chat, "[GHG-NEED] No tenes permiso para usar este comando.")
+        client_print_color(id, print_team_default, "^4[GHG-NEED]^1 No tenes permiso para usar este comando.")
         return PLUGIN_HANDLED
     }
 
@@ -151,13 +151,13 @@ public cmdNeed(id)
 
     if (g_lastNeed > 0.0 && get_gametime() - g_lastNeed < cooldown)
     {
-        client_print(id, print_chat, "[GHG-NEED] Espera unos segundos antes de volver a pedir.")
+        client_print_color(id, print_team_default, "^4[GHG-NEED]^1 Espera unos segundos antes de volver a pedir.")
         return PLUGIN_HANDLED
     }
 
     if (!g_address[0] || !g_key[0])
     {
-        client_print(id, print_chat, "[GHG-NEED] El plugin no esta configurado.")
+        client_print_color(id, print_team_default, "^4[GHG-NEED]^1 El plugin no esta configurado.")
         return PLUGIN_HANDLED
     }
 
@@ -168,13 +168,18 @@ public cmdNeed(id)
     new count = CountMixPlayers()
     if (count >= target)
     {
-        client_print(id, print_chat,
-            "[GHG-NEED] El mix ya esta completo (%d/%d).", count, target)
+        client_print_color(id, print_team_default,
+            "^4[GHG-NEED]^1 El mix ya esta completo ^4(%d/%d)^1.", count, target)
         return PLUGIN_HANDLED
     }
 
     new name[32]
     get_user_name(id, name, charsmax(name))
+
+    // Evita que un nombre con ^ inyecte codigos de color.
+    for (new i = 0; name[i] != 0; i++)
+        if (name[i] == 94)
+            name[i] = ' ';
 
     new safeName[96]
     JsonEscape(name, safeName, charsmax(safeName))
@@ -190,12 +195,12 @@ public cmdNeed(id)
 
     // Confirmacion para todo el servidor que lo envia.
     if (missing == 1)
-        client_print(0, print_chat,
-            "[GHG-NEED] ^"%s^" PIDIO JUGADORES A LOS OTROS SERVIDORES. FALTA 1 PARA EL MIX (%d/%d).",
+        client_print_color(0, print_team_default,
+            "^4[GHG-NEED]^1 ^4^"%s^"^1 PIDIO JUGADORES A LOS OTROS SERVIDORES. FALTA ^4 1^1 PARA EL MIX ^4(%d/%d)^1.",
             name, count, target)
     else
-        client_print(0, print_chat,
-            "[GHG-NEED] ^"%s^" PIDIO JUGADORES A LOS OTROS SERVIDORES. FALTAN %d PARA EL MIX (%d/%d).",
+        client_print_color(0, print_team_default,
+            "^4[GHG-NEED]^1 ^4^"%s^"^1 PIDIO JUGADORES A LOS OTROS SERVIDORES. FALTAN ^4 %d^1 PARA EL MIX ^4(%d/%d)^1.",
             name, missing, count, target)
 
     return PLUGIN_HANDLED
@@ -377,7 +382,7 @@ stock HandleResponse()
             line[lineLen - 1] = 0
 
         if (line[0])
-            client_print(0, print_chat, "%s", line)
+            client_print_color(0, print_team_default, "%s", line)
     }
 }
 
@@ -409,5 +414,6 @@ stock JsonEscape(const src[], dest[], len)
     }
     dest[j] = 0
 }
+
 
 
