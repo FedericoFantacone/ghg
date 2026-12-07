@@ -1,28 +1,15 @@
 /*
  * GHG AntiCheat · plugin AMXX para Counter-Strike 1.6
  *
- * Build sin set_task: compatible con AMX Mod X 1.9 sin errores de
- * "Invalid function" / "Function is not present". Las tareas se resuelven
- * en client_PreThink con un reloj por jugador.
- *
- * Verificacion de presencia:
- *  1) La app escribe "setinfo ghg 1" en config.cfg; se lee con get_user_info.
- *  2) Compatibilidad con el metodo original: se envia "alias" al cliente y
- *     se escucha "ghg_verify" en client_command.
- *
- * Reporte de jugadores en vivo:
- *  Envia por HTTP la lista de jugadores al backend de GHG cada 45 segundos,
- *  al entrar y al salir alguien.
+ * Basado en torneo.sma. Verificacion de presencia:
+ * el servidor envia client_cmd(id, "alias") y espera respuesta en
+ * client_command. La app GHG escribe ghg_verify.cfg en la carpeta del juego,
+ * que redefine "alias" para enviar "ghg_verify" al servidor.
  *
  * Cvars:
  *   ghg_mode            2 = opcional · 1 = obligatorio · 0 = desactivado
  *   ghg_download_url    URL de descarga
  *   ghg_prefix          Etiqueta de los mensajes
- *   ghg_status_report   1 = reportar jugadores · 0 = desactivado
- *   ghg_status_host     host del backend
- *   ghg_status_port     puerto HTTP
- *   ghg_status_address  IP:puerto publica de ESTE servidor
- *   ghg_status_key      API key del backend
  *
  * Comandos:
  *   say /anticheat   Estado y lista de jugadores
@@ -35,44 +22,13 @@
 #include <amxmisc>
 #include <sockets>
 
-#define REPORT_PATH "/api/v1/servers/players"
-#define REPORT_PERIOD 45.0
-#define CHECK_DELAY 4.0
-#define RESULT_DELAY 14.0
-#define MAX_REPORT_PLAYERS 40
-
-// La build de cada servidor inyecta estos dos valores al compilar.
-#if !defined GHG_SERVER_ADDRESS
-    #define GHG_SERVER_ADDRESS ""
-#endif
-
-#if !defined GHG_API_KEY
-    #define GHG_API_KEY ""
-#endif
-
-new Trie:g_tInfo
-new Float:g_joinTime[33]
-new g_checkState[33]
-new Float:g_lastReport
+new g_statusEnabled;
+new g_statusHost[64];
+new g_statusPort;
 
 public plugin_init()
 {
-    register_plugin("GHG AntiCheat", "1.2.0", "Gran Hermano Gaming")
-
-    // Se imprime antes de cualquier otra cosa para confirmar la build.
-    new reportAddress[64]
-    new embeddedAddress[64] = GHG_SERVER_ADDRESS
-    if (embeddedAddress[0])
-        copy(reportAddress, charsmax(reportAddress), embeddedAddress)
-    else
-        get_cvar_string("ghg_status_address", reportAddress, charsmax(reportAddress))
-
-    if (reportAddress[0])
-        server_print("[GHG] BUILD 1.2.0 | Modo: %d | Reporte: %s",
-            get_cvar_num("ghg_mode"), reportAddress)
-    else
-        server_print("[GHG] BUILD 1.2.0 | Modo: %d | Reporte: SIN CONFIGURAR",
-            get_cvar_num("ghg_mode"))
+    register_plugin("GHG AntiCheat", "1.0.0", "Gran Hermano Gaming")
 
     g_tInfo = TrieCreate()
 
@@ -80,10 +36,8 @@ public plugin_init()
     register_cvar("ghg_download_url", "https://ghg.liminal-code.com/#descargar")
     register_cvar("ghg_prefix", "[GHG]")
     register_cvar("ghg_status_report", "1")
-    register_cvar("ghg_status_host", "api.ghg.liminal-code.com")
-    register_cvar("ghg_status_port", "80")
-    register_cvar("ghg_status_address", GHG_SERVER_ADDRESS)
-    register_cvar("ghg_status_key", GHG_API_KEY)
+    register_cvar("ghg_status_host", "127.0.0.1")
+    register_cvar("ghg_status_port", "27020")
 
     register_clcmd("ghg_verify", "cmdVerify")
     register_clcmd("say /anticheat", "cmdAntiCheat")
@@ -94,13 +48,18 @@ public plugin_init()
     register_clcmd("say_team /obligar", "cmdObligar")
     register_srvcmd("ghg_mode", "cmdGGMode")
 
-    server_print("[GHG] Plugin cargado sin tareas: verificacion y reporte por PreThink")
+    g_statusEnabled = get_cvar_num("ghg_status_report")
+    get_cvar_string("ghg_status_host", g_statusHost, charsmax(g_statusHost))
+    g_statusPort = get_cvar_num("ghg_status_port")
+
+    set_task(60.0, "StatusSync", 0, _, _, "b")
+
+    server_print("[GHG] Plugin v1.0.0 cargado | Modo: %d", get_cvar_num("ghg_mode"))
 }
 
 public plugin_end()
 {
-    if (g_tInfo != Invalid_Trie)
-        TrieDestroy(g_tInfo)
+    TrieDestroy(g_tInfo)
 }
 
 public client_putinserver(id)
@@ -108,54 +67,15 @@ public client_putinserver(id)
     if (is_user_bot(id) || is_user_hltv(id))
         return PLUGIN_CONTINUE
 
-    g_joinTime[id] = get_gametime()
-    g_checkState[id] = 0
+    TrieSetCell(g_tInfo, SteamId(id), 0)
 
-    SetPlayerState(id, 0)
-    welcome_message(id)
-    SendStatusReport()
+    set_task(2.0, "welcome_message", id)
+    set_task(4.0, "check", id)
 
     return PLUGIN_CONTINUE
 }
 
-public client_disconnected(id)
-{
-    new authid[35]
-    get_user_authid(id, authid, charsmax(authid))
-    if (g_tInfo != Invalid_Trie && IsUsableAuthId(authid) && TrieKeyExists(g_tInfo, authid))
-        TrieDeleteKey(g_tInfo, authid)
-
-    g_checkState[id] = 0
-    g_joinTime[id] = 0.0
-
-    if (!is_user_bot(id) && !is_user_hltv(id))
-        SendStatusReport()
-}
-
-public client_PreThink(id)
-{
-    if (!is_user_connected(id) || is_user_bot(id) || is_user_hltv(id))
-        return
-
-    new Float:elapsed = get_gametime() - g_joinTime[id]
-
-    if (g_checkState[id] == 0 && elapsed >= CHECK_DELAY)
-    {
-        check(id)
-        g_checkState[id] = 1
-    }
-
-    if (g_checkState[id] == 1 && elapsed >= RESULT_DELAY)
-    {
-        process_result(id)
-        g_checkState[id] = 2
-    }
-
-    if (get_gametime() - g_lastReport >= REPORT_PERIOD)
-        SendStatusReport()
-}
-
-stock welcome_message(id)
+public welcome_message(id)
 {
     if (!is_user_connected(id))
         return
@@ -171,38 +91,36 @@ stock welcome_message(id)
         "^3Descarga: ^4%s^1", url)
 }
 
-stock check(id)
+public client_disconnected(id)
+{
+    if (TrieKeyExists(g_tInfo, SteamId(id)))
+        TrieDeleteKey(g_tInfo, SteamId(id))
+}
+
+public check(id)
 {
     if (!is_user_connected(id))
         return
 
+    // La app escribe setinfo ghg 1 en el config del cliente.
+    // Se lee con get_user_info (no requiere inyeccion).
     new ghg[4]
     get_user_info(id, "ghg", ghg, charsmax(ghg))
-    if (equal(ghg, "1"))
-        SetPlayerState(id, 1)
+    server_print("[GHG] %d ghg=%s", id, ghg)
 
-    client_cmd(id, "alias")
+    if (equal(ghg, "1"))
+        TrieSetCell(g_tInfo, SteamId(id), 1)
+
+    set_task(10.0, "process_result", id)
 }
 
 public cmdVerify(id)
 {
-    if (is_user_connected(id) && !is_user_bot(id) && !is_user_hltv(id))
-        SetPlayerState(id, 1)
-
     return PLUGIN_CONTINUE
 }
 
 public client_command(id)
 {
-    if (!is_user_connected(id) || is_user_bot(id) || is_user_hltv(id))
-        return PLUGIN_CONTINUE
-
-    new cmd[64]
-    read_argv(0, cmd, charsmax(cmd))
-
-    if (equal(cmd, "ghg_verify"))
-        SetPlayerState(id, 1)
-
     return PLUGIN_CONTINUE
 }
 
@@ -218,17 +136,16 @@ public process_result(id)
     if (!is_user_connected(id))
         return
 
-    new result = GetPlayerState(id)
+    new result
     new name[32]
     new mode = get_cvar_num("ghg_mode")
     new url[192]
     get_cvar_string("ghg_download_url", url, charsmax(url))
 
+    TrieGetCell(g_tInfo, SteamId(id), result)
     get_user_name(id, name, charsmax(name))
 
-    new authid[35]
-    get_user_authid(id, authid, charsmax(authid))
-    new bool:obligado = IsUsableAuthId(authid) && IsPlayerObligated(authid)
+    new bool:obligado = IsPlayerObligated(SteamId(id))
 
     if (obligado && result == 0)
     {
@@ -271,11 +188,11 @@ public process_result(id)
             "^4[GHG]^1 %s se conecto ^1sin ^3[GHG AntiCheat]^1 ^2OFF", name)
 
         if (mode == 2)
-            reminder_no_ac(id)
+            set_task(8.0, "reminder_no_ac", id)
     }
 }
 
-stock reminder_no_ac(id)
+public reminder_no_ac(id)
 {
     if (!is_user_connected(id)) return
 
@@ -327,26 +244,36 @@ public cmdAntiCheat(id)
         case 2: copy(status, charsmax(status), "OPCIONAL")
     }
 
+    new title[128]
+    formatex(title, charsmax(title),
+        "\rGHG AntiCheat^n\wEstado: \y%s^n^n", status)
+
+    new menu = menu_create(title, "menu_handler")
     new players[32], pnum
     get_players(players, pnum, "ch")
 
-    client_print_color(id, print_team_default,
-        "^4[GHG]^1 AntiCheat ^3%s^1 | %d conectados", status, pnum)
-
     for (new i = 0; i < pnum; i++)
     {
-        new pid = players[i], name[32], result
+        new pid = players[i], result, name[32], item[128]
         get_user_name(pid, name, charsmax(name))
-        result = GetPlayerState(pid)
+        TrieGetCell(g_tInfo, SteamId(pid), result)
 
         if (result == 1)
-            client_print_color(id, print_team_default,
-                "^1%s ^2[ANTICHEAT ON]", name)
+            formatex(item, charsmax(item), "\w%s \y[\gANTICHEAT ON\y]", name)
         else
-            client_print_color(id, print_team_default,
-                "^1%s ^3[ANTICHEAT OFF]", name)
+            formatex(item, charsmax(item), "\w%s \y[\rANTICHEAT OFF\y]", name)
+
+        menu_additem(menu, item)
     }
 
+    menu_setprop(menu, MPROP_EXITNAME, "Salir")
+    menu_display(id, menu, 0)
+    return PLUGIN_HANDLED
+}
+
+public menu_handler(id, menu, item)
+{
+    menu_destroy(menu)
     return PLUGIN_HANDLED
 }
 
@@ -358,9 +285,6 @@ stock GetObligadosLog(logfile[], len)
 
 stock bool:IsPlayerObligated(const steamid[])
 {
-    if (!steamid[0])
-        return false
-
     new logfile[256]
     GetObligadosLog(logfile, charsmax(logfile))
     if (!file_exists(logfile)) return false
@@ -396,11 +320,9 @@ public cmdObligar(id)
     {
         new pid = players[i], name[32], item[128], info[8], result
         get_user_name(pid, name, charsmax(name))
-        result = GetPlayerState(pid)
+        TrieGetCell(g_tInfo, SteamId(pid), result)
 
-        new authid[35]
-        get_user_authid(pid, authid, charsmax(authid))
-        new bool:obligado = IsUsableAuthId(authid) && IsPlayerObligated(authid)
+        new bool:obligado = IsPlayerObligated(SteamId(pid))
 
         if (result == 1)
         {
@@ -468,7 +390,7 @@ public obligar_handler(id, menu, item)
             "^3Descarga: ^4%s^1", url)
     }
 
-    cmdObligar(id)
+    set_task(0.1, "reopen_obligar", id)
     return PLUGIN_HANDLED
 }
 
@@ -517,203 +439,15 @@ stock bool:RemovePlayerObligated(const steamid[])
     return true
 }
 
+public reopen_obligar(id)
+{
+    if (is_user_connected(id))
+        cmdObligar(id)
+}
+
 stock SteamId(id)
 {
-    new authid[35]
+    new authid[22]
     get_user_authid(id, authid, charsmax(authid))
     return authid
-}
-
-stock bool:IsUsableAuthId(const authid[])
-{
-    if (!authid[0])
-        return false
-
-    if (equal(authid, "STEAM_ID_PENDING") || equal(authid, "VALVE_ID_PENDING"))
-        return false
-
-    return true
-}
-
-stock SetPlayerState(id, value)
-{
-    if (g_tInfo == Invalid_Trie)
-        g_tInfo = TrieCreate()
-
-    if (g_tInfo == Invalid_Trie)
-        return
-
-    new authid[35]
-    get_user_authid(id, authid, charsmax(authid))
-    if (!IsUsableAuthId(authid))
-        return
-
-    TrieSetCell(g_tInfo, authid, value)
-}
-
-stock GetPlayerState(id)
-{
-    if (g_tInfo == Invalid_Trie)
-        return 0
-
-    new authid[35]
-    get_user_authid(id, authid, charsmax(authid))
-    if (!IsUsableAuthId(authid))
-        return 0
-
-    new value
-    TrieGetCell(g_tInfo, authid, value)
-    return value
-}
-
-/* ============================ Reporte en vivo ============================ */
-
-stock SendStatusReport()
-{
-    g_lastReport = get_gametime()
-
-    if (!get_cvar_num("ghg_status_report"))
-        return
-
-    new key[96]
-    new embeddedKey[96] = GHG_API_KEY
-    if (embeddedKey[0])
-        copy(key, charsmax(key), embeddedKey)
-    else
-        get_cvar_string("ghg_status_key", key, charsmax(key))
-
-    if (!key[0])
-        return
-
-    new host[96]
-    get_cvar_string("ghg_status_host", host, charsmax(host))
-    if (!host[0])
-        return
-
-    new address[64]
-    new embeddedAddress[64] = GHG_SERVER_ADDRESS
-    if (embeddedAddress[0])
-        copy(address, charsmax(address), embeddedAddress)
-    else
-        get_cvar_string("ghg_status_address", address, charsmax(address))
-
-    if (!address[0])
-        BuildAddress(address, charsmax(address))
-    if (!address[0])
-    {
-        log_amx("[GHG] Falta ghg_status_address; no se puede reportar la lista.")
-        return
-    }
-
-    new body[3072]
-    BuildReportBody(body, charsmax(body), address)
-    if (!body[0])
-        return
-
-    new port = get_cvar_num("ghg_status_port")
-    if (port <= 0 || port > 65535)
-        port = 80
-
-    new request[3584]
-    formatex(request, charsmax(request),
-        "POST %s HTTP/1.1^r^nHost: %s^r^nUser-Agent: GHG-AMXX/1.2^r^nAccept: */*^r^nContent-Type: application/json^r^nX-GHG-Key: %s^r^nContent-Length: %d^r^nConnection: close^r^n^r^n%s",
-        REPORT_PATH, host, key, strlen(body), body)
-
-    new error
-    new socket = socket_open(host, port, SOCKET_TCP, error)
-    if (socket <= 0)
-    {
-        log_amx("[GHG] No se pudo abrir conexion con %s (error %d).", host, error)
-        return
-    }
-
-    new sent = socket_send(socket, request, strlen(request))
-    socket_close(socket)
-
-    if (sent < 0)
-        log_amx("[GHG] Fallo el envio de la lista de jugadores.")
-}
-
-stock BuildReportBody(body[], len, const address[])
-{
-    new hostname[128], map[64]
-    get_cvar_string("hostname", hostname, charsmax(hostname))
-    get_mapname(map, charsmax(map))
-
-    new safeHost[256], safeMap[128]
-    JsonEscape(hostname, safeHost, charsmax(safeHost))
-    JsonEscape(map, safeMap, charsmax(safeMap))
-
-    formatex(body, len,
-        "{^"address^":^"%s^",^"hostname^":^"%s^",^"map^":^"%s^",^"maxPlayers^":%d,^"players^":[",
-        address, safeHost, safeMap, get_maxplayers())
-
-    new players[32], count
-    get_players(players, count, "ch")
-
-    new total
-    for (new i = 0; i < count && total < MAX_REPORT_PLAYERS; i++)
-    {
-        new id = players[i]
-        if (is_user_bot(id) || is_user_hltv(id))
-            continue
-
-        new name[32]
-        get_user_name(id, name, charsmax(name))
-        if (!name[0])
-            continue
-
-        new safeName[96], piece[160]
-        JsonEscape(name, safeName, charsmax(safeName))
-        formatex(piece, charsmax(piece), "%s{^"name^":^"%s^",^"frags^":%d}",
-            total > 0 ? "," : "", safeName, get_user_frags(id))
-
-        if (strlen(body) + strlen(piece) + 8 >= len)
-            break
-
-        add(body, len, piece)
-        total++
-    }
-
-    add(body, len, "]}")
-    return total
-}
-
-stock BuildAddress(out[], len)
-{
-    new ip[32], port[8]
-    get_cvar_string("ip", ip, charsmax(ip))
-    get_cvar_string("port", port, charsmax(port))
-
-    if (!ip[0] || equal(ip, "0.0.0.0") || !port[0])
-    {
-        copy(out, len, "")
-        return
-    }
-
-    formatex(out, len, "%s:%s", ip, port)
-}
-
-stock JsonEscape(const src[], dest[], len)
-{
-    new j
-    for (new i = 0; src[i] != 0 && j < len - 2; i++)
-    {
-        new c = src[i]
-
-        if (c == 34 || c == 92)
-        {
-            dest[j++] = 92
-            dest[j++] = c
-        }
-        else if (c < 32)
-        {
-            dest[j++] = ' '
-        }
-        else
-        {
-            dest[j++] = c
-        }
-    }
-    dest[j] = 0
 }
