@@ -1,5 +1,5 @@
 /*
- * GHG Need Ãƒâ€šÃ‚Â· plugin AMXX independiente
+ * GHG Need ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· plugin AMXX independiente
  *
  * Comando /ghgneed: avisa a los otros dos servidores que faltan
  * jugadores para completar el mix (5v5 = 10).
@@ -15,7 +15,7 @@
  * Cvars:
  *   ghg_need_target    10 = jugadores para el mix
  *   ghg_need_cooldown  60 = segundos entre pedidos por servidor
- *   ghg_need_admin     0 = todos Ãƒâ€šÃ‚Â· 1 = solo ADMIN_KICK
+ *   ghg_need_admin     0 = todos ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· 1 = solo ADMIN_KICK
  *
  * Comandos:
  *   say /ghgneed
@@ -68,7 +68,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Need", "1.0.2", "Gran Hermano Gaming")
+    register_plugin("GHG Need", "1.0.3", "Gran Hermano Gaming")
 
     register_cvar("ghg_need_target", "10")
     register_cvar("ghg_need_cooldown", "60")
@@ -79,6 +79,7 @@ public plugin_init()
     register_clcmd("say /ghgneed", "cmdNeed")
     register_clcmd("say_team /ghgneed", "cmdNeed")
     register_srvcmd("ghg_need_poll", "cmdForcePoll")
+    register_srvcmd("ghg_need_test", "cmdNeedTest")
 
     new embedded[64] = GHG_SERVER_ADDRESS
     if (embedded[0])
@@ -93,9 +94,9 @@ public plugin_init()
         get_cvar_string("ghg_need_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-NEED] BUILD 1.0.2 | Servidor: %s | Cola cada 5s", g_address)
+        server_print("[GHG-NEED] BUILD 1.0.3 | Servidor: %s | Cola cada 5s", g_address)
     else
-        server_print("[GHG-NEED] BUILD 1.0.2 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-NEED] BUILD 1.0.3 | Servidor: SIN CONFIGURAR")
 }
 
 public server_frame()
@@ -112,6 +113,33 @@ public cmdForcePoll(id)
 {
     g_lastPoll = 0.0
     TraceStep("consulta forzada desde consola")
+    return PLUGIN_HANDLED
+}
+
+public cmdNeedTest(id)
+{
+    if (!g_address[0] || !g_key[0])
+    {
+        server_print("[GHG-NEED] El plugin no esta configurado.")
+        return PLUGIN_HANDLED
+    }
+
+    new target = get_cvar_num("ghg_need_target")
+    if (target < 2)
+        target = 10
+
+    new count = CountMixPlayers()
+    if (count >= target)
+        count = target - 1
+
+    formatex(g_postBody, charsmax(g_postBody),
+        "{^"from^":^"%s^",^"player^":^"TEST^",^"players^":%d,^"target^":%d}",
+        g_address, count, target)
+
+    g_lastNeed = get_gametime()
+    g_postPending = true
+
+    server_print("[GHG-NEED] Prueba encolada: %d/%d. Los otros servidores deben mostrar el mensaje en 5-10s.", count, target)
     return PLUGIN_HANDLED
 }
 
@@ -338,8 +366,14 @@ stock PollSocket()
 
 stock HandleResponse()
 {
-    if (!g_isPoll || g_responseLen <= 0)
+    if (g_responseLen <= 0)
         return
+
+    if (!g_isPoll)
+    {
+        server_print("[GHG-NEED] Pedido enviado al backend.")
+        return
+    }
 
     new bodyStart = -1
     for (new i = 0; i <= g_responseLen - 4; i++)
@@ -382,7 +416,10 @@ stock HandleResponse()
             line[lineLen - 1] = 0
 
         if (line[0])
+        {
             client_print_color(0, print_team_default, "%s", line)
+            server_print("[GHG-NEED] Recibido: %s", line)
+        }
     }
 }
 
@@ -414,6 +451,7 @@ stock JsonEscape(const src[], dest[], len)
     }
     dest[j] = 0
 }
+
 
 
 
