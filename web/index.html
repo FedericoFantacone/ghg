@@ -142,7 +142,7 @@
             <h2>Elegí sala.<br><span class="muted">Mirá quién está conectado.</span></h2>
           </div>
           <div class="section-aside">
-            <p>El conteo, el mapa y el ping se actualizan en vivo. La lista de nombres se activa desde el plugin del servidor.</p>
+            <p>El conteo, el mapa, el ping y la lista de jugadores se actualizan en vivo.</p>
             <p class="section-meta mono"><span id="serversLiveCount">—</span> ONLINE · <span id="serversTotalCount">—</span> JUGANDO</p>
           </div>
         </div>
@@ -289,11 +289,11 @@
         <div class="section-head">
           <div>
             <p class="kicker"><span>02</span> Historial</p>
-            <h2>Últimos mixes.<br><span class="muted">Resultados y K/D.</span></h2>
+            <h2>Últimos 5 vs 5.<br><span class="muted">Resultados y K/D.</span></h2>
           </div>
           <div class="section-aside">
-            <p>Los últimos 40 mixes jugados en la red GHG. Apretá una tarjeta para ver el score, el MVP y el K/D de cada jugador.</p>
-            <p class="section-meta mono"><span id="mixCount">—</span> <span id="mixLabel">MIXES</span></p>
+            <p>Los últimos mixes jugados en la red GHG. Apretá una tarjeta para ver el score, el MVP y el K/D de cada jugador.</p>
+
           </div>
         </div>
         <div class="mix-list" id="mixList">
@@ -423,7 +423,7 @@
           <details class="faq-item">
             <summary>¿Funciona con Steam y con No-Steam?<span class="faq-plus"></span></summary>
             <div class="faq-body">
-              <p>Con los dos. Detecta la instalación de <code>hl.exe</code> en Steam y en instalaciones No-Steam. En servidores con verificación obligatoria, el plugin lee la marca que deja el cliente al iniciar.</p>
+              <p>Con los dos. Detecta la instalación de <code>hl.exe</code> en Steam y en instalaciones No-Steam. En servidores con verificación obligatoria, el servidor lee la marca que deja el cliente al iniciar.</p>
             </div>
           </details>
           <details class="faq-item">
@@ -441,7 +441,7 @@
           <details class="faq-item">
             <summary>¿La lista de jugadores es en tiempo real?<span class="faq-plus"></span></summary>
             <div class="faq-body">
-              <p>Sí. El plugin del servidor envía la lista de jugadores y frags al backend cada 45 segundos y cuando alguien entra o sale. La web consulta esos datos cada 15 segundos. Si una sala no tiene el plugin activo, se muestra solo el conteo.</p>
+              <p>Sí. La lista de jugadores, el conteo, el mapa y el ping se actualizan en vivo. La web consulta los datos cada 15 segundos.</p>
             </div>
           </details>
           <details class="faq-item">
@@ -475,7 +475,7 @@
       </div>
       <div class="footer-col">
         <span class="micro">CONTACTO</span>
-        <a href="mailto:soporte@ghg.liminal-code.com">soporte@ghg.liminal-code.com</a>
+        <a href="https://granhermanogaming.com">granhermanogaming</a>
       </div>
     </div>
     <div class="container footer-bottom">
