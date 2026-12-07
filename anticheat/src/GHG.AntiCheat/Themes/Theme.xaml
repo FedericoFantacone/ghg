@@ -2,44 +2,23 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
   <!-- ============================ Palette ============================ -->
-  <SolidColorBrush x:Key="WindowBrush" Color="#050308" />
-  <SolidColorBrush x:Key="SidebarBrush" Color="#070410" />
-  <SolidColorBrush x:Key="SurfaceBrush" Color="#0D0818" />
-  <SolidColorBrush x:Key="Surface2Brush" Color="#110B1D" />
-  <SolidColorBrush x:Key="Surface3Brush" Color="#150E25" />
-  <SolidColorBrush x:Key="StrokeBrush" Color="#1E1530" />
-  <SolidColorBrush x:Key="StrokeSoftBrush" Color="#150E25" />
-  <SolidColorBrush x:Key="TextBrush" Color="#F3F0FA" />
-  <SolidColorBrush x:Key="Text2Brush" Color="#BDB6CB" />
-  <SolidColorBrush x:Key="MutedBrush" Color="#827A94" />
-  <SolidColorBrush x:Key="VioletBrush" Color="#8A3DFF" />
-  <SolidColorBrush x:Key="Violet2Brush" Color="#B58CFF" />
-  <SolidColorBrush x:Key="GreenBrush" Color="#6DFFB0" />
-  <SolidColorBrush x:Key="AmberBrush" Color="#FFC857" />
-  <SolidColorBrush x:Key="RedBrush" Color="#FF5C6C" />
+  <SolidColorBrush x:Key="WindowBrush" Color="#08090B" />
+  <SolidColorBrush x:Key="SidebarBrush" Color="#0B0D10" />
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#0F1115" />
+  <SolidColorBrush x:Key="Surface2Brush" Color="#14171C" />
+  <SolidColorBrush x:Key="Surface3Brush" Color="#191D23" />
+  <SolidColorBrush x:Key="StrokeBrush" Color="#23262C" />
+  <SolidColorBrush x:Key="StrokeSoftBrush" Color="#191D23" />
+  <SolidColorBrush x:Key="TextBrush" Color="#F1F2F4" />
+  <SolidColorBrush x:Key="Text2Brush" Color="#A6AAB2" />
+  <SolidColorBrush x:Key="MutedBrush" Color="#70757E" />
+  <SolidColorBrush x:Key="VioletBrush" Color="#8B5CF6" />
+  <SolidColorBrush x:Key="Violet2Brush" Color="#A78BFA" />
+  <SolidColorBrush x:Key="GreenBrush" Color="#4ADE80" />
+  <SolidColorBrush x:Key="AmberBrush" Color="#F5B544" />
+  <SolidColorBrush x:Key="RedBrush" Color="#F87171" />
   <SolidColorBrush x:Key="BlackBrush" Color="#000000" />
-
-  <LinearGradientBrush x:Key="PrimaryGradient" StartPoint="0,0" EndPoint="1,1">
-    <GradientStop Color="#9045F0" Offset="0" />
-    <GradientStop Color="#6A1FE0" Offset="0.55" />
-    <GradientStop Color="#4A0BB0" Offset="1" />
-  </LinearGradientBrush>
-
-  <LinearGradientBrush x:Key="SidebarGradient" StartPoint="0,0" EndPoint="0,1">
-    <GradientStop Color="#080410" Offset="0" />
-    <GradientStop Color="#050308" Offset="1" />
-  </LinearGradientBrush>
-
-  <LinearGradientBrush x:Key="HeroGlowBrush" StartPoint="0,0" EndPoint="0,1">
-    <GradientStop Color="#1F0E3A" Offset="0" />
-    <GradientStop Color="#0D0818" Offset="1" />
-  </LinearGradientBrush>
-
-  <LinearGradientBrush x:Key="TextGradient" StartPoint="0,0" EndPoint="1,0">
-    <GradientStop Color="#D8C2FF" Offset="0" />
-    <GradientStop Color="#9A54FF" Offset="0.55" />
-    <GradientStop Color="#C9A6FF" Offset="1" />
-  </LinearGradientBrush>
+  <SolidColorBrush x:Key="PrimaryBrush" Color="#8B5CF6" />
 
   <!-- ============================ Text ============================ -->
   <Style TargetType="TextBlock">
@@ -101,21 +80,21 @@
     <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Padding" Value="17" />
     <Setter Property="SnapsToDevicePixels" Value="True" />
   </Style>
 
   <Style x:Key="InsetBorder" TargetType="Border">
-    <Setter Property="Background" Value="#0B0715" />
+    <Setter Property="Background" Value="#0B0D10" />
     <Setter Property="BorderBrush" Value="{StaticResource StrokeSoftBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Padding" Value="11,9" />
   </Style>
 
   <Style x:Key="PillBorder" TargetType="Border">
-    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Padding" Value="8,4" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
@@ -123,13 +102,13 @@
   <!-- ============================ Buttons ============================ -->
   <Style x:Key="PrimaryButton" TargetType="Button">
     <Setter Property="Foreground" Value="White" />
-    <Setter Property="Background" Value="{StaticResource PrimaryGradient}" />
+    <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Padding" Value="15,9" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="BorderBrush" Value="#B080FF" />
+    <Setter Property="BorderBrush" Value="#8B5CF6" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
@@ -157,9 +136,9 @@
   </Style>
 
   <Style x:Key="GhostButton" TargetType="Button">
-    <Setter Property="Foreground" Value="{StaticResource Text2Brush}" />
-    <Setter Property="Background" Value="#120C20" />
-    <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="#34383F" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Padding" Value="13,8" />
@@ -174,12 +153,12 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="border" Property="Background" Value="#1A112B" />
-              <Setter TargetName="border" Property="BorderBrush" Value="#3A2A5C" />
+              <Setter TargetName="border" Property="Background" Value="#191D23" />
+              <Setter TargetName="border" Property="BorderBrush" Value="#34383F" />
               <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="border" Property="Background" Value="#0F0A19" />
+              <Setter TargetName="border" Property="Background" Value="#101216" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter TargetName="border" Property="Opacity" Value="0.42" />
@@ -206,16 +185,16 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="2">
+          <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="0">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="border" Property="Background" Value="#1A1129" />
+              <Setter TargetName="border" Property="Background" Value="#16181D" />
               <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="border" Property="Background" Value="#24183A" />
+              <Setter TargetName="border" Property="Background" Value="#1A1D22" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -226,8 +205,8 @@
   <Style x:Key="CloseButton" TargetType="Button" BasedOn="{StaticResource WindowButton}">
     <Style.Triggers>
       <Trigger Property="IsMouseOver" Value="True">
-        <Setter Property="Background" Value="#3A1620" />
-        <Setter Property="Foreground" Value="#FF9CA6" />
+        <Setter Property="Background" Value="#3A1D21" />
+        <Setter Property="Foreground" Value="#F87171" />
       </Trigger>
     </Style.Triggers>
   </Style>
@@ -248,7 +227,7 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter Property="Foreground" Value="#D8C4FF" />
+              <Setter Property="Foreground" Value="#C4B5FD" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Opacity" Value="0.35" />
@@ -263,16 +242,16 @@
   <Style x:Key="ScoreProgress" TargetType="ProgressBar">
     <Setter Property="Height" Value="6" />
     <Setter Property="Maximum" Value="100" />
-    <Setter Property="Background" Value="#1A1228" />
+    <Setter Property="Background" Value="#1A1D22" />
     <Setter Property="Foreground" Value="{StaticResource GreenBrush}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ProgressBar">
-          <Border Background="{TemplateBinding Background}" CornerRadius="2" ClipToBounds="True">
+          <Border Background="{TemplateBinding Background}" CornerRadius="0" ClipToBounds="True">
             <Grid x:Name="PART_Track">
               <Border x:Name="PART_Indicator" HorizontalAlignment="Left"
-                      Background="{TemplateBinding Foreground}" CornerRadius="2" />
+                      Background="{TemplateBinding Foreground}" CornerRadius="0" />
             </Grid>
           </Border>
         </ControlTemplate>
@@ -296,7 +275,7 @@
                 <Thumb>
                   <Thumb.Template>
                     <ControlTemplate TargetType="Thumb">
-                      <Border Background="#2A1D40" CornerRadius="99" Margin="2,2" />
+                      <Border Background="#262A31" CornerRadius="99" Margin="2,2" />
                     </ControlTemplate>
                   </Thumb.Template>
                 </Thumb>
@@ -312,9 +291,9 @@
   </Style>
 
   <Style TargetType="ToolTip">
-    <Setter Property="Background" Value="#1B122B" />
+    <Setter Property="Background" Value="#14171C" />
     <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-    <Setter Property="BorderBrush" Value="#3A2A5C" />
+    <Setter Property="BorderBrush" Value="#34383F" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Padding" Value="8,6" />
     <Setter Property="FontSize" Value="11" />

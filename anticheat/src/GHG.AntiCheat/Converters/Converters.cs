@@ -8,20 +8,20 @@ namespace GHG.AntiCheat.Converters;
 
 internal static class Palette
 {
-    public static readonly Brush Green = Freeze("#6DFFB0");
-    public static readonly Brush GreenSoft = Freeze("#19683F");
-    public static readonly Brush Blue = Freeze("#5CB8FF");
-    public static readonly Brush BlueSoft = Freeze("#1A3D5C");
-    public static readonly Brush Amber = Freeze("#FFC857");
-    public static readonly Brush AmberSoft = Freeze("#6B5220");
-    public static readonly Brush Orange = Freeze("#FF974D");
-    public static readonly Brush OrangeSoft = Freeze("#663A18");
-    public static readonly Brush Red = Freeze("#FF5C6C");
-    public static readonly Brush RedSoft = Freeze("#6B2029");
-    public static readonly Brush Violet = Freeze("#AB7BFF");
-    public static readonly Brush VioletSoft = Freeze("#3A2460");
-    public static readonly Brush Muted = Freeze("#827A94");
-    public static readonly Brush Text = Freeze("#F2EFFA");
+    public static readonly Brush Green = Freeze("#4ADE80");
+    public static readonly Brush GreenSoft = Freeze("#183225");
+    public static readonly Brush Blue = Freeze("#60A5FA");
+    public static readonly Brush BlueSoft = Freeze("#17293A");
+    public static readonly Brush Amber = Freeze("#F5B544");
+    public static readonly Brush AmberSoft = Freeze("#3A2E16");
+    public static readonly Brush Orange = Freeze("#FB923C");
+    public static readonly Brush OrangeSoft = Freeze("#3A2716");
+    public static readonly Brush Red = Freeze("#F87171");
+    public static readonly Brush RedSoft = Freeze("#3A1D21");
+    public static readonly Brush Violet = Freeze("#A78BFA");
+    public static readonly Brush VioletSoft = Freeze("#2A2140");
+    public static readonly Brush Muted = Freeze("#70757E");
+    public static readonly Brush Text = Freeze("#F1F2F4");
 
     private static Brush Freeze(string hex)
     {
