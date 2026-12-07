@@ -20,31 +20,27 @@ public sealed class ServerBridgeService
         var cstrike = Path.Combine(root, "cstrike");
         if (!Directory.Exists(cstrike)) return false;
 
-        var ok = false;
-        foreach (var fileName in new[] { "config.cfg" })
+        var path = Path.Combine(cstrike, "config.cfg");
+
+        try
         {
-            var path = Path.Combine(cstrike, fileName);
-            try
-            {
-                var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
+            var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
 
-                lines.RemoveAll(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""));
+            lines.RemoveAll(l => l.Contains(Marker) || l.Contains("setinfo \"ghg\""));
 
-                lines.Add(Marker);
-                lines.Add(ConfigLine);
+            lines.Add(Marker);
+            lines.Add(ConfigLine);
 
-                File.WriteAllLines(path, lines);
-                AppLogger.Info("server-plugin", $"Verificacion escrita en: {path}");
-                if (!_writtenPaths.Contains(path)) _writtenPaths.Add(path);
-                ok = true;
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warn("server-plugin", $"No se pudo escribir {path}", ex);
-            }
+            File.WriteAllLines(path, lines);
+            AppLogger.Info("server-plugin", $"Verificacion escrita en: {path}");
+            if (!_writtenPaths.Contains(path)) _writtenPaths.Add(path);
+            return true;
         }
-
-        return ok;
+        catch (Exception ex)
+        {
+            AppLogger.Warn("server-plugin", $"No se pudo escribir {path}", ex);
+            return false;
+        }
     }
 
     public void RemoveVerificationFile()
