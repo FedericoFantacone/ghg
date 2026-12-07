@@ -809,6 +809,7 @@ main { position: relative; z-index: 2; }
 }
 
 .tag-hot { color: var(--violet-2); border-color: rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.07); }
+.tag-cool { color: #67e8f9; border-color: rgba(103, 232, 249, 0.35); background: rgba(103, 232, 249, 0.07); }
 
 .server-map-block { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 

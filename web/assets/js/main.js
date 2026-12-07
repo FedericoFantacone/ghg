@@ -259,8 +259,6 @@
 
   let latestDataAt = 0;
   let hasData = false;
-  let autoOpened = false;
-  let userToggled = false;
 
   const parseTime = (value) => {
     const time = Date.parse(value || "");
@@ -280,13 +278,11 @@
       .map((name) => name.trim());
   };
 
-  const previewText = (server, names) => {
+  const previewText = (server) => {
     if (!server) return "Sin datos del servidor";
     if (server.stale) return "Sin señal del servidor";
     if (server.players <= 0) return "Servidor vacío · entrá y arrancá";
-    if (!names.length) return `${server.players} conectados · nombres no disponibles`;
-    const visible = names.slice(0, 3).join(", ");
-    return names.length > 3 ? `${visible} +${names.length - 3}` : visible;
+    return "Click para ver jugadores";
   };
 
   const rosterNode = (server, names) => {
@@ -380,7 +376,7 @@
     if (max) max.textContent = `/ ${Number(server.maxPlayers) > 0 ? server.maxPlayers : "—"}`;
     if (bar) setBar(bar, online ? server.players : 0, server.maxPlayers);
     if (map) map.textContent = server.map || "—";
-    if (preview) preview.textContent = previewText(server, names);
+    if (preview) preview.textContent = previewText(server);
     if (ping) {
       ping.textContent = Number.isFinite(Number(server.ping)) ? `${server.ping} ms` : "—";
     }
@@ -471,25 +467,6 @@
       serverCards.forEach((card) => renderCard(card, byAddress.get(card.dataset.live)));
       renderPanel(byAddress);
 
-      // Mostrar la lista de la sala más llena sin obligar a un clic.
-      if (!autoOpened && !userToggled && window.matchMedia("(min-width: 940px)").matches) {
-        const candidates = serverCards
-          .filter((card) => card.classList.contains("is-online"))
-          .map((card) => ({
-            card,
-            players: Number(card.querySelector(".live-count")?.textContent) || 0,
-          }))
-          .filter((entry) => entry.players > 0)
-          .sort((a, b) => b.players - a.players);
-
-        if (candidates.length) {
-          const target = candidates[0].card;
-          target.classList.add("open");
-          target.querySelector(".server-summary")?.setAttribute("aria-expanded", "true");
-          autoOpened = true;
-        }
-      }
-
       latestDataAt = servers.reduce((newest, server) => {
         const time = parseTime(server?.updatedAt);
         return time > newest ? time : newest;
@@ -521,7 +498,6 @@
     if (!summary) return;
 
     summary.addEventListener("click", () => {
-      userToggled = true;
       const isOpen = card.classList.toggle("open");
       summary.setAttribute("aria-expanded", String(isOpen));
     });
