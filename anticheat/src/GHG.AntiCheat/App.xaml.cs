@@ -10,32 +10,7 @@ public partial class App : Application
     private const string SingleInstanceName = @"Local\GHG.AntiCheat.SingleInstance";
     private Mutex? _singleInstance;
 
-    private MonitoringService? _monitor;
-
-    protected override void OnExit(ExitEventArgs e)
-    {
-        try
-        {
-            if (Current?.MainWindow is MainWindow mw)
-                mw.DisposeViewModel();
-        }
-        catch { /* best effort */ }
-
-        try
-        {
-            _singleInstance?.ReleaseMutex();
-        }
-        catch (ApplicationException)
-        {
-            // Not owned by this thread (e.g. startup was rejected).
-        }
-        finally
-        {
-            _singleInstance?.Dispose();
-        }
-
-        base.OnExit(e);
-    }
+    protected override void OnStartup(StartupEventArgs e)
     {
         _singleInstance = new Mutex(true, SingleInstanceName, out var created);
         if (!created)
