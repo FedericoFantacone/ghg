@@ -782,13 +782,44 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         if (users is null)
         {
-            OnlineUsersStatus = "No se pudo conectar con el servidor.";
+            OnlineUsers.Clear();
+            var localName = IsGameOnline && !string.IsNullOrWhiteSpace(PlayerNameText) && PlayerNameText != "—"
+                ? PlayerNameText
+                : WindowsUser;
+
+            OnlineUsers.Add(new OnlineUser
+            {
+                Name = localName,
+                Status = SecurityLevelText,
+                Score = SecurityScore,
+                GameFound = IsGameOnline,
+                Installation = InstallationText,
+                LastSeen = DateTimeOffset.Now
+            });
+
+            OnlineUsersCountText = "1";
+            OnlineUsersStatus = "Modo local · se muestra solo tu sesión. El backend no está disponible.";
             return;
         }
 
         OnlineUsers.Clear();
         foreach (var user in users.OrderByDescending(u => u.GameFound).ThenBy(u => u.Name, StringComparer.OrdinalIgnoreCase))
             OnlineUsers.Add(user);
+
+        if (IsGameOnline && !string.IsNullOrWhiteSpace(PlayerNameText) && PlayerNameText != "—" &&
+            !OnlineUsers.Any(u => string.Equals(u.Name, PlayerNameText, StringComparison.OrdinalIgnoreCase)))
+        {
+            OnlineUsers.Insert(0, new OnlineUser
+            {
+                Name = PlayerNameText,
+                Status = SecurityLevelText,
+                Score = SecurityScore,
+                GameFound = true,
+                Installation = InstallationText,
+                LastSeen = DateTimeOffset.Now
+            });
+            users = users.Append(OnlineUsers[0]).ToList();
+        }
 
         OnlineUsersCountText = users.Count.ToString();
         OnlineUsersStatus = users.Count == 0

@@ -13,6 +13,28 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Verificación extra además del mutex: una instancia elevada puede
+        // impedir el acceso al mutex desde otra integridad.
+        try
+        {
+            var running = System.Diagnostics.Process.GetProcessesByName("GHG.AntiCheat")
+                .Any(p => p.Id != Environment.ProcessId);
+            if (running)
+            {
+                MessageBox.Show(
+                    "GHG AntiCheat ya está abierto. Revisá el ícono en la bandeja del sistema.",
+                    "GHG AntiCheat",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                Shutdown();
+                return;
+            }
+        }
+        catch
+        {
+            // Si no se puede comprobar, seguir con el mutex.
+        }
+
         _singleInstance = new Mutex(true, SingleInstanceName, out var created);
         if (!created)
         {

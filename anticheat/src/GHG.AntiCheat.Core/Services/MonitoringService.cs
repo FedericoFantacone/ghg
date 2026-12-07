@@ -312,8 +312,7 @@ public sealed class MonitoringService : IDisposable
 
             if (game.Found && moduleResult.CouldNotReadModules)
             {
-                // Not elevated = permission hint, not a security threat.
-                var level = EnvironmentInfo.IsElevated() ? SecurityLevel.Suspicious : SecurityLevel.Info;
+                var level = SecurityLevel.Info;
                 findings.Add(new Finding(
                     "MODULE_ACCESS_DENIED",
                     "No se pudieron leer los módulos del juego",
