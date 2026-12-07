@@ -53,7 +53,7 @@ new bool:g_reportQueued
 
 public plugin_init()
 {
-    register_plugin("GHG AntiCheat", "1.1.0", "Gran Hermano Gaming")
+    register_plugin("GHG AntiCheat", "1.1.1", "Gran Hermano Gaming")
 
     g_tInfo = TrieCreate()
 
@@ -75,10 +75,7 @@ public plugin_init()
     register_clcmd("say_team /obligar", "cmdObligar")
     register_srvcmd("ghg_mode", "cmdGGMode")
 
-    // Primer reporte a los 20s y luego cada 45s.
-    set_task(20.0, "TaskReport")
-    set_task(REPORT_PERIOD, "TaskReport", _, _, _, "b")
-
+    // Se imprime antes de set_task para confirmar que la build nueva cargó.
     new reportAddress[64]
     new embeddedAddress[64] = GHG_SERVER_ADDRESS
     if (embeddedAddress[0])
@@ -87,11 +84,15 @@ public plugin_init()
         get_cvar_string("ghg_status_address", reportAddress, charsmax(reportAddress))
 
     if (reportAddress[0])
-        server_print("[GHG] Plugin v1.1.0 cargado | Modo: %d | Reporte: %s",
+        server_print("[GHG] BUILD 1.1.1 | Modo: %d | Reporte: %s",
             get_cvar_num("ghg_mode"), reportAddress)
     else
-        server_print("[GHG] Plugin v1.1.0 cargado | Modo: %d | Reporte: SIN CONFIGURAR",
+        server_print("[GHG] BUILD 1.1.1 | Modo: %d | Reporte: SIN CONFIGURAR",
             get_cvar_num("ghg_mode"))
+
+    // Primer reporte a los 20s y luego cada 45s.
+    set_task(20.0, "TaskReport", 0)
+    set_task(REPORT_PERIOD, "TaskReport", 0, "", 0, "b")
 }
 
 public plugin_end()

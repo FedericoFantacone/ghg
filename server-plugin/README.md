@@ -1,4 +1,4 @@
-# Plugin AMXX · GHG AntiCheat
+# Plugin AMXX Â· GHG AntiCheat
 
 Plugin para servidores de Counter-Strike 1.6 con AMX Mod X. Hace tres cosas:
 
@@ -8,12 +8,12 @@ Plugin para servidores de Counter-Strike 1.6 con AMX Mod X. Hace tres cosas:
 
 ## Archivos
 
-| Archivo | Descripción |
+| Archivo | DescripciÃ³n |
 | --- | --- |
-| `ghg_anticheat.sma` | Código fuente |
+| `ghg_anticheat.sma` | CÃ³digo fuente |
 | `ghg_anticheat.amxx` | Compilado con AMX Mod X 1.9.0.5294 |
 
-## Instalación (build por servidor)
+## InstalaciÃ³n (build por servidor)
 
 El paquete `GHG-Plugin-Servidores/MIX N/ghg_anticheat.amxx` ya trae embebidas la IP:puerto y la API key de ese servidor. No necesita `.cfg` ni `exec`.
 
@@ -28,58 +28,58 @@ cstrike/addons/amxmodx/plugins/ghg_anticheat.amxx
 3. Verificar en consola:
 
 ```text
-[GHG] Plugin v1.1.0 cargado | Modo: 2
+[GHG] BUILD 1.1.1 | Modo: 2 | Reporte: 45.235.99.18:27016
 ```
 
 4. Abrir la web y comprobar que aparece la lista de jugadores con frags.
 
-El archivo `server-plugin/ghg_anticheat.amxx` del repositorio es la build **configurable** (sin IP ni key embebidas). Esa variante sí usa `ghg_status_address` y `ghg_status_key` por cvar o por `ghg_status.cfg`.
+El archivo `server-plugin/ghg_anticheat.amxx` del repositorio es la build **configurable** (sin IP ni key embebidas). Esa variante sÃ­ usa `ghg_status_address` y `ghg_status_key` por cvar o por `ghg_status.cfg`.
 
-Si ya existía un `ghg_status.cfg` o un `exec` en `amxx.cfg`, las builds por servidor los ignoran para la IP y la key, así que no interfieren.
+Si ya existÃ­a un `ghg_status.cfg` o un `exec` en `amxx.cfg`, las builds por servidor los ignoran para la IP y la key, asÃ­ que no interfieren.
 
 ## Cvars
 
-| Cvar | Default | Descripción |
+| Cvar | Default | DescripciÃ³n |
 | --- | --- | --- |
-| `ghg_mode` | `2` | `0` desactivado · `1` obligatorio · `2` opcional |
+| `ghg_mode` | `2` | `0` desactivado Â· `1` obligatorio Â· `2` opcional |
 | `ghg_download_url` | `https://ghg.liminal-code.com/#descargar` | URL mostrada a los jugadores |
 | `ghg_prefix` | `[GHG]` | Etiqueta de los mensajes |
 | `ghg_status_report` | `1` | `0` desactiva el reporte de jugadores |
 | `ghg_status_host` | `api.ghg.liminal-code.com` | Host del backend |
 | `ghg_status_port` | `80` | Puerto HTTP del backend |
-| `ghg_status_address` | vacío | IP:puerto pública del servidor (obligatorio) |
-| `ghg_status_key` | vacío | API key del backend (obligatoria para reportar) |
+| `ghg_status_address` | vacÃ­o | IP:puerto pÃºblica del servidor (obligatorio) |
+| `ghg_status_key` | vacÃ­o | API key del backend (obligatoria para reportar) |
 
 ## Comandos
 
-| Comando | Acceso | Descripción |
+| Comando | Acceso | DescripciÃ³n |
 | --- | --- | --- |
 | `say /ghg` | Todos | Estado del anticheat y lista de jugadores |
 | `say /anticheat` | Todos | Alias de `/ghg` |
-| `say /obligar` | `ADMIN_KICK` | Menú para obligar o liberar a un jugador |
+| `say /obligar` | `ADMIN_KICK` | MenÃº para obligar o liberar a un jugador |
 | `ghg_mode <0\|1\|2>` | Consola del servidor | Cambia el modo |
 
-## Cómo funciona la verificación
+## CÃ³mo funciona la verificaciÃ³n
 
 1. La app escribe `setinfo "ghg" "1"` en `cstrike/config.cfg` al iniciar.
 2. Al entrar un jugador, el servidor lee ese valor con `get_user_info`.
-3. También se conserva el método de `torneo.sma`: se envía `alias` al cliente y se escucha `ghg_verify` en `client_command`.
-4. Si no verificó:
+3. TambiÃ©n se conserva el mÃ©todo de `torneo.sma`: se envÃ­a `alias` al cliente y se escucha `ghg_verify` en `client_command`.
+4. Si no verificÃ³:
    - modo `1`: expulsa;
    - modo `2`: avisa a todos y recuerda al jugador;
-   - si está obligado con `/obligar`, se expulsa sin importar el modo.
+   - si estÃ¡ obligado con `/obligar`, se expulsa sin importar el modo.
 5. Los jugadores No-Steam se omiten del filtro (pasan libres).
 
 La lista de obligados se guarda en `amxmodx/logs/ghg_obligados.log`.
 
-## Cómo funciona el reporte en vivo
+## CÃ³mo funciona el reporte en vivo
 
-- Cada **45 segundos** el plugin envía un `POST` HTTP a `/api/v1/servers/players` con:
+- Cada **45 segundos** el plugin envÃ­a un `POST` HTTP a `/api/v1/servers/players` con:
   `address`, `hostname`, `map`, `maxPlayers` y la lista `{ name, frags }`.
-- También envía un reporte **2 segundos después** de que alguien entra o sale.
-- No abre puertos en el servidor de juego: es una conexión saliente a Cloudflare por el puerto 80.
+- TambiÃ©n envÃ­a un reporte **2 segundos despuÃ©s** de que alguien entra o sale.
+- No abre puertos en el servidor de juego: es una conexiÃ³n saliente a Cloudflare por el puerto 80.
 - La web consulta `/api/v1/servers` cada 15 segundos.
-- Si el plugin no está configurado, la web muestra igual el conteo que obtiene el puente A2S.
+- Si el plugin no estÃ¡ configurado, la web muestra igual el conteo que obtiene el puente A2S.
 
 ## Compilar
 
@@ -89,16 +89,17 @@ Con el compilador de AMX Mod X 1.9.0 (`amxxpc.exe`):
 amxxpc.exe ghg_anticheat.sma
 ```
 
-Los includes tienen que corresponder a AMX Mod X **1.9.0.5294**, que es la versión que corre el servidor. Un plugin compilado con 1.10 puede cargar mal o fallar en ejecución con errores como `Function is not present` o `TrieSetCell`.
+Los includes tienen que corresponder a AMX Mod X **1.9.0.5294**, que es la versiÃ³n que corre el servidor. Un plugin compilado con 1.10 puede cargar mal o fallar en ejecuciÃ³n con errores como `Function is not present` o `TrieSetCell`.
 
-## Límites de seguridad
+## LÃ­mites de seguridad
 
-- La verificación es de **presencia**, no criptográfica. Un cliente podría escribir el mismo `setinfo` sin usar la app.
-- El análisis real lo hace `GHG.AntiCheat.exe` y lo reporta al backend.
-- El plugin no puede detectar cheats por sí solo ni impedir que un jugador cierre el anticheat después de verificar.
-- Para exigir que la app esté abierta en todo momento haría falta un canal dentro de `hl.exe`, con riesgo de VAC en Steam.
+- La verificaciÃ³n es de **presencia**, no criptogrÃ¡fica. Un cliente podrÃ­a escribir el mismo `setinfo` sin usar la app.
+- El anÃ¡lisis real lo hace `GHG.AntiCheat.exe` y lo reporta al backend.
+- El plugin no puede detectar cheats por sÃ­ solo ni impedir que un jugador cierre el anticheat despuÃ©s de verificar.
+- Para exigir que la app estÃ© abierta en todo momento harÃ­a falta un canal dentro de `hl.exe`, con riesgo de VAC en Steam.
 
 ## Referencia
 
-El flujo de verificación está inspirado en `torneo.sma` (`client_cmd(id, "alias")` + `client_command`), adaptado a GHG AntiCheat con menús, modo obligatorio, registro de obligados y reporte de jugadores en vivo.
+El flujo de verificaciÃ³n estÃ¡ inspirado en `torneo.sma` (`client_cmd(id, "alias")` + `client_command`), adaptado a GHG AntiCheat con menÃºs, modo obligatorio, registro de obligados y reporte de jugadores en vivo.
+
 
