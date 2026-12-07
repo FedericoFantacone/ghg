@@ -231,11 +231,11 @@
                     BorderThickness="1" CornerRadius="12" Padding="13,12">
               <Grid>
                 <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="76" />
+                  <ColumnDefinition Width="64" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Width="72" Height="44" CornerRadius="10" ClipToBounds="True" Background="#1C132E">
-                  <Image Source="Assets/ghg-mark.png" Stretch="Uniform" Margin="8,11" />
+                <Border Width="60" Height="40" CornerRadius="9" ClipToBounds="True" Background="#1C132E">
+                  <Image Source="Assets/ghg-mark.png" Stretch="Uniform" Margin="6,10" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
                   <TextBlock Text="Gran Hermano" Style="{StaticResource DisplayText}" FontSize="13" />
@@ -319,11 +319,11 @@
                       BorderThickness="1" CornerRadius="10" Padding="11,9">
                 <Grid>
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="68" />
+                    <ColumnDefinition Width="52" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Width="64" Height="30" CornerRadius="7" Background="#1B1230" VerticalAlignment="Center">
-                    <Image Source="Assets/ghg-mark.png" Stretch="Uniform" Margin="6,4" />
+                  <Border Width="48" Height="26" CornerRadius="6" Background="#1B1230" VerticalAlignment="Center">
+                    <Image Source="Assets/ghg-mark.png" Stretch="Uniform" Margin="4,5" />
                   </Border>
                   <StackPanel Grid.Column="1" Margin="9,0,0,0">
                     <TextBlock Text="{Binding VersionText}" FontSize="10.5" FontWeight="SemiBold"
