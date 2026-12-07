@@ -31,7 +31,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="bg" CornerRadius="9" Background="Transparent" Padding="10,8">
+            <Border x:Name="bg" CornerRadius="3" Background="Transparent" Padding="10,8">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="4" />
@@ -79,7 +79,7 @@
           <TextBlock Text="{Binding TimeText}" Style="{StaticResource MonoText}"
                      HorizontalAlignment="Right" Foreground="{StaticResource Text2Brush}" />
           <Border Background="{Binding Severity, Converter={StaticResource SeveritySoftBrush}}"
-                  CornerRadius="5" Padding="5,1" Margin="0,3,0,0" HorizontalAlignment="Right">
+                  CornerRadius="2" Padding="5,1" Margin="0,3,0,0" HorizontalAlignment="Right">
             <TextBlock Text="{Binding SeverityText}" FontSize="8" FontWeight="Bold"
                        Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
           </Border>
@@ -90,14 +90,14 @@
     <!-- ============================ Finding template ============================ -->
     <DataTemplate x:Key="FindingTemplate">
       <Border Background="#0D0817" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
-              CornerRadius="9" Padding="11,9" Margin="0,0,0,6">
+              CornerRadius="3" Padding="11,9" Margin="0,0,0,6">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <Border Background="{Binding Level, Converter={StaticResource SecuritySoftBrush}}"
-                  CornerRadius="6" Padding="6,2" VerticalAlignment="Top" Margin="0,1,10,0">
+                  CornerRadius="2" Padding="6,2" VerticalAlignment="Top" Margin="0,1,10,0">
             <TextBlock Text="{Binding Level}" FontSize="8.5" FontWeight="Bold"
                        Foreground="{Binding Level, Converter={StaticResource SecurityBrush}}" />
           </Border>
@@ -114,7 +114,7 @@
     <!-- ============================ Module template ============================ -->
     <DataTemplate x:Key="ModuleTemplate">
       <Border Background="#0D0817" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
-              CornerRadius="9" Padding="11,9" Margin="0,0,0,6">
+              CornerRadius="3" Padding="11,9" Margin="0,0,0,6">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -189,7 +189,7 @@
         </Grid.ColumnDefinitions>
 
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-          <Border Width="88" Height="28" CornerRadius="6" ClipToBounds="True" Background="#160F25">
+          <Border Width="88" Height="28" CornerRadius="2" ClipToBounds="True" Background="#160F25">
             <Image Source="Assets/ghg-mark.png" Stretch="Uniform" Margin="6,2" />
           </Border>
           <TextBlock Text="GHG" Style="{StaticResource DisplayText}" FontSize="13" Margin="9,0,0,0"
@@ -228,13 +228,13 @@
             </Grid.RowDefinitions>
 
             <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeBrush}"
-                    BorderThickness="1" CornerRadius="12" Padding="13,12">
+                    BorderThickness="1" CornerRadius="4" Padding="13,12">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="64" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Width="60" Height="40" CornerRadius="9" ClipToBounds="True" Background="#1C132E">
+                <Border Width="60" Height="40" CornerRadius="3" ClipToBounds="True" Background="#1C132E">
                   <Image Source="Assets/ghg-mark.png" Stretch="Uniform" Margin="6,10" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
@@ -299,7 +299,7 @@
 
             <StackPanel Grid.Row="4">
               <Border Background="#0E0918" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
-                      CornerRadius="10" Padding="11,9" Margin="0,0,0,10">
+                      CornerRadius="3" Padding="11,9" Margin="0,0,0,10">
                 <Grid>
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -323,13 +323,13 @@
               </Border>
 
               <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource StrokeBrush}"
-                      BorderThickness="1" CornerRadius="10" Padding="11,9">
+                      BorderThickness="1" CornerRadius="3" Padding="11,9">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="52" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <Border Width="48" Height="26" CornerRadius="6" Background="#1B1230" VerticalAlignment="Center">
+                  <Border Width="48" Height="26" CornerRadius="2" Background="#1B1230" VerticalAlignment="Center">
                     <Image Source="Assets/ghg-mark.png" Stretch="Uniform" Margin="4,5" />
                   </Border>
                   <StackPanel Grid.Column="1" Margin="9,0,0,0">
@@ -373,7 +373,7 @@
               </Grid>
 
               <!-- Notificacion (online / conexion) -->
-              <Border Background="#12301F" BorderBrush="#2E7D57" BorderThickness="1" CornerRadius="10"
+              <Border Background="#12301F" BorderBrush="#2E7D57" BorderThickness="1" CornerRadius="3"
                       Padding="14,10" Margin="0,0,0,14"
                       Visibility="{Binding NotificationVisible, Converter={StaticResource BoolToVis}}">
                 <StackPanel Orientation="Horizontal">
@@ -384,7 +384,7 @@
               </Border>
 
               <!-- Hero + side status -->
-              <Border CornerRadius="16" BorderBrush="#38215E" BorderThickness="1" Padding="22"
+              <Border CornerRadius="4" BorderBrush="#38215E" BorderThickness="1" Padding="22"
                       Background="{StaticResource HeroGlowBrush}" Margin="0,0,0,14">
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -428,7 +428,7 @@
 
                   <StackPanel Grid.Column="1" Width="238" Margin="26,0,0,0" VerticalAlignment="Center">
                     <Border Background="#170F27" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
-                            CornerRadius="10" Padding="12,10" Margin="0,0,0,7">
+                            CornerRadius="3" Padding="12,10" Margin="0,0,0,7">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="*" />
@@ -446,7 +446,7 @@
                     </Border>
 
                     <Border Background="#170F27" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
-                            CornerRadius="10" Padding="12,10" Margin="0,0,0,7">
+                            CornerRadius="3" Padding="12,10" Margin="0,0,0,7">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="*" />
@@ -461,7 +461,7 @@
                     </Border>
 
                     <Border Background="#170F27" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
-                            CornerRadius="10" Padding="12,10">
+                            CornerRadius="3" Padding="12,10">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="*" />
@@ -478,7 +478,7 @@
                     </Border>
 
                     <Border Background="#170F27" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
-                            CornerRadius="10" Padding="12,10" Margin="0,7,0,0">
+                            CornerRadius="3" Padding="12,10" Margin="0,7,0,0">
                       <StackPanel>
                         <TextBlock Text="JUGADOR" Style="{StaticResource SectionLabel}" />
                         <TextBlock Text="{Binding PlayerNameText}" FontSize="12" FontWeight="SemiBold"
@@ -526,7 +526,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal">
-                      <Border Width="34" Height="34" CornerRadius="9" Background="#1B1230" Margin="0,0,10,0">
+                      <Border Width="34" Height="34" CornerRadius="3" Background="#1B1230" Margin="0,0,10,0">
                         <TextBlock Text="✛" FontSize="15" Foreground="{StaticResource Violet2Brush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
@@ -871,7 +871,7 @@
 
           <!-- Update banner -->
           <Border VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,22,18"
-                  CornerRadius="11" Background="#1C1230" BorderBrush="#3B2366" BorderThickness="1"
+                  CornerRadius="4" Background="#1C1230" BorderBrush="#3B2366" BorderThickness="1"
                   Padding="13,10" Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="Nueva versión disponible" FontSize="11.5" Foreground="{StaticResource Text2Brush}"

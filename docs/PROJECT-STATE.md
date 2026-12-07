@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.2` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.2, 61.335.244 bytes |
-| SHA-256 cliente 1.0.2 | `2D9B0CFAD595D0BBDAA4B99A9DEC64E1512264E581689A85F1C252EE30B4F48F` |
+| Release actual | `v1.0.3` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.3, 61.479.622 bytes |
+| SHA-256 cliente 1.0.3 | `C18579CF1A5AAE89916A18EFE7723DF37C075579DF5C944ADFF72C65C326B196` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -301,7 +301,7 @@ Normal: 16 (rival <= 14)
 
 El cliente no debe marcar como cheat la simple presencia de archivos del cliente No-Steam.
 
-Reglas actuales (cliente **1.0.2**, publicado el 2026-12-07):
+Reglas actuales (cliente **1.0.3**, publicado el 2026-12-07):
 
 - Los módulos cargados desde la carpeta de instalación del juego se consideran componentes del cliente (`Clean`), salvo que su nombre coincida con firmas de cheat.
 - Los módulos externos **firmados** se consideran confiables; los no firmados quedan como máximo en `Warning`, no `Suspicious`.
@@ -316,20 +316,22 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.2.0
-61.335.244 bytes
-SHA-256 2D9B0CFAD595D0BBDAA4B99A9DEC64E1512264E581689A85F1C252EE30B4F48F
+versión 1.0.3.0
+61.479.622 bytes
+SHA-256 C18579CF1A5AAE89916A18EFE7723DF37C075579DF5C944ADFF72C65C326B196
 ```
 
-Publicado en GitHub (`v1.0.2`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.2. El plugin AMXX del anticheat **no se tocó**.
+Publicado en GitHub (`v1.0.3`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.3. El plugin AMXX del anticheat **no se tocó**.
+
+Interfaz 1.0.3: los iconos GHG del header, la sidebar y la tarjeta de versión están centrados y con margen (antes el PNG venía descentrado y se veía recortado); el icono de la aplicación es cuadrado y multi-resolución; las tarjetas, paneles y botones usan bordes de **3-4 px** como la web, en lugar de 9-16 px.
 
 `anticheat/publish` puede quedar bloqueado si la app está abierta; este build se generó en `anticheat/publish-next`.
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.2; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.3; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
-- Release en GitHub: `v1.0.2` con asset `GHG-AntiCheat.exe` (61.335.244 bytes).
+- Release en GitHub: `v1.0.3` con asset `GHG-AntiCheat.exe` (61.479.622 bytes).
 - Script de publicación: `scripts/release.ps1`.
 - Guía corta: `docs/RELEASE.md`.
 - **Importante:** el `.exe` de release se compila con la `backendApiKey` real en `appsettings.json` (sin commitearla) y después se revierte el archivo. Sin esa clave, `/reports` y `/heartbeat` devuelven **401** y el panel no recibe datos.
@@ -340,7 +342,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.2 `
+  -Version 1.0.3 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -485,7 +487,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.2 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.3 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat restaurado al binario original de 6.875; se eliminó el plugin separado de Pause Plugins. No recompilar.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -505,6 +507,7 @@ WHERE id = 5;
   - Descarga con fallback a GitHub latest.
 - Limpieza manual de mixes viejos (mirage, dust2, inferno) para dejarlos 5 vs 5 y corregir scores.
 - Cliente 1.0.2 (publicado): deja de marcar DLLs del cliente No-Steam, módulos firmados, memoria privada normal y código parcheado como cheat; mantiene la detección de inyección real (hilos sin respaldo, PE manual, RWX, debugger, breakpoints de hardware). Los hilos sin respaldo ahora deben persistir en dos escaneos para marcar SUSPICIOUS; un pico transitorio de Steam no alerta.
+- Cliente 1.0.3: iconos GHG centrados en header, sidebar y tarjeta de versión, icono de aplicación nuevo y bordes de 3-4 px como la web. Sin cambios en la detección.
 
 ## 16. Documentos relacionados
 
