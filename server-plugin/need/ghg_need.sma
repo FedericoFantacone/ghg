@@ -28,14 +28,14 @@
 
 #pragma dynamic 32768
 
-#define NEED_HOST "api.ghg.liminal-code.com"
+#define NEED_HOST "api.granhermanogaming.com"
 #define NEED_PORT 8080
 #define POLL_PERIOD 5.0
 #define CONNECT_TIMEOUT 10.0
 #define RESPONSE_TIMEOUT 5.0
 
 #if !defined GHG_API_IP
-    #define GHG_API_IP "104.21.66.237"
+    #define GHG_API_IP "104.21.74.198"
 #endif
 
 #if !defined GHG_SERVER_ADDRESS
@@ -68,7 +68,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Need", "1.0.3", "Gran Hermano Gaming")
+    register_plugin("GHG Need", "1.0.4", "Gran Hermano Gaming")
 
     register_cvar("ghg_need_target", "10")
     register_cvar("ghg_need_cooldown", "60")
@@ -94,9 +94,9 @@ public plugin_init()
         get_cvar_string("ghg_need_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-NEED] BUILD 1.0.3 | Servidor: %s | Cola cada 5s", g_address)
+        server_print("[GHG-NEED] BUILD 1.0.4 | Servidor: %s | Cola cada 5s", g_address)
     else
-        server_print("[GHG-NEED] BUILD 1.0.3 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-NEED] BUILD 1.0.4 | Servidor: SIN CONFIGURAR")
 }
 
 public server_frame()

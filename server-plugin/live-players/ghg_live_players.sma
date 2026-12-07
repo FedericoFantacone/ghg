@@ -34,10 +34,10 @@
 #define MAX_REPORT_PLAYERS 40
 #define CONNECT_TIMEOUT 10.0
 
-// IP anycast de Cloudflare para api.ghg.liminal-code.com.
+// IP anycast de Cloudflare para api.granhermanogaming.com.
 // Se usa para conectar sin resolver DNS.
 #if !defined GHG_API_IP
-    #define GHG_API_IP "104.21.66.237"
+    #define GHG_API_IP "104.21.74.198"
 #endif
 
 #if !defined GHG_SERVER_ADDRESS
@@ -63,10 +63,10 @@ new g_response[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Live Players", "1.1.0", "Gran Hermano Gaming")
+    register_plugin("GHG Live Players", "1.1.1", "Gran Hermano Gaming")
 
     register_cvar("ghg_live_enabled", "1")
-    register_cvar("ghg_live_host", "api.ghg.liminal-code.com")
+    register_cvar("ghg_live_host", "api.granhermanogaming.com")
     register_cvar("ghg_live_ip", GHG_API_IP)
     register_cvar("ghg_live_port", "8080")
     register_cvar("ghg_live_address", GHG_SERVER_ADDRESS)
@@ -83,9 +83,9 @@ public plugin_init()
         get_cvar_string("ghg_live_address", address, charsmax(address))
 
     if (address[0])
-        server_print("[GHG-LIVE] BUILD 1.1.0 | Servidor: %s | HTTP no bloqueante", address)
+        server_print("[GHG-LIVE] BUILD 1.1.1 | Servidor: %s | HTTP no bloqueante", address)
     else
-        server_print("[GHG-LIVE] BUILD 1.1.0 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-LIVE] BUILD 1.1.1 | Servidor: SIN CONFIGURAR")
 
     new embeddedKey[96] = GHG_API_KEY
     if (embeddedKey[0])

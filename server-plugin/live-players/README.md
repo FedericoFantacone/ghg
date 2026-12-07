@@ -32,7 +32,7 @@ No tocar la lÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â�
 3. Cambiar de mapa o reiniciar. En consola debe aparecer:
 
 ```text
-[GHG-LIVE] BUILD 1.1.0 | Servidor: 45.235.99.18:27016
+[GHG-LIVE] BUILD 1.1.1 | Servidor: 45.235.99.18:27016
 ```
 
 4. Verificar:
@@ -44,11 +44,11 @@ amx_plugins
 Deben estar los dos, por separado:
 
 ```text
-GHG AntiCheat      1.1.0   running
-GHG Live Players   1.1.0   running
+GHG AntiCheat      1.1.1   running
+GHG Live Players   1.1.1   running
 ```
 
-5. Abrir `https://ghg.liminal-code.com/#servidores`. En menos de 45 segundos aparecen los nombres y frags.
+5. Abrir `https://granhermanogaming.com/#servidores`. En menos de 45 segundos aparecen los nombres y frags.
 
 Para forzar un envÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â­o desde la consola del servidor:
 

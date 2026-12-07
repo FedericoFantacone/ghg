@@ -41,7 +41,7 @@ No tocar las lÃƒÆ’Ã‚Â­neas de `ghg_anticheat.amxx` ni `ghg_live_player
 3. Cambiar de mapa o reiniciar. En consola debe aparecer:
 
 ```text
-[GHG-NEED] BUILD 1.0.3 | Servidor: 45.235.99.18:27016 | Cola cada 5s
+[GHG-NEED] BUILD 1.0.4 | Servidor: 45.235.99.18:27016 | Cola cada 5s
 ```
 
 ## Cvars

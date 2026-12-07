@@ -8,7 +8,13 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-  const API_BASE = (window.GHG_API_BASE || "https://api.ghg.liminal-code.com").replace(/\/+$/, "");
+  const siteHost = window.location.hostname.replace(/^www\./i, "").toLowerCase();
+  const isGhgDomain = siteHost === "granhermanogaming.com" || siteHost.endsWith(".granhermanogaming.com");
+  const defaultApiBase = isGhgDomain
+    ? "https://api.granhermanogaming.com"
+    : "https://api.ghg.liminal-code.com";
+
+  const API_BASE = (window.GHG_API_BASE || defaultApiBase).replace(/\/+$/, "");
 
   /* ----------------------------- Header ----------------------------- */
 

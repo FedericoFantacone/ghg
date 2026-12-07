@@ -9,7 +9,7 @@
  *   API_KEY=tu-clave node server-status-bridge.cjs
  *
  * Variables de entorno:
- *   API_URL   default https://api.ghg.liminal-code.com
+ *   API_URL   default https://api.granhermanogaming.com
  *   API_KEY   requerida (misma API_KEY del Worker)
  *   INTERVAL  default 30000 (ms)
  *   TIMEOUT   default 3000 (ms)
@@ -18,7 +18,7 @@
 
 const dgram = require("node:dgram");
 
-const API_URL = (process.env.API_URL || "https://api.ghg.liminal-code.com").replace(/\/+$/, "");
+const API_URL = (process.env.API_URL || "https://api.granhermanogaming.com").replace(/\/+$/, "");
 const API_KEY = process.env.API_KEY || "";
 const INTERVAL = Math.max(5000, Number(process.env.INTERVAL) || 30000);
 const TIMEOUT = Math.max(500, Number(process.env.TIMEOUT) || 3000);

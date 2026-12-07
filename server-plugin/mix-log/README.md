@@ -42,7 +42,7 @@ ghg_mix_log.amxx
 3. Cambiar de mapa o reiniciar. En consola debe aparecer:
 
 ```text
-[GHG-MIX] BUILD 1.0.0 | Servidor: 45.235.99.18:27016 | Esperando mix
+[GHG-MIX] BUILD 1.0.1 | Servidor: 45.235.99.18:27016 | Esperando mix
 ```
 
 ## Diagnóstico

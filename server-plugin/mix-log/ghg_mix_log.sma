@@ -25,7 +25,7 @@
 
 #pragma dynamic 32768
 
-#define MIX_HOST "api.ghg.liminal-code.com"
+#define MIX_HOST "api.granhermanogaming.com"
 #define MIX_PORT 8080
 #define CHECK_PERIOD 1.0
 #define CONNECT_TIMEOUT 10.0
@@ -37,7 +37,7 @@
 #define MAX_REQUEST 5632
 
 #if !defined GHG_API_IP
-    #define GHG_API_IP "104.21.66.237"
+    #define GHG_API_IP "104.21.74.198"
 #endif
 
 #if !defined GHG_SERVER_ADDRESS
@@ -93,7 +93,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Mix Log", "1.0.0", "Gran Hermano Gaming")
+    register_plugin("GHG Mix Log", "1.0.1", "Gran Hermano Gaming")
 
     register_event("TeamScore", "OnTeamScore", "a")
     register_event("RoundTime", "OnRoundStart", "bc")
@@ -114,9 +114,9 @@ public plugin_init()
         get_cvar_string("ghg_mix_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-MIX] BUILD 1.0.0 | Servidor: %s | Esperando mix", g_address)
+        server_print("[GHG-MIX] BUILD 1.0.1 | Servidor: %s | Esperando mix", g_address)
     else
-        server_print("[GHG-MIX] BUILD 1.0.0 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-MIX] BUILD 1.0.1 | Servidor: SIN CONFIGURAR")
 }
 
 public server_frame()
