@@ -44,8 +44,6 @@ public plugin_init()
     register_cvar("ghg_prefix", "[GHG]");
 
     // Comandos de verificación GHG
-    register_clcmd("say /ghg_verify", "cmdGHGVerify");
-    register_clcmd("say_team /ghg_verify", "cmdGHGVerify");
     register_clcmd("say /ghg", "cmdStatus");
     register_clcmd("say_team /ghg", "cmdStatus");
     register_clcmd("say /anticheat", "cmdStatus");
@@ -114,23 +112,12 @@ public StartCheck(id)
     GetAuthKey(id, key, charsmax(key));
     TrieSetCell(g_verified, key, 0);
 
-    // Solicitud de verificación GHG
-    client_cmd(id, "say /ghg_verify");
+    client_cmd(id, "alias");
 
     set_task(8.0, "ProcessCheck", id);
 }
 
-public cmdGHGVerify(id)
-{
-    if (!is_user_connected(id))
-        return PLUGIN_CONTINUE;
 
-    new key[40];
-    GetAuthKey(id, key, charsmax(key));
-    TrieSetCell(g_verified, key, 1);
-
-    return PLUGIN_HANDLED;
-}
 
 public client_command(id)
 {
