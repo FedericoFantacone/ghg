@@ -1,8 +1,8 @@
 {
-    "version": "1.0.6",
-    "publishedAt": "2026-12-07T23:24:01.398Z",
-    "sha256": "d348a84e5cd795c16b782d388e037702a4af0ea7be691423184cfb32b3c4e054",
-    "notes": "Cliente 1.0.6: líneas y recuadros violetas en el Panel general, sidebar y tarjeta de versión.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.6/GHG-AntiCheat.exe",
-    "size": 61479627
+    "version": "1.0.7",
+    "publishedAt": "2026-12-07T23:28:20.779Z",
+    "sha256": "6beb2cf8fd60e26a56736deeb5a709522973156ab098f16b9631c4a4fabdc5a1",
+    "notes": "Cliente 1.0.7: sin líneas violetas en el recuadro principal ni en el separador.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.7/GHG-AntiCheat.exe",
+    "size": 61479625
 }

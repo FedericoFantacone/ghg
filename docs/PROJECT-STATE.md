@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.6` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.6, 61.479.627 bytes |
-| SHA-256 cliente 1.0.6 | `D348A84E5CD795C16B782D388E037702A4AF0EA7BE691423184CFB32B3C4E054` |
+| Release actual | `v1.0.7` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.7, 61.479.625 bytes |
+| SHA-256 cliente 1.0.7 | `6BEB2CF8FD60E26A56736DEEB5A709522973156AB098F16B9631C4A4FABDC5A1` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -301,7 +301,7 @@ Normal: 16 (rival <= 14)
 
 El cliente no debe marcar como cheat la simple presencia de archivos del cliente No-Steam.
 
-Reglas actuales (cliente **1.0.6**, publicado el 2026-12-07):
+Reglas actuales (cliente **1.0.7**, publicado el 2026-12-07):
 
 - Los módulos cargados desde la carpeta de instalación del juego se consideran componentes del cliente (`Clean`), salvo que su nombre coincida con firmas de cheat.
 - Los módulos externos **firmados** se consideran confiables; los no firmados quedan como máximo en `Warning`, no `Suspicious`.
@@ -316,22 +316,22 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.6.0
-61.479.627 bytes
-SHA-256 D348A84E5CD795C16B782D388E037702A4AF0EA7BE691423184CFB32B3C4E054
+versión 1.0.7.0
+61.479.625 bytes
+SHA-256 6BEB2CF8FD60E26A56736DEEB5A709522973156AB098F16B9631C4A4FABDC5A1
 ```
 
-Publicado en GitHub (`v1.0.6`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.6. El plugin AMXX del anticheat **no se tocó**.
+Publicado en GitHub (`v1.0.7`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.7. El plugin AMXX del anticheat **no se tocó**.
 
-Interfaz 1.0.6: fondo `#08090B`, recuadros oscuros (`#0B0D10`, `#0E1014`, `#12151A`), bordes `#23262C`/`#34383F` y violeta `#8B5CF6` como acento. El Panel general, la tarjeta de marca de la sidebar y la tarjeta de versión llevan líneas/bordes violetas (`#4C2E7A`, líneas de 2 px `#8B5CF6`), y el separador de la sidebar es violeta. Tarjetas, paneles, badges y navegación con esquinas **rectas**; solo los botones de acción conservan 3 px de redondeo. Cuando hay una versión nueva, el **Panel general** muestra un aviso con botón **Actualizar ahora** (y progreso de descarga), sin necesidad de entrar a Ajustes.
+Interfaz 1.0.7: fondo `#08090B`, recuadros oscuros (`#0B0D10`, `#0E1014`, `#12151A`), bordes neutros `#23262C`/`#34383F` y violeta `#8B5CF6` como acento. El recuadro principal y el separador de la sidebar usan borde neutro; quedan recuadros violetas (`#4C2E7A`) solo en la tarjeta de marca, la tarjeta de versión y el aviso de actualización. Tarjetas, paneles, badges y navegación con esquinas **rectas**; solo los botones de acción conservan 3 px de redondeo. Cuando hay una versión nueva, el **Panel general** muestra un aviso con botón **Actualizar ahora** (y progreso de descarga), sin necesidad de entrar a Ajustes.
 
 `anticheat/publish` puede quedar bloqueado si la app está abierta; este build se generó en `anticheat/publish-next`.
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.6; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.7; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
-- Release en GitHub: `v1.0.6` con asset `GHG-AntiCheat.exe` (61.479.627 bytes).
+- Release en GitHub: `v1.0.7` con asset `GHG-AntiCheat.exe` (61.479.625 bytes).
 - Script de publicación: `scripts/release.ps1`.
 - Guía corta: `docs/RELEASE.md`.
 - **Importante:** el `.exe` de release se compila con la `backendApiKey` real en `appsettings.json` (sin commitearla) y después se revierte el archivo. Sin esa clave, `/reports` y `/heartbeat` devuelven **401** y el panel no recibe datos.
@@ -342,7 +342,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.6 `
+  -Version 1.0.7 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -487,7 +487,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.6 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.7 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat restaurado al binario original de 6.875; se eliminó el plugin separado de Pause Plugins. No recompilar.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -511,6 +511,7 @@ WHERE id = 5;
 - Cliente 1.0.4: paleta neutra igual a la web, paneles planos sin degradé violeta, esquinas rectas en tarjetas y navegación, y redondeo de 3 px solo en los botones de acción.
 - Cliente 1.0.5: recuadros más oscuros y aviso de actualización en el Panel general con botón **Actualizar ahora** y progreso de descarga. Sin cambios en la detección.
 - Cliente 1.0.6: líneas y recuadros violetas en el Panel general, la tarjeta de marca de la sidebar y la tarjeta de versión, más separador violeta, siguiendo el estilo de la web.
+- Cliente 1.0.7: quita las líneas violetas del recuadro principal y del separador; mantiene los recuadros violetas de marca, versión y aviso de actualización.
 
 ## 16. Documentos relacionados
 

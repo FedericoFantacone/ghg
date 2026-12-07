@@ -216,7 +216,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar -->
-        <Border Background="{StaticResource SidebarBrush}" BorderBrush="#3A2460"
+        <Border Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource StrokeBrush}"
                 BorderThickness="0,0,1,0">
           <Grid Margin="14,16,14,16">
             <Grid.RowDefinitions>
@@ -322,7 +322,6 @@
                 </Grid>
               </Border>
 
-              <Border Height="2" Background="{StaticResource VioletBrush}" />
               <Border Background="{StaticResource SurfaceBrush}" BorderBrush="#4C2E7A"
                       BorderThickness="1" CornerRadius="0" Padding="11,9">
                 <Grid>
@@ -428,8 +427,7 @@
               </Border>
 
               <!-- Hero + side status -->
-              <Border Height="2" Background="{StaticResource VioletBrush}" />
-              <Border CornerRadius="0" BorderBrush="#4C2E7A" BorderThickness="1" Padding="22"
+              <Border CornerRadius="0" BorderBrush="#34383F" BorderThickness="1" Padding="22"
                       Background="{StaticResource SurfaceBrush}" Margin="0,0,0,14">
                 <Grid>
                   <Grid.ColumnDefinitions>
