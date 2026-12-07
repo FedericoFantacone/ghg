@@ -188,7 +188,7 @@ async function serverStatus(env) {
   try {
     const result = await env.DB.prepare(
       `SELECT address, hostname, map, players, max_players, ping_ms, players_json,
-              players_updated_at, updated_at
+              players_updated_at, score_ct, score_tt, updated_at
          FROM server_status
         ORDER BY address`
     ).all();
@@ -211,6 +211,8 @@ async function serverStatus(env) {
         ping: row.ping_ms === null || row.ping_ms === undefined ? null : Number(row.ping_ms),
         playerList: Array.isArray(playerList) ? playerList : [],
         playersUpdatedAt: row.players_updated_at ?? null,
+        scoreCT: row.score_ct === null || row.score_ct === undefined ? null : Number(row.score_ct),
+        scoreTT: row.score_tt === null || row.score_tt === undefined ? null : Number(row.score_tt),
         updatedAt: row.updated_at,
         stale: !row.updated_at || now - new Date(row.updated_at).getTime() > 120000
       };
@@ -286,22 +288,36 @@ async function receiveServerPlayers(request, env) {
     if (seen.has(key)) continue;
     seen.add(key);
 
-    if (raw && typeof raw === "object" && raw.frags !== undefined && raw.frags !== null) {
-      players.push({ name, frags: clampInt(raw.frags, -9999, 99999) });
-    } else {
-      players.push({ name });
+    const player = { name };
+
+    if (raw && typeof raw === "object") {
+      if (raw.frags !== undefined && raw.frags !== null) {
+        player.frags = clampInt(raw.frags, -9999, 99999);
+      }
+      if (raw.deaths !== undefined && raw.deaths !== null) {
+        player.deaths = clampInt(raw.deaths, 0, 99999);
+      }
+      const team = String(raw.team ?? "").toUpperCase();
+      if (team === "CT" || team === "TT" || team === "SPEC") {
+        player.team = team;
+      }
     }
+
+    players.push(player);
   }
 
   const hostname = clean(body?.hostname, 128) ?? "";
   const map = clean(body?.map, 64) ?? "";
   const maxPlayers = clampInt(body?.maxPlayers, 0, 64);
+  const scoreCT = clampInt(body?.scoreCT, 0, 999);
+  const scoreTT = clampInt(body?.scoreTT, 0, 999);
   const now = new Date().toISOString();
 
   await env.DB.prepare(
     `INSERT INTO server_status
-       (address, hostname, map, players, max_players, players_json, players_updated_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       (address, hostname, map, players, max_players, players_json, players_updated_at,
+        score_ct, score_tt, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(address) DO UPDATE SET
        hostname = CASE WHEN excluded.hostname <> '' THEN excluded.hostname ELSE hostname END,
        map = CASE WHEN excluded.map <> '' THEN excluded.map ELSE map END,
@@ -309,13 +325,15 @@ async function receiveServerPlayers(request, env) {
        players = excluded.players,
        players_json = excluded.players_json,
        players_updated_at = excluded.players_updated_at,
+       score_ct = excluded.score_ct,
+       score_tt = excluded.score_tt,
        updated_at = excluded.updated_at`
   ).bind(
     address, hostname, map, players.length, maxPlayers,
-    JSON.stringify(players), now, now
+    JSON.stringify(players), now, scoreCT, scoreTT, now
   ).run();
 
-  return json({ ok: true, address, players: players.length });
+  return json({ ok: true, address, players: players.length, scoreCT, scoreTT });
 }
 
 function clampInt(value, min, max) {

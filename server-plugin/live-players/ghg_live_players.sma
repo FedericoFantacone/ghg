@@ -1,5 +1,5 @@
 /*
- * GHG Live Players Ã‚Â· plugin AMXX independiente
+ * GHG Live Players Ãƒâ€šÃ‚Â· plugin AMXX independiente
  *
  * Solo reporta nombres y frags de los jugadores al backend de GHG.
  * NO verifica anticheat, NO abre menus, NO kickea y NO toca
@@ -12,7 +12,7 @@
  * Reporta al entrar/salir (con 3s de debounce) y cada 45 segundos.
  *
  * Cvars:
- *   ghg_live_enabled   1 = reportar Ã‚Â· 0 = desactivado
+ *   ghg_live_enabled   1 = reportar Ãƒâ€šÃ‚Â· 0 = desactivado
  *   ghg_live_host      dominio para el header Host
  *   ghg_live_ip        IP de Cloudflare para conectar (sin DNS)
  *   ghg_live_port      puerto HTTP
@@ -55,13 +55,15 @@ new Float:g_socketStart
 new g_request[3584]
 new g_requestLen
 new g_body[3072]
+new g_scoreCT
+new g_scoreTT
 new bool:g_awaitResponse
 new Float:g_responseStart
 new g_response[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Live Players", "1.0.3", "Gran Hermano Gaming")
+    register_plugin("GHG Live Players", "1.1.0", "Gran Hermano Gaming")
 
     register_cvar("ghg_live_enabled", "1")
     register_cvar("ghg_live_host", "api.ghg.liminal-code.com")
@@ -71,6 +73,7 @@ public plugin_init()
     register_cvar("ghg_live_key", GHG_API_KEY)
 
     register_srvcmd("ghg_live_send", "cmdSendReport")
+    register_event("TeamScore", "EventTeamScore", "a")
 
     new address[64]
     new embedded[64] = GHG_SERVER_ADDRESS
@@ -80,9 +83,9 @@ public plugin_init()
         get_cvar_string("ghg_live_address", address, charsmax(address))
 
     if (address[0])
-        server_print("[GHG-LIVE] BUILD 1.0.3 | Servidor: %s | HTTP no bloqueante", address)
+        server_print("[GHG-LIVE] BUILD 1.1.0 | Servidor: %s | HTTP no bloqueante", address)
     else
-        server_print("[GHG-LIVE] BUILD 1.0.3 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-LIVE] BUILD 1.1.0 | Servidor: SIN CONFIGURAR")
 
     new embeddedKey[96] = GHG_API_KEY
     if (embeddedKey[0])
@@ -138,6 +141,17 @@ public client_putinserver(id)
 public client_disconnected(id)
 {
     g_reportPending = true
+}
+
+public EventTeamScore()
+{
+    new team[16]
+    read_data(1, team, charsmax(team))
+
+    if (team[0] == 'C' || team[0] == 'c')
+        g_scoreCT = read_data(2)
+    else
+        g_scoreTT = read_data(2)
 }
 
 public cmdSendReport(id)
@@ -313,8 +327,8 @@ stock BuildReportBody(body[], len, const address[])
     JsonEscape(map, safeMap, charsmax(safeMap))
 
     formatex(body, len,
-        "{^"address^":^"%s^",^"hostname^":^"%s^",^"map^":^"%s^",^"maxPlayers^":%d,^"players^":[",
-        address, safeHost, safeMap, get_maxplayers())
+        "{^"address^":^"%s^",^"hostname^":^"%s^",^"map^":^"%s^",^"maxPlayers^":%d,^"scoreCT^":%d,^"scoreTT^":%d,^"players^":[",
+        address, safeHost, safeMap, get_maxplayers(), g_scoreCT, g_scoreTT)
 
     new players[32], count
     get_players(players, count, "ch")
@@ -331,10 +345,14 @@ stock BuildReportBody(body[], len, const address[])
         if (!name[0])
             continue
 
-        new safeName[96], piece[160]
+        new team[8]
+        GetTeamName(id, team, charsmax(team))
+
+        new safeName[96], piece[256]
         JsonEscape(name, safeName, charsmax(safeName))
-        formatex(piece, charsmax(piece), "%s{^"name^":^"%s^",^"frags^":%d}",
-            total > 0 ? "," : "", safeName, get_user_frags(id))
+        formatex(piece, charsmax(piece),
+            "%s{^"name^":^"%s^",^"frags^":%d,^"deaths^":%d,^"team^":^"%s^"}",
+            total > 0 ? "," : "", safeName, get_user_frags(id), get_user_deaths(id), team)
 
         if (strlen(body) + strlen(piece) + 8 >= len)
             break
@@ -345,6 +363,16 @@ stock BuildReportBody(body[], len, const address[])
 
     add(body, len, "]}")
     return total
+}
+
+stock GetTeamName(id, out[], len)
+{
+    switch (get_user_team(id))
+    {
+        case 1: copy(out, len, "TT")
+        case 2: copy(out, len, "CT")
+        default: copy(out, len, "SPEC")
+    }
 }
 
 stock BuildAddress(out[], len)
@@ -385,5 +413,6 @@ stock JsonEscape(const src[], dest[], len)
     }
     dest[j] = 0
 }
+
 
 

@@ -278,49 +278,126 @@
       .map((name) => name.trim());
   };
 
+  const hasScores = (server) =>
+    server &&
+    server.scoreCT !== null && server.scoreCT !== undefined &&
+    server.scoreTT !== null && server.scoreTT !== undefined &&
+    Number.isFinite(Number(server.scoreCT)) && Number.isFinite(Number(server.scoreTT));
+
   const previewText = (server) => {
     if (!server) return "Sin datos del servidor";
     if (server.stale) return "Sin señal del servidor";
     if (server.players <= 0) return "Servidor vacío · entrá y arrancá";
+    if (hasScores(server)) {
+      return `CT ${server.scoreCT} · ${server.scoreTT} TT · Click para ver`;
+    }
     return "Click para ver jugadores";
   };
 
-  const rosterNode = (server, names) => {
-    if (!server || server.stale) {
-      return `<li class="roster-empty">No hay conexión con este servidor en este momento.</li>`;
-    }
+  const entryName = (entry) => (typeof entry === "string" ? entry : entry?.name);
+  const entryNumber = (entry, key) =>
+    entry && typeof entry === "object" && Number.isFinite(Number(entry[key]))
+      ? String(entry[key])
+      : "—";
 
-    if (!server.players) {
-      return `<li class="roster-empty"><b>Servidor vacío.</b> Sé el primero en entrar.</li>`;
-    }
-
-    const fresh = isFresh(server, "playersUpdatedAt", ROSTER_MAX_AGE);
-    if (!fresh || !names.length) {
-      return `<li class="roster-empty">La lista de nombres no está disponible ahora.<br><b>${server.players}</b> jugador${server.players === 1 ? "" : "es"} conectado${server.players === 1 ? "" : "s"}.</li>`;
-    }
-
-    const entries = Array.isArray(server.playerList) ? server.playerList : [];
-    const sorted = [...entries].sort((a, b) => {
+  const sortByFrags = (entries) =>
+    [...entries].sort((a, b) => {
       const fa = Number(a?.frags);
       const fb = Number(b?.frags);
       return (Number.isFinite(fb) ? fb : -Infinity) - (Number.isFinite(fa) ? fa : -Infinity);
     });
 
-    return sorted
-      .map((entry, index) => {
-        const name = typeof entry === "string" ? entry : entry?.name;
-        if (!name) return "";
-        const frags = entry && typeof entry === "object" && Number.isFinite(Number(entry.frags))
-          ? String(entry.frags)
-          : "—";
-        const top = index === 0 ? " is-top" : "";
-        return `<li class="roster-row${top}">
-          <span class="roster-pos">${String(index + 1).padStart(2, "0")}</span>
-          <span class="roster-name" title="${escapeAttr(name)}">${escapeHtml(name)}</span>
-          <span class="roster-frags">${frags}</span>
-        </li>`;
-      })
-      .join("");
+  const teamKey = (entry) => {
+    const team = String(entry?.team || "").toUpperCase();
+    return team === "CT" || team === "TT" || team === "SPEC" ? team : "SPEC";
+  };
+
+  const teamRow = (entry) => {
+    const name = entryName(entry);
+    if (!name) return "";
+    return `<li class="team-row">
+      <span class="team-player" title="${escapeAttr(name)}">${escapeHtml(name)}</span>
+      <span class="team-k">${entryNumber(entry, "frags")}</span>
+      <span class="team-d">${entryNumber(entry, "deaths")}</span>
+    </li>`;
+  };
+
+  const teamColumn = (team, entries) => `
+    <div class="team-col team-${team.toLowerCase()}">
+      <div class="team-col-head">
+        <span class="team-label">${team}</span>
+        <span class="team-count">${entries.length}</span>
+      </div>
+      <div class="team-col-labels"><span>Jugador</span><span>K</span><span>D</span></div>
+      ${entries.length
+        ? `<ol class="team-list">${entries.map(teamRow).join("")}</ol>`
+        : `<div class="team-empty">Sin jugadores</div>`}
+    </div>`;
+
+  const rosterNode = (server, names) => {
+    if (!server || server.stale) {
+      return `<div class="roster-empty">No hay conexión con este servidor en este momento.</div>`;
+    }
+
+    if (!server.players) {
+      return `<div class="roster-empty"><b>Servidor vacío.</b> Sé el primero en entrar.</div>`;
+    }
+
+    const fresh = isFresh(server, "playersUpdatedAt", ROSTER_MAX_AGE);
+    if (!fresh || !names.length) {
+      return `<div class="roster-empty">La lista de nombres no está disponible ahora.<br><b>${server.players}</b> jugador${server.players === 1 ? "" : "es"} conectado${server.players === 1 ? "" : "s"}.</div>`;
+    }
+
+    const entries = (Array.isArray(server.playerList) ? server.playerList : [])
+      .filter((entry) => entryName(entry));
+
+    const hasTeams = entries.some(
+      (entry) => entry && typeof entry === "object" &&
+        ["CT", "TT", "SPEC"].includes(String(entry.team || "").toUpperCase())
+    );
+
+    // Compatibilidad con datos viejos sin equipo: lista simple.
+    if (!hasTeams) {
+      const sorted = sortByFrags(entries);
+      return `<div class="roster-head"><span>#</span><span>Jugador</span><span>Frags</span></div>
+        <ol class="roster-list">${sorted.map((entry, index) => {
+          const name = entryName(entry);
+          return `<li class="roster-row${index === 0 ? " is-top" : ""}">
+            <span class="roster-pos">${String(index + 1).padStart(2, "0")}</span>
+            <span class="roster-name" title="${escapeAttr(name)}">${escapeHtml(name)}</span>
+            <span class="roster-frags">${entryNumber(entry, "frags")}</span>
+          </li>`;
+        }).join("")}</ol>`;
+    }
+
+    const groups = { CT: [], TT: [], SPEC: [] };
+    entries.forEach((entry) => groups[teamKey(entry)].push(entry));
+    groups.CT = sortByFrags(groups.CT);
+    groups.TT = sortByFrags(groups.TT);
+    groups.SPEC = sortByFrags(groups.SPEC);
+
+    const scoreCT = Number.isFinite(Number(server.scoreCT)) ? Number(server.scoreCT) : 0;
+    const scoreTT = Number.isFinite(Number(server.scoreTT)) ? Number(server.scoreTT) : 0;
+
+    return `<div class="match-panel">
+      <div class="match-bar" title="Rondas ganadas">
+        <span class="match-side ct">CT</span>
+        <span class="match-points"><b>${scoreCT}</b><i>:</i><b>${scoreTT}</b></span>
+        <span class="match-side tt">TT</span>
+      </div>
+      <div class="team-grid">
+        ${teamColumn("CT", groups.CT)}
+        ${teamColumn("TT", groups.TT)}
+      </div>
+      ${groups.SPEC.length ? `<div class="spec-block">
+        <div class="spec-head">
+          <span class="team-label spec">SPEC</span>
+          <span class="team-count">${groups.SPEC.length}</span>
+        </div>
+        <div class="team-col-labels"><span>Jugador</span><span>K</span><span>D</span></div>
+        <ol class="team-list spec-list">${groups.SPEC.map(teamRow).join("")}</ol>
+      </div>` : ""}
+    </div>`;
   };
 
   const escapeHtml = (value) =>
@@ -361,7 +438,7 @@
       if (map) map.textContent = "—";
       if (preview) preview.textContent = "Sin datos del servidor";
       if (ping) ping.textContent = "—";
-      if (roster) roster.innerHTML = `<li class="roster-empty">No hay conexión con este servidor en este momento.</li>`;
+      if (roster) roster.innerHTML = `<div class="roster-empty">No hay conexión con este servidor en este momento.</div>`;
       return;
     }
 

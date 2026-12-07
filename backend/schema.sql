@@ -79,6 +79,8 @@ CREATE TABLE IF NOT EXISTS server_status (
   ping_ms     INTEGER,
   players_json TEXT,
   players_updated_at TEXT,
+  score_ct    INTEGER,
+  score_tt    INTEGER,
   updated_at  TEXT NOT NULL
 );
 
