@@ -174,6 +174,13 @@ public sealed class ModuleInspector
             return module;
         }
 
+        if (module.IsSteamModule && !string.IsNullOrEmpty(path) && IsValveSigned(path!))
+        {
+            module.Level = SecurityLevel.Clean;
+            module.Reason = "Módulo de Steam firmado por Valve";
+            return module;
+        }
+
         if (module.IsSystemModule && !isInjectedPath)
         {
             module.Level = SecurityLevel.Clean;
@@ -228,6 +235,22 @@ public sealed class ModuleInspector
         }
 
         return module;
+    }
+
+    private static bool IsValveSigned(string path)
+    {
+        try
+        {
+#pragma warning disable SYSLIB0057
+            using var certificate = X509Certificate.CreateFromSignedFile(path);
+#pragma warning restore SYSLIB0057
+            using var certificate2 = new X509Certificate2(certificate);
+            return certificate2.Subject.Contains("Valve", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private bool IsSigned(string path)

@@ -82,7 +82,7 @@ public sealed class MemoryInspector
             result.Findings.Add(new Finding(
                 "MEM_CODE_PATCH",
                 "Código modificado en memoria",
-                SecurityLevel.Suspicious,
+                SecurityLevel.Warning,
                 $"{result.CodeSectionMismatches} sección(es) de código no coinciden con el archivo en disco."));
         }
 
@@ -232,7 +232,7 @@ public sealed class MemoryInspector
             .Where(m => m.FilePath is not null && m.Size > 0 &&
                         (m.FilePath!.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
                          m.FilePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
-            .Where(m => !m.IsSystemModule)
+            .Where(m => !m.IsSystemModule && !m.IsSteamModule && m.Reason != "Overlay conocido")
             .Take(8)
             .ToList();
 
