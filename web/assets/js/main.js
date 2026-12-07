@@ -589,8 +589,10 @@
   /* ----------------------------- Mix history ----------------------------- */
 
   const mixList = $("#mixList");
-  const mixCount = $("#mixCount");
-  const mixLabel = $("#mixLabel");
+  const mixPagination = $("#mixPagination");
+  const MIX_PAGE_SIZE = 10;
+  let mixPage = 1;
+  let mixTotalPages = 1;
   let lastMixSignature = null;
 
   const mixDateFormat = new Intl.DateTimeFormat("es-AR", {
@@ -707,27 +709,87 @@
     </article>`;
   };
 
+  const renderPagination = (totalPages) => {
+    if (!mixPagination) return;
+
+    if (totalPages <= 1) {
+      mixPagination.hidden = true;
+      mixPagination.innerHTML = "";
+      return;
+    }
+
+    mixPagination.hidden = false;
+
+    const parts = [];
+    const pageButton = (page, label, active = false, disabled = false) => {
+      const classes = `mix-page-btn${active ? " active" : ""}`;
+      const attrs = [
+        `class="${classes}"`,
+        `type="button"`,
+        `data-page="${page}"`,
+        disabled ? "disabled" : "",
+        active ? 'aria-current="page"' : "",
+      ].filter(Boolean).join(" ");
+      return `<button ${attrs}>${label}</button>`;
+    };
+
+    parts.push(pageButton(mixPage - 1, "&lsaquo;", false, mixPage <= 1));
+
+    const start = Math.max(1, mixPage - 2);
+    const end = Math.min(totalPages, mixPage + 2);
+
+    if (start > 1) {
+      parts.push(pageButton(1, "1", mixPage === 1));
+      if (start > 2) parts.push('<span class="mix-page-ellipsis">…</span>');
+    }
+
+    for (let page = start; page <= end; page++) {
+      parts.push(pageButton(page, String(page), page === mixPage));
+    }
+
+    if (end < totalPages) {
+      if (end < totalPages - 1) parts.push('<span class="mix-page-ellipsis">…</span>');
+      parts.push(pageButton(totalPages, String(totalPages), mixPage === totalPages));
+    }
+
+    parts.push(pageButton(mixPage + 1, "&rsaquo;", false, mixPage >= totalPages));
+    parts.push(`<span class="mix-page-info">Página ${mixPage} de ${totalPages}</span>`);
+
+    mixPagination.innerHTML = parts.join("");
+  };
+
   const loadMixes = async () => {
     if (!mixList) return;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 6000);
+    const requestedPage = mixPage;
+    const offset = (mixPage - 1) * MIX_PAGE_SIZE;
 
     try {
-      const response = await fetch(`${API_BASE}/api/v1/mixes?limit=40`, {
-        signal: controller.signal,
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
+      const response = await fetch(
+        `${API_BASE}/api/v1/mixes?limit=${MIX_PAGE_SIZE}&offset=${offset}`,
+        {
+          signal: controller.signal,
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        }
+      );
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const data = await response.json();
       const mixes = Array.isArray(data.mixes) ? data.mixes : [];
+      const totalPages = Math.max(1, Number(data.totalPages) || 1);
 
-      if (mixCount) mixCount.textContent = String(mixes.length).padStart(2, "0");
-      if (mixLabel) mixLabel.textContent = mixes.length === 1 ? "MIX" : "MIXES";
+      if (!mixes.length && requestedPage > 1 && requestedPage > totalPages) {
+        mixPage = Math.max(1, totalPages);
+        return loadMixes();
+      }
 
-      const signature = mixes.map((mix) => mix.id).join(",");
+      mixTotalPages = totalPages;
+      renderPagination(totalPages);
+
+      const signature = `${requestedPage}:` + mixes.map((mix) => mix.id).join(",");
       if (lastMixSignature !== null && signature === lastMixSignature) return;
       lastMixSignature = signature;
 
@@ -754,6 +816,19 @@
       if (!card) return;
       const open = card.classList.toggle("open");
       summary.setAttribute("aria-expanded", String(open));
+    });
+  }
+
+  if (mixPagination) {
+    mixPagination.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-page]");
+      if (!button || button.disabled) return;
+      const page = Number(button.dataset.page);
+      if (!Number.isFinite(page) || page < 1 || page > mixTotalPages || page === mixPage) return;
+      mixPage = page;
+      lastMixSignature = null;
+      loadMixes();
+      document.querySelector("#mix")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
 

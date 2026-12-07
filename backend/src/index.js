@@ -582,7 +582,7 @@ async function createMix(request, env) {
 
   // Retención: solo los últimos 40 globales.
   const cutoff = await env.DB.prepare(
-    `SELECT id FROM mix_matches ORDER BY id DESC LIMIT 1 OFFSET 40`
+    `SELECT id FROM mix_matches ORDER BY id DESC LIMIT 1 OFFSET 1000`
   ).first();
 
   if (cutoff?.id) {
@@ -598,7 +598,13 @@ async function listMixes(request, env) {
 
   try {
     const url = new URL(request.url);
-    const limit = Math.max(1, Math.min(40, Number(url.searchParams.get("limit")) || 40));
+    const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit")) || 10));
+    const offset = Math.max(0, Math.round(Number(url.searchParams.get("offset")) || 0));
+
+    const totalRow = await env.DB.prepare(
+      `SELECT COUNT(*) AS total FROM mix_matches`
+    ).first();
+    const total = Number(totalRow?.total ?? 0);
 
     const result = await env.DB.prepare(
       `SELECT id, server_address, server_label, map, started_at, ended_at,
@@ -606,8 +612,8 @@ async function listMixes(request, env) {
               mvp_name, mvp_kills
          FROM mix_matches
         ORDER BY id DESC
-        LIMIT ?`
-    ).bind(limit).all();
+        LIMIT ? OFFSET ?`
+    ).bind(limit, offset).all();
 
     const rows = result.results ?? [];
     const ids = rows.map((row) => Number(row.id));
@@ -656,8 +662,20 @@ async function listMixes(request, env) {
       players: playersByMatch.get(Number(row.id)) ?? [],
     }));
 
+    const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
+    const page = Math.floor(offset / limit) + 1;
+
     return json(
-      { ok: true, mixes, count: mixes.length },
+      {
+        ok: true,
+        mixes,
+        count: mixes.length,
+        total,
+        limit,
+        offset,
+        page,
+        totalPages,
+      },
       200,
       { "Cache-Control": "public, max-age=15" }
     );
