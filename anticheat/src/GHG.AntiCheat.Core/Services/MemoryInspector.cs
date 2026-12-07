@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using GHG.AntiCheat.Core.Infrastructure;
 using GHG.AntiCheat.Core.Models;
 
@@ -13,6 +14,14 @@ public sealed class MemoryScanResult
     public int WritableExecutableRegions { get; set; }
     public int CodeSectionsChecked { get; set; }
     public int CodeSectionMismatches { get; set; }
+    public bool DebuggerAttached { get; set; }
+    public int HardwareBreakpointThreads { get; set; }
+    public int ManualMappedImages { get; set; }
+    public bool ParentUnknown { get; set; }
+    public string? ParentName { get; set; }
+    public string? ParentPath { get; set; }
+    public List<string> PatchedModules { get; } = new();
+    public List<string> ManualMappedBases { get; } = new();
     public bool AccessDenied { get; set; }
     public List<Finding> Findings { get; } = new();
 }
@@ -34,6 +43,8 @@ public sealed class MemoryInspector
         ScanThreads(game, ranges, result);
         ScanRegions(game, ranges, result);
         CheckCodeSections(game, modules, result);
+        CheckDebugger(game, result);
+        CheckParent(game, result);
 
         if (result.ThreadCount > 0 && result.ThreadsReadable == 0)
             result.AccessDenied = true;
@@ -78,11 +89,52 @@ public sealed class MemoryInspector
 
         if (result.CodeSectionMismatches > 0)
         {
+            var core = result.PatchedModules.Any(name =>
+                name.Equals("hl.exe", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("client.dll", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("engine.dll", StringComparison.OrdinalIgnoreCase));
+
             result.Findings.Add(new Finding(
                 "MEM_CODE_PATCH",
-                "Código modificado en memoria",
+                "Código del juego modificado en memoria",
+                core ? SecurityLevel.Suspicious : SecurityLevel.Warning,
+                $"{result.CodeSectionMismatches} módulo(s) con .text distinto al archivo en disco: {string.Join(", ", result.PatchedModules.Take(5))}"));
+        }
+
+        if (result.DebuggerAttached)
+        {
+            result.Findings.Add(new Finding(
+                "MEM_DEBUGGER",
+                "Depurador adjunto a hl.exe",
+                SecurityLevel.Suspicious,
+                "Otro proceso está depurando el juego. Es una técnica habitual para leer o modificar memoria."));
+        }
+
+        if (result.HardwareBreakpointThreads > 0)
+        {
+            result.Findings.Add(new Finding(
+                "MEM_HW_BREAKPOINT",
+                "Breakpoints de hardware en hl.exe",
+                SecurityLevel.Suspicious,
+                $"{result.HardwareBreakpointThreads} hilo(s) del juego con registros DR0-DR3 activos. Indica depuración o hooks por hardware."));
+        }
+
+        if (result.ManualMappedImages > 0)
+        {
+            result.Findings.Add(new Finding(
+                "MEM_MANUAL_MAP",
+                "Imagen PE inyectada en memoria",
+                SecurityLevel.Suspicious,
+                $"{result.ManualMappedImages} imagen(es) PE en memoria privada sin archivo de respaldo: {string.Join(", ", result.ManualMappedBases.Take(3))}"));
+        }
+
+        if (result.ParentUnknown)
+        {
+            result.Findings.Add(new Finding(
+                "GAME_PARENT_UNKNOWN",
+                "hl.exe iniciado por un proceso desconocido",
                 SecurityLevel.Warning,
-                $"{result.CodeSectionMismatches} sección(es) de código no coinciden con el archivo en disco."));
+                $"{result.ParentName ?? "Proceso"} · {result.ParentPath ?? "ruta no disponible"}"));
         }
 
         return result;
@@ -111,9 +163,20 @@ public sealed class MemoryInspector
                 result.ThreadCount++;
 
                 var thread = NativeMethods.OpenThread(
-                    NativeMethods.THREAD_QUERY_INFORMATION | NativeMethods.THREAD_QUERY_LIMITED_INFORMATION,
+                    NativeMethods.THREAD_QUERY_INFORMATION |
+                    NativeMethods.THREAD_QUERY_LIMITED_INFORMATION |
+                    NativeMethods.THREAD_GET_CONTEXT |
+                    NativeMethods.THREAD_SUSPEND_RESUME,
                     false,
                     entry.th32ThreadID);
+
+                if (thread == IntPtr.Zero)
+                {
+                    thread = NativeMethods.OpenThread(
+                        NativeMethods.THREAD_QUERY_INFORMATION | NativeMethods.THREAD_QUERY_LIMITED_INFORMATION,
+                        false,
+                        entry.th32ThreadID);
+                }
 
                 if (thread == IntPtr.Zero) continue;
 
@@ -121,6 +184,20 @@ public sealed class MemoryInspector
 
                 try
                 {
+                    var suspended = NativeMethods.SuspendThread(thread);
+                    if (suspended != uint.MaxValue)
+                    {
+                        try
+                        {
+                            if (HasHardwareBreakpoints(thread))
+                                result.HardwareBreakpointThreads++;
+                        }
+                        finally
+                        {
+                            NativeMethods.ResumeThread(thread);
+                        }
+                    }
+
                     var status = NativeMethods.NtQueryInformationThread(
                         thread,
                         NativeMethods.ThreadQuerySetWin32StartAddress,
@@ -151,6 +228,145 @@ public sealed class MemoryInspector
         finally
         {
             NativeMethods.CloseHandle(snapshot);
+        }
+    }
+
+    private static bool HasHardwareBreakpoints(IntPtr thread)
+    {
+        const int contextSize = 716; // sizeof(CONTEXT) en x86.
+        var buffer = Marshal.AllocHGlobal(contextSize);
+        try
+        {
+            for (var i = 0; i < 32; i++) Marshal.WriteByte(buffer, i, 0);
+            Marshal.WriteInt32(buffer, 0, unchecked((int)NativeMethods.CONTEXT_DEBUG_REGISTERS));
+
+            if (!NativeMethods.GetThreadContext(thread, buffer)) return false;
+
+            return Marshal.ReadInt32(buffer, 4) != 0 ||
+                   Marshal.ReadInt32(buffer, 8) != 0 ||
+                   Marshal.ReadInt32(buffer, 12) != 0 ||
+                   Marshal.ReadInt32(buffer, 16) != 0;
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static bool LooksLikePeImage(IntPtr process, IntPtr address)
+    {
+        var header = ReadMemory(process, address, 0x400);
+        if (header is null || header.Length < 0x40) return false;
+        if (header[0] != (byte)'M' || header[1] != (byte)'Z') return false;
+
+        var peOffset = BitConverter.ToInt32(header, 0x3C);
+        if (peOffset <= 0 || peOffset + 4 > header.Length) return false;
+
+        return header[peOffset] == (byte)'P' &&
+               header[peOffset + 1] == (byte)'E' &&
+               header[peOffset + 2] == 0 &&
+               header[peOffset + 3] == 0;
+    }
+
+    private static void CheckDebugger(GameInfo game, MemoryScanResult result)
+    {
+        var process = NativeMethods.OpenProcess(
+            NativeMethods.PROCESS_QUERY_INFORMATION | NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION,
+            false,
+            game.Pid);
+
+        if (process == IntPtr.Zero) return;
+
+        try
+        {
+            if (NativeMethods.CheckRemoteDebuggerPresent(process, out var present) && present)
+                result.DebuggerAttached = true;
+        }
+        finally
+        {
+            NativeMethods.CloseHandle(process);
+        }
+    }
+
+    private static void CheckParent(GameInfo game, MemoryScanResult result)
+    {
+        uint parentPid = 0;
+
+        var snapshot = NativeMethods.CreateToolhelp32Snapshot(NativeMethods.TH32CS_SNAPPROCESS, 0);
+        if (snapshot == IntPtr.Zero || snapshot == new IntPtr(-1)) return;
+
+        try
+        {
+            var entry = new NativeMethods.PROCESSENTRY32
+            {
+                dwSize = (uint)Marshal.SizeOf<NativeMethods.PROCESSENTRY32>()
+            };
+
+            if (!NativeMethods.Process32First(snapshot, ref entry)) return;
+
+            do
+            {
+                if (entry.th32ProcessID == (uint)game.Pid)
+                {
+                    parentPid = entry.th32ParentProcessID;
+                    break;
+                }
+            }
+            while (NativeMethods.Process32Next(snapshot, ref entry));
+        }
+        finally
+        {
+            NativeMethods.CloseHandle(snapshot);
+        }
+
+        if (parentPid == 0) return;
+
+        string? name = null;
+        try
+        {
+            using var parent = Process.GetProcessById((int)parentPid);
+            name = parent.ProcessName;
+        }
+        catch
+        {
+            return;
+        }
+
+        var path = NativeMethods.GetProcessPath((int)parentPid);
+
+        var trusted = name.Equals("steam", StringComparison.OrdinalIgnoreCase) ||
+                      name.Equals("steamwebhelper", StringComparison.OrdinalIgnoreCase) ||
+                      name.Equals("explorer", StringComparison.OrdinalIgnoreCase) ||
+                      name.Equals("hl", StringComparison.OrdinalIgnoreCase) ||
+                      name.Equals("hlds", StringComparison.OrdinalIgnoreCase) ||
+                      name.Equals("cstrike", StringComparison.OrdinalIgnoreCase) ||
+                      IsInsideGameDirectory(path ?? string.Empty, game.InstallDirectory) ||
+                      IsTrustedPublisher(path);
+
+        if (trusted) return;
+
+        result.ParentUnknown = true;
+        result.ParentName = $"{name}.exe (PID {parentPid})";
+        result.ParentPath = path;
+    }
+
+    private static bool IsTrustedPublisher(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+
+        try
+        {
+            var company = FileVersionInfo.GetVersionInfo(path).CompanyName ?? string.Empty;
+            return company.Contains("Valve", StringComparison.OrdinalIgnoreCase) ||
+                   company.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -202,7 +418,16 @@ public sealed class MemoryInspector
                             address.ToInt64() >= range.Start && address.ToInt64() < range.End);
 
                         if (!insideModule)
+                        {
                             result.PrivateExecutableRegions++;
+
+                            if (LooksLikePeImage(process, address))
+                            {
+                                result.ManualMappedImages++;
+                                if (result.ManualMappedBases.Count < 5)
+                                    result.ManualMappedBases.Add($"0x{address.ToInt64():X}");
+                            }
+                        }
                     }
 
                     if (writableExecutable && info.Type == NativeMethods.MEM_IMAGE)
@@ -227,12 +452,17 @@ public sealed class MemoryInspector
         IReadOnlyList<ModuleSnapshot> modules,
         MemoryScanResult result)
     {
+        var gameDir = game.InstallDirectory;
+
         var candidates = modules
             .Where(m => m.FilePath is not null && m.Size > 0 &&
                         (m.FilePath!.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
                          m.FilePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
-            .Where(m => !m.IsSystemModule && !m.IsSteamModule && m.Reason != "Overlay conocido")
-            .Take(8)
+            .Where(m => !m.IsSystemModule && m.Reason != "Overlay conocido")
+            // Incluir los archivos del juego aunque estén dentro de Steam.
+            .Where(m => !m.IsSteamModule || IsInsideGameDirectory(m.FilePath!, gameDir))
+            .OrderBy(m => ModulePriority(m.Name))
+            .Take(12)
             .ToList();
 
         if (candidates.Count == 0) return;
@@ -255,7 +485,10 @@ public sealed class MemoryInspector
                 try
                 {
                     if (CompareCodeSection(process, module))
+                    {
                         result.CodeSectionMismatches++;
+                        result.PatchedModules.Add(module.Name);
+                    }
                     result.CodeSectionsChecked++;
                 }
                 catch
@@ -267,6 +500,32 @@ public sealed class MemoryInspector
         finally
         {
             NativeMethods.CloseHandle(process);
+        }
+    }
+
+    private static int ModulePriority(string name)
+    {
+        if (name.Equals("hl.exe", StringComparison.OrdinalIgnoreCase)) return 0;
+        if (name.Equals("client.dll", StringComparison.OrdinalIgnoreCase)) return 1;
+        if (name.Equals("engine.dll", StringComparison.OrdinalIgnoreCase)) return 2;
+        if (name.Equals("hw.dll", StringComparison.OrdinalIgnoreCase)) return 3;
+        return 10;
+    }
+
+    private static bool IsInsideGameDirectory(string path, string? directory)
+    {
+        if (string.IsNullOrWhiteSpace(directory)) return false;
+
+        try
+        {
+            var full = Path.GetFullPath(path);
+            var root = Path.GetFullPath(directory!);
+            return full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(full, root, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
         }
     }
 

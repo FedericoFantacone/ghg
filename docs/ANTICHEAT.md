@@ -11,15 +11,19 @@ GHG AntiCheat es un cliente de escritorio para Windows 10/11 que observa Counter
 | `GameDetector` | Procesos `hl.exe`, `cstrike.exe`, `cs.exe`, `counter-strike.exe`; ruta, PID, versión, empresa | `Steam` vs. `No-Steam` vs. `Unknown` |
 | `ProcessScanner` | Nombres de procesos contra una lista de herramientas | Cheat Engine, ArtMoney, x64dbg, OllyDbg, Xenos, Extreme Injector, Frida, multihacks |
 | `ModuleInspector` | DLLs cargadas en `hl.exe`; firma digital, ruta y nombre | DLL de cheat, DLL externa sin firma, módulo desde `Temp/Downloads/Desktop` |
-| `MemoryInspector` | Hilos, regiones de memoria y secciones de código | Hilos sin respaldo (`CreateRemoteThread`), regiones RWX, `.text` modificado |
+| `MemoryInspector` | Hilos, regiones, debugger, breakpoints y secciones de código | Hilos sin respaldo, memoria privada ejecutable, PE mapeado a mano, `DR0-DR3` activos, `.text` modificado |
 | `FileIntegrityService` | SHA-256 de archivos clave y DLLs extra | `hl.exe` modificado, archivo faltante, DLL no estándar en `cl_dlls` |
 | `InjectionEngine` | Presencia de `GHGClient.dll` dentro del juego | Inyección exitosa, fallida, bloqueada por Steam |
 
 ### Reglas de memoria
 
 - **Hilos sin respaldo:** la dirección de inicio no pertenece a ningún módulo cargado.
-- **Memoria ejecutable privada:** regiones `PAGE_EXECUTE_READWRITE` sin archivo de respaldo.
-- **Código parcheado:** comparación de `.text` contra el archivo en disco cuando la base cargada coincide con `ImageBase`. Si el módulo fue reubicado (ASLR), la comparación se omite para evitar falsos positivos.
+- **Memoria ejecutable privada:** regiones ejecutables sin archivo de respaldo.
+- **Imagen PE inyectada:** una región privada ejecutable con cabecera `MZ`/`PE` (mapeo manual de un cheat).
+- **Breakpoints de hardware:** los hilos de `hl.exe` tienen `DR0-DR3` activos (depuración/hooks por hardware).
+- **Depurador adjunto:** `CheckRemoteDebuggerPresent` indica que otro proceso depura el juego.
+- **Código parcheado:** comparación de `.text` de `hl.exe`, `client.dll`, `engine.dll` y demás módulos del juego contra el archivo en disco (incluye instalaciones Steam).
+- **Proceso padre:** si `hl.exe` fue lanzado por un proceso desconocido fuera de Steam/la carpeta del juego, se marca WARNING.
 
 ### Reglas de archivos
 

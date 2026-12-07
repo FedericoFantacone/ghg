@@ -38,7 +38,10 @@ internal static class NativeMethods
     public const uint SE_PRIVILEGE_ENABLED = 0x00000002;
     public const uint THREAD_QUERY_INFORMATION = 0x0040;
     public const uint THREAD_QUERY_LIMITED_INFORMATION = 0x0800;
+    public const uint THREAD_GET_CONTEXT = 0x0008;
+    public const uint THREAD_SUSPEND_RESUME = 0x0002;
     public const int ThreadQuerySetWin32StartAddress = 9;
+    public const uint CONTEXT_DEBUG_REGISTERS = 0x00010010;
 
     public const int ERROR_PARTIAL_COPY = 299;
 
@@ -201,6 +204,20 @@ internal static class NativeMethods
 
     [DllImport("kernel32.dll", SetLastError = true)]
     public static extern IntPtr OpenThread(uint dwDesiredAccess, bool bInheritHandle, uint dwThreadId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern uint SuspendThread(IntPtr hThread);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern int ResumeThread(IntPtr hThread);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GetThreadContext(IntPtr hThread, IntPtr lpContext);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool CheckRemoteDebuggerPresent(IntPtr hProcess, [MarshalAs(UnmanagedType.Bool)] out bool isDebuggerPresent);
 
     [DllImport("ntdll.dll")]
     public static extern int NtQueryInformationThread(IntPtr ThreadHandle, int ThreadInformationClass, out IntPtr ThreadInformation, int ThreadInformationLength, out int ReturnLength);
