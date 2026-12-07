@@ -14,12 +14,14 @@ database_id = "00000000-0000-0000-0000-000000000000"
 #   wrangler secret put API_KEY
 #   wrangler secret put ADMIN_KEY
 #
-# Bucket R2 para el ejecutable (Pages limita archivos a 25 MiB):
+# Bucket R2 para el ejecutable (opcional; sin R2 el Worker redirige a GitHub).
 #   wrangler r2 bucket create ghg-anticheat
 #   wrangler r2 object put ghg-anticheat/GHG-AntiCheat.exe --file=..\web\downloads\GHG-AntiCheat.exe
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "ghg-anticheat"
+#
+# Si tenés R2, descomentá el bloque:
+# [[r2_buckets]]
+# binding = "BUCKET"
+# bucket_name = "ghg-anticheat"
 #
 # Rutas sugeridas:
 #   api.ghg.liminal-code.com/*        -> este Worker
