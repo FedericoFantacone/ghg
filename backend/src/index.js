@@ -507,8 +507,9 @@ async function createMix(request, env) {
     const name = clean(raw?.name, 32);
     if (!name) continue;
 
+    const isLeft = Boolean(Number(raw?.left) || raw?.left === true);
     const steamid = clean(raw?.steamid, 64) ?? "";
-    const key = (steamid || name).toLowerCase();
+    const key = `${(steamid || name).toLowerCase()}:${isLeft ? "left" : "active"}`;
     if (seen.has(key)) continue;
     seen.add(key);
 
@@ -525,6 +526,7 @@ async function createMix(request, env) {
       name,
       steamid,
       team,
+      left: isLeft,
       kills,
       deaths,
       assists,
@@ -569,11 +571,12 @@ async function createMix(request, env) {
   for (const player of players) {
     await env.DB.prepare(
       `INSERT INTO mix_players
-         (match_id, name, steamid, team, kills, deaths, assists, hs, kd)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         (match_id, name, steamid, team, kills, deaths, assists, hs, kd, is_left)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       matchId, player.name, player.steamid, player.team,
-      player.kills, player.deaths, player.assists, player.hs, player.kd
+      player.kills, player.deaths, player.assists, player.hs, player.kd,
+      player.left ? 1 : 0
     ).run();
   }
 
@@ -613,7 +616,7 @@ async function listMixes(request, env) {
     if (ids.length) {
       const placeholders = ids.map(() => "?").join(",");
       const playerResult = await env.DB.prepare(
-        `SELECT match_id, name, steamid, team, kills, deaths, assists, hs, kd
+        `SELECT match_id, name, steamid, team, kills, deaths, assists, hs, kd, is_left
            FROM mix_players
           WHERE match_id IN (${placeholders})
           ORDER BY kills DESC, assists DESC, deaths ASC`
@@ -626,6 +629,7 @@ async function listMixes(request, env) {
           name: player.name,
           steamid: player.steamid ?? "",
           team: player.team ?? "",
+          left: Number(player.is_left ?? 0) === 1,
           kills: Number(player.kills ?? 0),
           deaths: Number(player.deaths ?? 0),
           assists: Number(player.assists ?? 0),

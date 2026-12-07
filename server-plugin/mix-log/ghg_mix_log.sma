@@ -36,6 +36,8 @@
 #define MAX_BODY 5120
 #define MAX_REQUEST 5632
 #define END_GRACE 15.0
+#define LEFT_GRACE 60
+#define LAST_ROUNDS 2
 #define PLUGIN "GHG Mix Log"
 
 #if !defined GHG_API_IP
@@ -58,11 +60,21 @@ enum _:eMixPlayer
     mp_kills,
     mp_deaths,
     mp_assists,
-    mp_hs
+    mp_hs,
+    mp_lastRound,
+    mp_isLeft,
+    mp_leftAt,
+    mp_leftPending,
+    mp_leftKills,
+    mp_leftDeaths,
+    mp_leftAssists,
+    mp_leftHs
 }
 
 new g_players[MAX_MIX_PLAYERS][eMixPlayer]
 new g_playerCount
+new g_includedPlayers
+new g_round
 new g_dmg[MAX_MIX_PLAYERS][MAX_MIX_PLAYERS]
 
 new bool:g_active
@@ -98,7 +110,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Mix Log", "1.0.2", "Gran Hermano Gaming")
+    register_plugin("GHG Mix Log", "1.0.3", "Gran Hermano Gaming")
 
     register_event("TeamScore", "OnTeamScore", "a")
     register_event("RoundTime", "OnRoundStart", "bc")
@@ -119,9 +131,9 @@ public plugin_init()
         get_cvar_string("ghg_mix_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-MIX] BUILD 1.0.2 | Servidor: %s | Esperando mix", g_address)
+        server_print("[GHG-MIX] BUILD 1.0.3 | Servidor: %s | Esperando mix", g_address)
     else
-        server_print("[GHG-MIX] BUILD 1.0.2 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-MIX] BUILD 1.0.3 | Servidor: SIN CONFIGURAR")
 }
 
 public plugin_cfg()
@@ -138,6 +150,7 @@ public server_frame()
         return
 
     g_lastCheck = get_gametime()
+    TickLeftPlayers()
     CheckMixState()
 }
 
@@ -149,12 +162,35 @@ public client_putinserver(id)
 
 public client_disconnected(id)
 {
-    // Se conserva la entrada para que las stats del mix no se pierdan.
+    if (!g_active || is_user_bot(id) || is_user_hltv(id))
+        return
+
+    new key[64]
+    GetPlayerKey(id, key, charsmax(key))
+    if (!key[0])
+        return
+
+    new index = FindPlayerByKey(key)
+    if (index < 0 || g_players[index][mp_isLeft])
+        return
+
+    g_players[index][mp_leftKills] = g_players[index][mp_kills]
+    g_players[index][mp_leftDeaths] = g_players[index][mp_deaths]
+    g_players[index][mp_leftAssists] = g_players[index][mp_assists]
+    g_players[index][mp_leftHs] = g_players[index][mp_hs]
+    g_players[index][mp_leftPending] = 1
+    g_players[index][mp_leftAt] = get_systime()
 }
 
 public OnTeamScore()
 {
-    if (!g_active || g_hasHostScore)
+    if (!g_active)
+        return
+
+    // Ultimo intento de capturar el acumulado antes de que cambie el mapa.
+    RefreshHostnameScore()
+
+    if (g_hasHostScore)
         return
 
     new team[16]
@@ -170,6 +206,12 @@ public OnTeamScore()
 public OnRoundStart()
 {
     ClearDamage()
+
+    if (!g_active)
+        return
+
+    g_round++
+    UpdateRoundRosters()
 }
 
 public OnDeathMsg()
@@ -236,7 +278,14 @@ public client_damage(attacker, victim, damage, wpnindex, hitplace, TA)
 
 public OnIntermission()
 {
-    if (g_active)
+    if (!g_active)
+        return
+
+    RefreshHostnameScore()
+
+    if (IsMatchFinished())
+        FinalizeMix("")
+    else
         FinalizeMix("interrupted")
 }
 
@@ -250,6 +299,33 @@ public CmdMixStatus()
         get_cvar_num("amx_statsx_mix"))
     server_print("[GHG-MIX] hostname=%s", hostname)
     return PLUGIN_HANDLED
+}
+
+stock bool:RefreshHostnameScore()
+{
+    new hostname[128]
+    get_cvar_string("hostname", hostname, charsmax(hostname))
+
+    new hostCT, hostTT
+    if (!ParseHostnameScore(hostname, hostCT, hostTT))
+        return false
+
+    g_scoreCT = hostCT
+    g_scoreTT = hostTT
+    g_hasHostScore = true
+    return true
+}
+
+stock bool:IsMatchFinished()
+{
+    if (g_scoreCT >= 17 || g_scoreTT >= 17)
+        return true
+
+    if ((g_scoreCT >= 16 && g_scoreTT <= 14) ||
+        (g_scoreTT >= 16 && g_scoreCT <= 14))
+        return true
+
+    return false
 }
 
 stock CheckMixState()
@@ -276,15 +352,8 @@ stock CheckMixState()
         return
     }
 
-    // Competitive_Maker reinicia el score del juego en el cambio de lado.
-    // El acumulado real esta en el hostname: [TT 13 - 13 CT].
-    new hostCT, hostTT
-    if (hasSuffix && ParseHostnameScore(hostname, hostCT, hostTT))
-    {
-        g_scoreCT = hostCT
-        g_scoreTT = hostTT
-        g_hasHostScore = true
-    }
+    if (hasSuffix)
+        RefreshHostnameScore()
 
     new total = g_scoreCT + g_scoreTT
 
@@ -295,9 +364,7 @@ stock CheckMixState()
         return
     }
 
-    if ((g_scoreCT >= 16 && g_scoreTT <= 14) ||
-        (g_scoreTT >= 16 && g_scoreCT <= 14) ||
-        g_scoreCT >= 17 || g_scoreTT >= 17)
+    if (IsMatchFinished())
     {
         FinalizeMix("")
         return
@@ -306,19 +373,23 @@ stock CheckMixState()
     if ((g_startCvar == 1 && mixCvar == 0) || !hasSuffix)
     {
         // El restart del cambio de lado suele sacar el sufijo por unos segundos.
-        // Esperamos END_GRACE antes de cerrar para no cortar el mix en el medio.
+        // Si el marcador esta en overtime, esperamos mas para no cerrar en 16.
         if (total <= 0 && !g_hasHostScore)
         {
             ResetMix()
             return
         }
 
+        new Float:grace = END_GRACE
+        if (g_hasHostScore && g_scoreCT >= 15 && g_scoreTT >= 15 && !IsMatchFinished())
+            grace = 60.0
+
         if (!g_endPending)
         {
             g_endPending = true
             g_endSeenAt = get_gametime()
         }
-        else if (get_gametime() - g_endSeenAt >= END_GRACE)
+        else if (get_gametime() - g_endSeenAt >= grace)
         {
             FinalizeMix("")
         }
@@ -341,6 +412,8 @@ stock StartMix()
     g_endTime = 0
     g_startCvar = get_cvar_num("amx_statsx_mix")
     g_playerCount = 0
+    g_includedPlayers = 0
+    g_round = 0
     g_sendAttempts = 0
     g_pending = false
 
@@ -356,6 +429,14 @@ stock StartMix()
         g_players[i][mp_deaths] = 0
         g_players[i][mp_assists] = 0
         g_players[i][mp_hs] = 0
+        g_players[i][mp_lastRound] = 0
+        g_players[i][mp_isLeft] = 0
+        g_players[i][mp_leftAt] = 0
+        g_players[i][mp_leftPending] = 0
+        g_players[i][mp_leftKills] = 0
+        g_players[i][mp_leftDeaths] = 0
+        g_players[i][mp_leftAssists] = 0
+        g_players[i][mp_leftHs] = 0
     }
 
     new players[32], count
@@ -380,6 +461,8 @@ stock ResetMix()
     g_hasHostScore = false
     g_endPending = false
     g_playerCount = 0
+    g_includedPlayers = 0
+    g_round = 0
     g_pending = false
     ClearDamage()
 }
@@ -410,7 +493,7 @@ stock FinalizeMix(const forcedReason[])
     {
         copy(reason, charsmax(reason), "liquidated")
     }
-    else if (g_scoreCT >= 16 || g_scoreTT >= 16)
+    else if (IsMatchFinished())
     {
         copy(reason, charsmax(reason), "normal")
     }
@@ -422,19 +505,28 @@ stock FinalizeMix(const forcedReason[])
     UpdateConnectedPlayers()
     BuildMatchBody(reason)
 
+    if (g_includedPlayers <= 0)
+    {
+        ResetMix()
+        return
+    }
+
     g_pending = true
     g_sendAttempts = 0
     g_lastSendTry = 0.0
 
     server_print("[GHG-MIX] FIN | %d-%d | %s | %d min | %d jugadores",
         g_scoreCT, g_scoreTT, reason,
-        (g_endTime - g_startTime) / 60, g_playerCount)
+        (g_endTime - g_startTime) / 60, g_includedPlayers)
 }
 
 stock UpdateConnectedPlayers()
 {
     for (new i = 0; i < g_playerCount; i++)
     {
+        if (g_players[i][mp_isLeft])
+            continue
+
         for (new id = 1; id <= MaxClients; id++)
         {
             if (!is_user_connected(id) || is_user_bot(id) || is_user_hltv(id))
@@ -444,6 +536,10 @@ stock UpdateConnectedPlayers()
             GetPlayerKey(id, key, charsmax(key))
             if (equal(key, g_players[i][mp_key]))
             {
+                new team = get_user_team(id)
+                if (team == 1 || team == 2)
+                    g_players[i][mp_lastRound] = g_round
+
                 UpdatePlayerInfo(i, id)
                 break
             }
@@ -474,20 +570,46 @@ stock BuildMatchBody(const reason[])
         g_scoreCT, g_scoreTT, winner, reason)
 
     new total
+    new minRound = (g_round > 1) ? g_round - 1 : 0
+
     for (new i = 0; i < g_playerCount; i++)
     {
         if (!g_players[i][mp_name][0])
             continue
+
+        new bool:left = (g_players[i][mp_isLeft] || g_players[i][mp_leftPending]) ? true : false
+        new team[4]
+        copy(team, 3, g_players[i][mp_team])
+
+        if (!left)
+        {
+            if (team[0] != 'C' && team[0] != 'T')
+                continue
+            if (g_players[i][mp_lastRound] < minRound)
+                continue
+        }
+
+        new kills = g_players[i][mp_kills]
+        new deaths = g_players[i][mp_deaths]
+        new assists = g_players[i][mp_assists]
+        new hs = g_players[i][mp_hs]
+
+        if (left)
+        {
+            kills = g_players[i][mp_leftKills]
+            deaths = g_players[i][mp_leftDeaths]
+            assists = g_players[i][mp_leftAssists]
+            hs = g_players[i][mp_leftHs]
+        }
 
         new safeName[96], safeKey[128], piece[256]
         JsonEscape(g_players[i][mp_name], safeName, charsmax(safeName))
         JsonEscape(g_players[i][mp_key], safeKey, charsmax(safeKey))
 
         formatex(piece, charsmax(piece),
-            "%s{^"name^":^"%s^",^"steamid^":^"%s^",^"team^":^"%s^",^"kills^":%d,^"deaths^":%d,^"assists^":%d,^"hs^":%d}",
-            total > 0 ? "," : "", safeName, safeKey, g_players[i][mp_team],
-            g_players[i][mp_kills], g_players[i][mp_deaths],
-            g_players[i][mp_assists], g_players[i][mp_hs])
+            "%s{^"name^":^"%s^",^"steamid^":^"%s^",^"team^":^"%s^",^"left^":%d,^"kills^":%d,^"deaths^":%d,^"assists^":%d,^"hs^":%d}",
+            total > 0 ? "," : "", safeName, safeKey, team, left ? 1 : 0,
+            kills, deaths, assists, hs)
 
         if (strlen(g_pendingBody) + strlen(piece) + 8 >= charsmax(g_pendingBody))
             break
@@ -497,6 +619,7 @@ stock BuildMatchBody(const reason[])
     }
 
     add(g_pendingBody, charsmax(g_pendingBody), "]}")
+    g_includedPlayers = total
 }
 
 stock AddPlayer(id)
@@ -505,29 +628,59 @@ stock AddPlayer(id)
     GetPlayerKey(id, key, charsmax(key))
     get_user_name(id, name, charsmax(name))
 
+    new now = get_systime()
+
     if (key[0])
     {
         for (new i = 0; i < g_playerCount; i++)
         {
-            if (equal(g_players[i][mp_key], key))
+            if (!equal(g_players[i][mp_key], key))
+                continue
+
+            if (g_players[i][mp_isLeft])
+                continue
+
+            if (g_players[i][mp_leftPending])
             {
-                copy(g_players[i][mp_name], 31, name)
-                GetTeamName(id, g_players[i][mp_team], 3)
-                return
+                if (now - g_players[i][mp_leftAt] <= LEFT_GRACE)
+                {
+                    g_players[i][mp_leftPending] = 0
+                    g_players[i][mp_leftAt] = 0
+                    copy(g_players[i][mp_name], 31, name)
+                    GetTeamName(id, g_players[i][mp_team], 3)
+                    return
+                }
+
+                g_players[i][mp_leftPending] = 0
+                g_players[i][mp_isLeft] = 1
+                continue
             }
+
+            copy(g_players[i][mp_name], 31, name)
+            GetTeamName(id, g_players[i][mp_team], 3)
+            return
         }
     }
 
     if (g_playerCount >= MAX_MIX_PLAYERS)
         return
 
-    copy(g_players[g_playerCount][mp_key], 63, key)
-    copy(g_players[g_playerCount][mp_name], 31, name)
-    GetTeamName(id, g_players[g_playerCount][mp_team], 3)
-    g_players[g_playerCount][mp_kills] = 0
-    g_players[g_playerCount][mp_deaths] = 0
-    g_players[g_playerCount][mp_assists] = 0
-    g_players[g_playerCount][mp_hs] = 0
+    new index = g_playerCount
+    copy(g_players[index][mp_key], 63, key)
+    copy(g_players[index][mp_name], 31, name)
+    GetTeamName(id, g_players[index][mp_team], 3)
+    g_players[index][mp_kills] = 0
+    g_players[index][mp_deaths] = 0
+    g_players[index][mp_assists] = 0
+    g_players[index][mp_hs] = 0
+    g_players[index][mp_lastRound] = 0
+    g_players[index][mp_isLeft] = 0
+    g_players[index][mp_leftAt] = 0
+    g_players[index][mp_leftPending] = 0
+    g_players[index][mp_leftKills] = 0
+    g_players[index][mp_leftDeaths] = 0
+    g_players[index][mp_leftAssists] = 0
+    g_players[index][mp_leftHs] = 0
     g_playerCount++
 }
 
@@ -554,13 +707,68 @@ stock FindPlayerBySlot(id)
     if (!key[0])
         return -1
 
-    for (new i = 0; i < g_playerCount; i++)
+    for (new i = g_playerCount - 1; i >= 0; i--)
     {
-        if (equal(g_players[i][mp_key], key))
+        if (!g_players[i][mp_isLeft] && equal(g_players[i][mp_key], key))
             return i
     }
 
     return -1
+}
+
+stock FindPlayerByKey(const key[])
+{
+    for (new i = g_playerCount - 1; i >= 0; i--)
+    {
+        if (!g_players[i][mp_isLeft] && equal(g_players[i][mp_key], key))
+            return i
+    }
+
+    return -1
+}
+
+stock TickLeftPlayers()
+{
+    if (!g_active)
+        return
+
+    new now = get_systime()
+    for (new i = 0; i < g_playerCount; i++)
+    {
+        if (g_players[i][mp_leftPending] && now - g_players[i][mp_leftAt] >= LEFT_GRACE)
+        {
+            g_players[i][mp_leftPending] = 0
+            g_players[i][mp_isLeft] = 1
+        }
+    }
+}
+
+stock UpdateRoundRosters()
+{
+    for (new id = 1; id <= MaxClients; id++)
+    {
+        if (!is_user_connected(id) || is_user_bot(id) || is_user_hltv(id))
+            continue
+
+        new team = get_user_team(id)
+        if (team != 1 && team != 2)
+            continue
+
+        new index = FindPlayerBySlot(id)
+        if (index < 0)
+        {
+            AddPlayer(id)
+            index = FindPlayerBySlot(id)
+            if (index < 0)
+                continue
+        }
+
+        GetTeamName(id, g_players[index][mp_team], 3)
+        g_players[index][mp_lastRound] = g_round
+        g_players[index][mp_isLeft] = 0
+        g_players[index][mp_leftPending] = 0
+        g_players[index][mp_leftAt] = 0
+    }
 }
 
 stock GetPlayerKey(id, out[], len)

@@ -1,0 +1,162 @@
+/* ============================================================
+   MIX - recapitulacion por equipo
+   ============================================================ */
+
+.mix-teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--line);
+  background: #0a0c0f;
+}
+
+.mix-team {
+  min-width: 0;
+}
+
+.mix-team + .mix-team {
+  border-left: 1px solid var(--line);
+}
+
+.mix-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mix-team-head .team-label {
+  font-size: 10px;
+}
+
+.mix-team-score {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mix-team-ct .mix-team-score { color: #60a5fa; }
+.mix-team-tt .mix-team-score { color: #f59e0b; }
+
+.mix-team-labels,
+.mix-team-row,
+.mix-left-labels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px 30px 30px 46px;
+  gap: 8px;
+  align-items: center;
+  padding: 0 12px;
+}
+
+.mix-team-labels,
+.mix-left-labels {
+  height: 22px;
+  border-bottom: 1px solid rgba(35, 38, 44, 0.5);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mix-team-labels span:not(:first-child),
+.mix-left-labels span:not(:first-child) {
+  text-align: right;
+}
+
+.mix-team-list,
+.mix-left-list {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.mix-team-row {
+  height: 27px;
+  font-size: 11.5px;
+}
+
+.mix-team-row + .mix-team-row {
+  border-top: 1px solid rgba(35, 38, 44, 0.5);
+}
+
+.mix-team-name {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mix-team-stat {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-align: right;
+}
+
+.mix-team-kd {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-align: right;
+}
+
+.mix-team-empty {
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.mix-left {
+  margin-top: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.035);
+}
+
+.mix-left-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(248, 113, 113, 0.2);
+}
+
+.mix-left-label {
+  color: var(--red);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.mix-left-text {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.mix-left .mix-team-row + .mix-team-row {
+  border-top-color: rgba(248, 113, 113, 0.12);
+}
+
+@media (max-width: 700px) {
+  .mix-teams {
+    grid-template-columns: 1fr;
+  }
+
+  .mix-team + .mix-team {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .mix-team-labels,
+  .mix-team-row,
+  .mix-left-labels {
+    grid-template-columns: minmax(0, 1fr) 28px 28px 28px 42px;
+    gap: 6px;
+    padding: 0 10px;
+  }
+}

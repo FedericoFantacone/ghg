@@ -630,19 +630,51 @@
     const winnerLabel = winner ? `GANÓ ${winner}` : "SIN RESULTADO";
     const reason = reasonLabels[mix.endReason] || "Normal";
 
-    const rows = players.map((player, index) => {
-      const team = player.team === "CT" || player.team === "TT" ? player.team : "SPEC";
+    const teamOf = (player) => String(player.team || "").toUpperCase();
+    const byKills = (a, b) =>
+      (Number(b.kills) || 0) - (Number(a.kills) || 0) ||
+      (Number(b.assists) || 0) - (Number(a.assists) || 0) ||
+      (Number(a.deaths) || 0) - (Number(b.deaths) || 0);
+
+    const leftPlayers = players.filter((player) => Boolean(player.left)).sort(byKills);
+    const activePlayers = players
+      .filter((player) => !player.left && (teamOf(player) === "CT" || teamOf(player) === "TT"))
+      .sort(byKills);
+    const ctPlayers = activePlayers.filter((player) => teamOf(player) === "CT");
+    const ttPlayers = activePlayers.filter((player) => teamOf(player) === "TT");
+    const totalPlayers = activePlayers.length + leftPlayers.length;
+
+    const playerRow = (player) => {
       const kd = Number.isFinite(Number(player.kd)) ? Number(player.kd).toFixed(2) : "0.00";
-      return `<li class="mix-row">
-        <span class="pos">${String(index + 1).padStart(2, "0")}</span>
-        <span class="name" title="${escapeAttr(player.name)}">${escapeHtml(player.name)}</span>
-        <span class="team ${team.toLowerCase()}">${team}</span>
-        <span class="num">${Number(player.kills) || 0}</span>
-        <span class="num">${Number(player.assists) || 0}</span>
-        <span class="num">${Number(player.deaths) || 0}</span>
-        <span class="kd" title="K/D con asistencias sumadas a kills">${kd}</span>
+      return `<li class="mix-team-row">
+        <span class="mix-team-name" title="${escapeAttr(player.name)}">${escapeHtml(player.name)}</span>
+        <span class="mix-team-stat">${Number(player.kills) || 0}</span>
+        <span class="mix-team-stat">${Number(player.assists) || 0}</span>
+        <span class="mix-team-stat">${Number(player.deaths) || 0}</span>
+        <span class="mix-team-kd" title="K/D con asistencias sumadas a kills">${kd}</span>
       </li>`;
-    }).join("");
+    };
+
+    const teamColumn = (team, list, score) => `
+      <div class="mix-team mix-team-${team.toLowerCase()}">
+        <div class="mix-team-head">
+          <span class="team-label ${team.toLowerCase()}">${team}</span>
+          <span class="mix-team-score">${Number(score) || 0}</span>
+        </div>
+        <div class="mix-team-labels"><span>Jugador</span><span>K</span><span>A</span><span>D</span><span>K/D</span></div>
+        <ol class="mix-team-list">${list.length ? list.map(playerRow).join("") : `<li class="mix-team-empty">Sin jugadores</li>`}</ol>
+      </div>`;
+
+    const leftBlock = leftPlayers.length
+      ? `<div class="mix-left">
+          <div class="mix-left-head">
+            <span class="mix-left-label">Left</span>
+            <span class="mix-left-text">Abandonaron el mix</span>
+          </div>
+          <div class="mix-left-labels"><span>Jugador</span><span>K</span><span>A</span><span>D</span><span>K/D</span></div>
+          <ol class="mix-left-list">${leftPlayers.map(playerRow).join("")}</ol>
+        </div>`
+      : "";
 
     const mvp = mix.mvpName
       ? `<span>MVP <b>${escapeHtml(mix.mvpName)}</b> · ${Number(mix.mvpKills) || 0} kills</span>`
@@ -654,7 +686,7 @@
           <span class="mix-server">${escapeHtml(mix.serverLabel || mix.server || "Servidor")}</span>
           <span class="mix-date">${formatMixDate(mix.endedAt)}</span>
         </span>
-        <span class="mix-map">${escapeHtml(mix.map || "—")}</span>
+        <span class="mix-map">${escapeHtml(mix.map || "-")}</span>
         <span class="mix-score"><b class="ct">${Number(mix.scoreCT) || 0}</b><i>:</i><b class="tt">${Number(mix.scoreTT) || 0}</b></span>
         <span class="mix-winner ${winnerClass}">${winnerLabel}</span>
         <span class="mix-duration">${formatDuration(mix.duration)}</span>
@@ -664,12 +696,13 @@
         <div class="mix-meta">
           ${mvp}
           <span>${reason}</span>
-          <span>${players.length} jugadores</span>
+          <span>${totalPlayers} jugadores</span>
         </div>
-        <div class="mix-table">
-          <div class="mix-table-head"><span>#</span><span>Jugador</span><span>Eq.</span><span>K</span><span>A</span><span>D</span><span>K/D</span></div>
-          <ol>${rows || `<li class="mix-row"><span class="name">Sin datos de jugadores.</span></li>`}</ol>
+        <div class="mix-teams">
+          ${teamColumn("CT", ctPlayers, mix.scoreCT)}
+          ${teamColumn("TT", ttPlayers, mix.scoreTT)}
         </div>
+        ${leftBlock}
       </div>
     </article>`;
   };

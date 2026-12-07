@@ -110,6 +110,7 @@ CREATE TABLE IF NOT EXISTS mix_players (
   name       TEXT NOT NULL,
   steamid    TEXT,
   team       TEXT,
+  is_left    INTEGER NOT NULL DEFAULT 0,
   kills      INTEGER NOT NULL DEFAULT 0,
   deaths     INTEGER NOT NULL DEFAULT 0,
   assists    INTEGER NOT NULL DEFAULT 0,
