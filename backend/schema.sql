@@ -84,6 +84,20 @@ CREATE TABLE IF NOT EXISTS server_status (
   updated_at  TEXT NOT NULL
 );
 
+-- Pedidos de jugadores entre servidores (/ghgneed)
+CREATE TABLE IF NOT EXISTS need_messages (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_address   TEXT NOT NULL,
+  target_address TEXT NOT NULL,
+  player_name    TEXT NOT NULL,
+  players        INTEGER NOT NULL,
+  target         INTEGER NOT NULL,
+  created_at     TEXT NOT NULL,
+  delivered      INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_need_target ON need_messages(target_address, delivered);
+
 CREATE TABLE IF NOT EXISTS releases (
   version      TEXT PRIMARY KEY,
   url          TEXT NOT NULL,

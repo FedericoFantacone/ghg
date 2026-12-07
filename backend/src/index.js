@@ -6,6 +6,8 @@
  *   GET  /api/v1/servers
  *   POST /api/v1/servers/update   (X-GHG-Key)
  *   POST /api/v1/servers/players  (X-GHG-Key, plugin AMXX)
+ *   POST /api/v1/need             (X-GHG-Key, plugin AMXX)
+ *   GET  /api/v1/need/poll        (X-GHG-Key, plugin AMXX)
  *   GET  /api/v1/version/latest
  *   POST /api/v1/reports        (X-GHG-Key)
  *   POST /api/v1/heartbeat      (X-GHG-Key)
@@ -20,6 +22,12 @@ const MAX_BODY_BYTES = 256 * 1024;
 const MAX_EVENTS = 80;
 const LEVELS = new Set(["CLEAN", "WARNING", "SUSPICIOUS", "DETECTED"]);
 const SEVERITIES = new Set(["INFO", "WARNING", "SUSPICIOUS", "CRITICAL"]);
+
+const NEED_SERVERS = [
+  "45.235.98.64:27015",
+  "45.235.99.18:27043",
+  "45.235.99.18:27016",
+];
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -90,6 +98,16 @@ async function route(request, env) {
   if (method === "POST" && path === "/api/v1/servers/players") {
     requireKey(request, env);
     return receiveServerPlayers(request, env);
+  }
+
+  if (method === "POST" && path === "/api/v1/need") {
+    requireKey(request, env);
+    return sendNeed(request, env);
+  }
+
+  if (method === "GET" && path === "/api/v1/need/poll") {
+    requireKey(request, env);
+    return pollNeed(request, env);
   }
 
   if ((method === "GET" || method === "HEAD") && path === "/api/v1/download") {
@@ -334,6 +352,98 @@ async function receiveServerPlayers(request, env) {
   ).run();
 
   return json({ ok: true, address, players: players.length, scoreCT, scoreTT });
+}
+
+// Pedido de jugadores entre servidores: /ghgneed
+async function sendNeed(request, env) {
+  if (!env.DB) throw httpError(503, "database_not_configured");
+
+  const body = await readJson(request);
+  const from = clean(body?.from, 64);
+  if (!from || !NEED_SERVERS.includes(from)) throw httpError(400, "invalid_server");
+
+  const player = clean(body?.player, 32);
+  if (!player) throw httpError(400, "invalid_player");
+
+  const players = clampInt(body?.players, 0, 64);
+  const target = clampInt(body?.target, 1, 64);
+  if (players >= target) throw httpError(400, "mix_full");
+
+  const now = new Date().toISOString();
+  const targets = NEED_SERVERS.filter((address) => address !== from);
+
+  for (const targetAddress of targets) {
+    await env.DB.prepare(
+      `INSERT INTO need_messages
+         (from_address, target_address, player_name, players, target, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).bind(from, targetAddress, player, players, target, now).run();
+  }
+
+  // Limpieza de mensajes viejos.
+  await env.DB.prepare(`DELETE FROM need_messages WHERE created_at < ?`)
+    .bind(new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+    .run();
+
+  return json({ ok: true, from, sent: targets.length, players, target });
+}
+
+async function pollNeed(request, env) {
+  if (!env.DB) throw httpError(503, "database_not_configured");
+
+  const url = new URL(request.url);
+  const server = clean(url.searchParams.get("server"), 64);
+  if (!server || !NEED_SERVERS.includes(server)) throw httpError(400, "invalid_server");
+
+  const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const result = await env.DB.prepare(
+    `SELECT id, players, target, player_name
+       FROM need_messages
+      WHERE target_address = ? AND delivered = 0 AND created_at > ?
+      ORDER BY id ASC
+      LIMIT 10`
+  ).bind(server, cutoff).all();
+
+  const rows = result.results ?? [];
+  if (!rows.length) {
+    return new Response("", {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+  }
+
+  const messages = rows.map((row) => {
+    const players = Number(row.players ?? 0);
+    const target = Number(row.target ?? 0);
+    const missing = Math.max(0, target - players);
+    const player = String(row.player_name ?? "")
+      .replace(/[\r\n|]/g, " ")
+      .trim()
+      .slice(0, 32);
+
+    return `[GHG-NEED] FALTAN ${missing} JUGADORES PARA EMPEZAR EL MIX (${players}/${target}) ENVIADO POR: "${player}"`;
+  });
+
+  const ids = rows.map((row) => Number(row.id)).filter((id) => Number.isFinite(id));
+  if (ids.length) {
+    const placeholders = ids.map(() => "?").join(",");
+    await env.DB.prepare(
+      `UPDATE need_messages SET delivered = 1 WHERE id IN (${placeholders})`
+    ).bind(...ids).run();
+  }
+
+  return new Response(messages.join("\n"), {
+    status: 200,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
 }
 
 function clampInt(value, min, max) {
