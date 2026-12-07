@@ -21,7 +21,7 @@ public sealed class ServerBridgeService
         if (!Directory.Exists(cstrike)) return false;
 
         var ok = false;
-        foreach (var fileName in new[] { "config.cfg", "autoexec.cfg" })
+        foreach (var fileName in new[] { "config.cfg" })
         {
             var path = Path.Combine(cstrike, fileName);
             try
