@@ -3,19 +3,18 @@
  *
  * Solo reporta nombres y frags de los jugadores al backend de GHG.
  * NO verifica anticheat, NO abre menus, NO kickea y NO toca
- * ghg_anticheat.amxx. Se puede cargar y descargar sin afectar el
- * plugin de anticheat.
+ * ghg_anticheat.amxx.
  *
- * Reporta:
- *  - al entrar un jugador
- *  - al salir un jugador
- *  - cada 45 segundos (server_frame), incluso con el servidor vacio
+ * El envio HTTP es NO BLOQUEANTE: se conecta a una IP numerica de
+ * Cloudflare y el socket se atiende desde server_frame. Asi el servidor
+ * nunca se queda esperando una conexion y los jugadores pueden entrar.
  *
- * No usa set_task ni Trie: evita los errores de AMXX 1.9.
+ * Reporta al entrar/salir (con 3s de debounce) y cada 45 segundos.
  *
  * Cvars:
  *   ghg_live_enabled   1 = reportar · 0 = desactivado
- *   ghg_live_host      host del backend
+ *   ghg_live_host      dominio para el header Host
+ *   ghg_live_ip        IP de Cloudflare para conectar (sin DNS)
  *   ghg_live_port      puerto HTTP
  *   ghg_live_address   IP:puerto publica de ESTE servidor
  *   ghg_live_key       API key del backend
@@ -28,6 +27,13 @@
 #define REPORT_PATH "/api/v1/servers/players"
 #define REPORT_PERIOD 45.0
 #define MAX_REPORT_PLAYERS 40
+#define CONNECT_TIMEOUT 10.0
+
+// IP anycast de Cloudflare para api.ghg.liminal-code.com.
+// Se usa para conectar sin resolver DNS.
+#if !defined GHG_API_IP
+    #define GHG_API_IP "104.21.66.237"
+#endif
 
 #if !defined GHG_SERVER_ADDRESS
     #define GHG_SERVER_ADDRESS ""
@@ -38,8 +44,11 @@
 #endif
 
 new Float:g_lastReport
-new g_sending
 new bool:g_reportPending
+new g_socket
+new Float:g_socketStart
+new g_request[3584]
+new g_requestLen
 
 public plugin_init()
 {
@@ -47,6 +56,7 @@ public plugin_init()
 
     register_cvar("ghg_live_enabled", "1")
     register_cvar("ghg_live_host", "api.ghg.liminal-code.com")
+    register_cvar("ghg_live_ip", GHG_API_IP)
     register_cvar("ghg_live_port", "80")
     register_cvar("ghg_live_address", GHG_SERVER_ADDRESS)
     register_cvar("ghg_live_key", GHG_API_KEY)
@@ -61,14 +71,20 @@ public plugin_init()
         get_cvar_string("ghg_live_address", address, charsmax(address))
 
     if (address[0])
-        server_print("[GHG-LIVE] BUILD 1.0.0 | Servidor: %s", address)
+        server_print("[GHG-LIVE] BUILD 1.0.0 | Servidor: %s | HTTP no bloqueante", address)
     else
         server_print("[GHG-LIVE] BUILD 1.0.0 | Servidor: SIN CONFIGURAR")
 }
 
 public server_frame()
 {
+    PollSocket()
+
     if (!get_cvar_num("ghg_live_enabled"))
+        return
+
+    // Un solo envio a la vez.
+    if (g_socket > 0)
         return
 
     // Junta varios join/leave seguidos y manda uno solo 3 segundos despues.
@@ -99,19 +115,47 @@ public client_disconnected(id)
 
 public cmdSendReport(id)
 {
-    SendReport()
-    server_print("[GHG-LIVE] Reporte enviado manualmente.")
+    if (g_socket > 0)
+        g_reportPending = true
+    else
+        SendReport()
+
+    server_print("[GHG-LIVE] Reporte solicitado.")
     return PLUGIN_HANDLED
+}
+
+stock PollSocket()
+{
+    if (g_socket <= 0)
+        return
+
+    if (get_gametime() - g_socketStart > CONNECT_TIMEOUT)
+    {
+        socket_close(g_socket)
+        g_socket = 0
+        log_amx("[GHG-LIVE] Timeout de conexion con Cloudflare.")
+        return
+    }
+
+    if (!socket_is_writable(g_socket, 0))
+        return
+
+    new sent = socket_send(g_socket, g_request, g_requestLen)
+    socket_close(g_socket)
+    g_socket = 0
+
+    if (sent < 0)
+        log_amx("[GHG-LIVE] Fallo el envio de la lista de jugadores.")
 }
 
 stock SendReport()
 {
+    if (g_socket > 0)
+        return
+
     g_lastReport = get_gametime()
 
     if (!get_cvar_num("ghg_live_enabled"))
-        return
-
-    if (g_sending)
         return
 
     new key[96]
@@ -141,6 +185,11 @@ stock SendReport()
     if (!address[0])
         return
 
+    new ip[64]
+    get_cvar_string("ghg_live_ip", ip, charsmax(ip))
+    if (!ip[0])
+        copy(ip, charsmax(ip), GHG_API_IP)
+
     new port = get_cvar_num("ghg_live_port")
     if (port <= 0 || port > 65535)
         port = 80
@@ -150,28 +199,21 @@ stock SendReport()
     if (!body[0])
         return
 
-    new request[3584]
-    formatex(request, charsmax(request),
+    formatex(g_request, charsmax(g_request),
         "POST %s HTTP/1.1^r^nHost: %s^r^nUser-Agent: GHG-LIVE-AMXX/1.0^r^nAccept: */*^r^nContent-Type: application/json^r^nX-GHG-Key: %s^r^nContent-Length: %d^r^nConnection: close^r^n^r^n%s",
         REPORT_PATH, host, key, strlen(body), body)
-
-    g_sending = 1
+    g_requestLen = strlen(g_request)
 
     new error
-    new socket = socket_open(host, port, SOCKET_TCP, error)
-    if (socket <= 0)
+    g_socket = socket_open(ip, port, SOCKET_TCP, error, SOCK_NON_BLOCKING)
+    if (g_socket <= 0)
     {
-        g_sending = 0
-        log_amx("[GHG-LIVE] No se pudo abrir conexion con %s (error %d).", host, error)
+        g_socket = 0
+        log_amx("[GHG-LIVE] No se pudo crear el socket (error %d).", error)
         return
     }
 
-    new sent = socket_send(socket, request, strlen(request))
-    socket_close(socket)
-    g_sending = 0
-
-    if (sent < 0)
-        log_amx("[GHG-LIVE] Fallo el envio de la lista de jugadores.")
+    g_socketStart = get_gametime()
 }
 
 stock BuildReportBody(body[], len, const address[])
