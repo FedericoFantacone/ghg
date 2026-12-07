@@ -13,6 +13,7 @@ public sealed class GameInfo
     public InstallationKind InstallationKind { get; set; } = InstallationKind.Unknown;
     public string? SteamId64 { get; set; }
     public string? SteamAccountId { get; set; }
+    public string? PlayerName { get; set; }
     public bool AccessDenied { get; set; }
     public DateTimeOffset DetectedAt { get; set; } = DateTimeOffset.Now;
 

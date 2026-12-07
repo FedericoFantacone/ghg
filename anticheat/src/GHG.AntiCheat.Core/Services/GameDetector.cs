@@ -95,6 +95,7 @@ public sealed class GameDetector
 
         info.InstallDirectory = ResolveInstallDirectory(executablePath);
         info.InstallationKind = DetectInstallation(executablePath);
+        info.PlayerName = ReadPlayerName(info.InstallDirectory);
 
         if (info.InstallationKind == InstallationKind.Steam)
         {
@@ -103,6 +104,40 @@ public sealed class GameDetector
         }
 
         return info;
+    }
+
+    private static string? ReadPlayerName(string? installDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(installDirectory)) return null;
+
+        foreach (var file in new[] { "config.cfg", "userconfig.cfg" })
+        {
+            var path = Path.Combine(installDirectory!, "cstrike", file);
+            if (!File.Exists(path)) continue;
+
+            try
+            {
+                foreach (var line in File.ReadLines(path))
+                {
+                    var trimmed = line.Trim();
+                    if (!trimmed.StartsWith("name ", StringComparison.OrdinalIgnoreCase)) continue;
+
+                    var start = trimmed.IndexOf('"');
+                    var end = trimmed.LastIndexOf('"');
+                    if (start >= 0 && end > start)
+                    {
+                        var value = trimmed[(start + 1)..end].Trim();
+                        if (!string.IsNullOrWhiteSpace(value)) return value;
+                    }
+                }
+            }
+            catch
+            {
+                // Optional value.
+            }
+        }
+
+        return null;
     }
 
     private static string ResolveInstallDirectory(string executablePath)

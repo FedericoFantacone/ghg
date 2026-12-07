@@ -41,6 +41,36 @@ public sealed class ServerBridgeService
         return WriteSetInfo(path);
     }
 
+    public string? ReadConfigPlayerName()
+    {
+        var path = ReadRemembered();
+        if (path is null || !File.Exists(path)) path = GuessConfigPath();
+        if (path is null) return null;
+
+        try
+        {
+            foreach (var line in File.ReadLines(path))
+            {
+                var trimmed = line.Trim();
+                if (!trimmed.StartsWith("name ", StringComparison.OrdinalIgnoreCase)) continue;
+
+                var start = trimmed.IndexOf('"');
+                var end = trimmed.LastIndexOf('"');
+                if (start >= 0 && end > start)
+                {
+                    var value = trimmed[(start + 1)..end].Trim();
+                    if (!string.IsNullOrWhiteSpace(value)) return value;
+                }
+            }
+        }
+        catch
+        {
+            // Optional value.
+        }
+
+        return null;
+    }
+
     private static string? GuessConfigPath()
     {
         var candidates = new List<string>();

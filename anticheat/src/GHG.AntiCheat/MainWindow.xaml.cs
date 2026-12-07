@@ -26,6 +26,9 @@ public partial class MainWindow : Window
         _viewModel = new MainViewModel();
         DataContext = _viewModel;
 
+        _viewModel.ToastRequested += message =>
+            Dispatcher.BeginInvoke(new Action(() => ShowTrayHint(message)));
+
         Loaded += OnWindowLoaded;
         Closing += OnWindowClosing;
         Closed += OnWindowClosed;

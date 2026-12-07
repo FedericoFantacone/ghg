@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -44,6 +45,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _installationText = "Desconocida";
     private string _steamIdText = "—";
     private string _gameStatusText = "NO DETECTADO";
+    private bool _isGameOnline;
+    private string _onlineStatusText = "OFFLINE";
+    private string _playerNameText = "—";
+    private bool _notificationVisible;
+    private string _notificationText = string.Empty;
+    private bool _wasGameOnline;
+    private bool _wasBackendOnline;
+    private bool _wasNetworkAvailable;
+    private DispatcherTimer? _notificationTimer;
+    private DispatcherTimer? _networkTimer;
 
     private InjectionState _injectionState = InjectionState.WaitingForGame;
     private string _injectionStateText = "ESPERANDO";
@@ -92,6 +103,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ClientVersion = _settings.ClientVersion;
         VersionText = $"GHG AntiCheat v{ClientVersion}";
         MachineIdText = _monitor.MachineHash[..Math.Min(12, _monitor.MachineHash.Length)];
+        PlayerNameText = _monitor.ServerBridge.ReadConfigPlayerName() ?? "—";
         InstallIdText = _state.InstallId[..Math.Min(8, _state.InstallId.Length)];
 
         ScanNowCommand = new AsyncRelayCommand(ScanNowAsync, () => !_isBusy);
@@ -108,6 +120,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _uptimeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _uptimeTimer.Tick += (_, _) => UpdateUptime();
+
+        _notificationTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
+        _notificationTimer.Tick += (_, _) =>
+        {
+            _notificationTimer!.Stop();
+            NotificationVisible = false;
+        };
+
+        _networkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        _networkTimer.Tick += (_, _) =>
+        {
+            bool available;
+            try { available = NetworkInterface.GetIsNetworkAvailable(); }
+            catch { available = false; }
+
+            if (!_wasNetworkAvailable && available)
+                ShowNotification("Conexión exitosa a la red", 6);
+
+            _wasNetworkAvailable = available;
+        };
+        _networkTimer.Start();
 
         _monitor.SnapshotUpdated += OnSnapshotUpdated;
         _monitor.EventLogged += OnEventLogged;
@@ -161,6 +194,53 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         get => _statusMessage;
         private set => SetProperty(ref _statusMessage, value);
+    }
+
+    public bool IsGameOnline
+    {
+        get => _isGameOnline;
+        private set => SetProperty(ref _isGameOnline, value);
+    }
+
+    public string OnlineStatusText
+    {
+        get => _onlineStatusText;
+        private set => SetProperty(ref _onlineStatusText, value);
+    }
+
+    public string PlayerNameText
+    {
+        get => _playerNameText;
+        private set => SetProperty(ref _playerNameText, value);
+    }
+
+    public bool NotificationVisible
+    {
+        get => _notificationVisible;
+        private set => SetProperty(ref _notificationVisible, value);
+    }
+
+    public string NotificationText
+    {
+        get => _notificationText;
+        private set => SetProperty(ref _notificationText, value);
+    }
+
+    public event Action<string>? ToastRequested;
+
+    private void ShowNotification(string text, int seconds = 7)
+    {
+        NotificationText = text;
+        NotificationVisible = true;
+
+        if (_notificationTimer is not null)
+        {
+            _notificationTimer.Stop();
+            _notificationTimer.Interval = TimeSpan.FromSeconds(seconds);
+            _notificationTimer.Start();
+        }
+
+        try { ToastRequested?.Invoke(text); } catch { /* best effort */ }
     }
 
     public SecurityLevel SecurityLevel
@@ -485,6 +565,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (_shuttingDown) return;
         _shuttingDown = true;
         _uptimeTimer.Stop();
+        _networkTimer?.Stop();
         await _monitor.StopAsync().ConfigureAwait(false);
         _monitor.Dispose();
     }
@@ -494,6 +575,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (_shuttingDown) return;
         _shuttingDown = true;
         _uptimeTimer.Stop();
+        _networkTimer?.Stop();
         await _monitor.StopAsync().ConfigureAwait(false);
         await _monitor.ServerBridge.ShutdownAndCloseGameAsync();
         _monitor.Dispose();
@@ -859,6 +941,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         GameFound = snapshot.Game.Found;
         GameStatusText = snapshot.Game.Found ? "DETECTADO" : "NO DETECTADO";
+
+        var wasGameOnline = _wasGameOnline;
+        IsGameOnline = snapshot.Game.Found;
+        OnlineStatusText = IsGameOnline ? "ONLINE" : "OFFLINE";
+        PlayerNameText = string.IsNullOrWhiteSpace(snapshot.Game.PlayerName) ? PlayerNameText : snapshot.Game.PlayerName!;
+
+        if (!wasGameOnline && IsGameOnline)
+        {
+            var who = PlayerNameText == "—" ? string.Empty : $" · {PlayerNameText}";
+            ShowNotification($"Ahora estás online en GHG AntiCheat{who}", 8);
+        }
+
+        _wasGameOnline = IsGameOnline;
         GameProcessText = snapshot.Game.Found ? $"{snapshot.Game.ProcessName}.exe" : "No detectado";
         GamePidText = snapshot.Game.Found ? snapshot.Game.Pid.ToString() : "—";
         GameVersionText = string.IsNullOrWhiteSpace(snapshot.Game.FileVersion) ? "—" : snapshot.Game.FileVersion!;
@@ -892,6 +987,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         };
         BackendMessage = snapshot.BackendMessage;
         BackendLatencyText = snapshot.BackendLatencyMs > 0 ? $"{snapshot.BackendLatencyMs} ms" : "—";
+
+        var wasBackendOnline = _wasBackendOnline;
+        var backendOnline = snapshot.BackendState == BackendState.Online;
+        if (!wasBackendOnline && backendOnline)
+            ShowNotification("Conexión exitosa con el servidor GHG", 6);
+
+        _wasBackendOnline = backendOnline;
         LastReportText = snapshot.LastReportAt?.LocalDateTime.ToString("HH:mm:ss") ?? "—";
         PendingReportsText = snapshot.PendingReports == 0 ? "0 pendientes" : $"{snapshot.PendingReports} pendientes";
 

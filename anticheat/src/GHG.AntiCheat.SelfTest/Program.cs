@@ -383,8 +383,7 @@ internal static class Program
             "El setinfo esta presente mientras la app corre.",
             "El setinfo no se escribio.");
 
-        var task = bridge.ShutdownAndCloseGameAsync();
-        task.GetAwaiter().GetResult();
+        bridge.RemoveVerificationFile();
 
         var final = File.ReadAllText(cfg);
         Check(!final.Contains("setinfo \"ghg\""),

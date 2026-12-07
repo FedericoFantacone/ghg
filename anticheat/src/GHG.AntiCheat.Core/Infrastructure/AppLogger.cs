@@ -28,7 +28,7 @@ public static class AppLogger
             AppPaths.EnsureCreated();
             var line = $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss.fff} [{level}] [{category}] {message}";
             if (ex is not null)
-                line += $" | {ex.GetType().Name}: {ex.Message}";
+                line += $" | {ex.GetType().Name}: {ex.Message}{Environment.NewLine}{ex}";
 
             lock (Sync)
             {
