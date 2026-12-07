@@ -1,26 +1,28 @@
 /*
- * GHG AntiCheat Ã‚Â· plugin AMXX para Counter-Strike 1.6
+ * GHG AntiCheat · plugin AMXX para Counter-Strike 1.6
  *
- * Basado en torneo.sma. Verificacion de presencia:
- *  1) La app escribe "setinfo ghg 1" en el config del cliente y el servidor
- *     lo lee con get_user_info (metodo principal).
- *  2) Compatibilidad con el metodo original: el servidor ejecuta "alias" y
- *     escucha el comando de respuesta (ghg_verify) en client_command.
+ * Build sin set_task: compatible con AMX Mod X 1.9 sin errores de
+ * "Invalid function" / "Function is not present". Las tareas se resuelven
+ * en client_PreThink con un reloj por jugador.
+ *
+ * Verificacion de presencia:
+ *  1) La app escribe "setinfo ghg 1" en config.cfg; se lee con get_user_info.
+ *  2) Compatibilidad con el metodo original: se envia "alias" al cliente y
+ *     se escucha "ghg_verify" en client_command.
  *
  * Reporte de jugadores en vivo:
- *  Cada 45s (y al entrar/salir alguien) el plugin envia por HTTP la lista de
- *  jugadores al backend de GHG, para que la web muestre nombres y frags.
- *  No requiere abrir puertos en el servidor de juego.
+ *  Envia por HTTP la lista de jugadores al backend de GHG cada 45 segundos,
+ *  al entrar y al salir alguien.
  *
  * Cvars:
- *   ghg_mode            2 = opcional Ã‚Â· 1 = obligatorio Ã‚Â· 0 = desactivado
+ *   ghg_mode            2 = opcional · 1 = obligatorio · 0 = desactivado
  *   ghg_download_url    URL de descarga
  *   ghg_prefix          Etiqueta de los mensajes
- *   ghg_status_report   1 = reportar jugadores Ã‚Â· 0 = desactivado
- *   ghg_status_host     host del backend (default api.ghg.liminal-code.com)
- *   ghg_status_port     puerto HTTP (default 80)
- *   ghg_status_address  IP:puerto publica de ESTE servidor (obligatorio)
- *   ghg_status_key      API key del backend (obligatoria para reportar)
+ *   ghg_status_report   1 = reportar jugadores · 0 = desactivado
+ *   ghg_status_host     host del backend
+ *   ghg_status_port     puerto HTTP
+ *   ghg_status_address  IP:puerto publica de ESTE servidor
+ *   ghg_status_key      API key del backend
  *
  * Comandos:
  *   say /anticheat   Estado y lista de jugadores
@@ -34,12 +36,12 @@
 #include <sockets>
 
 #define REPORT_PATH "/api/v1/servers/players"
-#define REPORT_DELAY 3.0
 #define REPORT_PERIOD 45.0
+#define CHECK_DELAY 4.0
+#define RESULT_DELAY 14.0
 #define MAX_REPORT_PLAYERS 40
 
 // La build de cada servidor inyecta estos dos valores al compilar.
-// Si quedan vacios, se pueden configurar por cvar/archivo .cfg.
 #if !defined GHG_SERVER_ADDRESS
     #define GHG_SERVER_ADDRESS ""
 #endif
@@ -49,11 +51,28 @@
 #endif
 
 new Trie:g_tInfo
-new bool:g_reportQueued
+new Float:g_joinTime[33]
+new g_checkState[33]
+new Float:g_lastReport
 
 public plugin_init()
 {
-    register_plugin("GHG AntiCheat", "1.1.2", "Gran Hermano Gaming")
+    register_plugin("GHG AntiCheat", "1.2.0", "Gran Hermano Gaming")
+
+    // Se imprime antes de cualquier otra cosa para confirmar la build.
+    new reportAddress[64]
+    new embeddedAddress[64] = GHG_SERVER_ADDRESS
+    if (embeddedAddress[0])
+        copy(reportAddress, charsmax(reportAddress), embeddedAddress)
+    else
+        get_cvar_string("ghg_status_address", reportAddress, charsmax(reportAddress))
+
+    if (reportAddress[0])
+        server_print("[GHG] BUILD 1.2.0 | Modo: %d | Reporte: %s",
+            get_cvar_num("ghg_mode"), reportAddress)
+    else
+        server_print("[GHG] BUILD 1.2.0 | Modo: %d | Reporte: SIN CONFIGURAR",
+            get_cvar_num("ghg_mode"))
 
     g_tInfo = TrieCreate()
 
@@ -75,24 +94,7 @@ public plugin_init()
     register_clcmd("say_team /obligar", "cmdObligar")
     register_srvcmd("ghg_mode", "cmdGGMode")
 
-    // Se imprime antes de set_task para confirmar que la build nueva cargÃ³.
-    new reportAddress[64]
-    new embeddedAddress[64] = GHG_SERVER_ADDRESS
-    if (embeddedAddress[0])
-        copy(reportAddress, charsmax(reportAddress), embeddedAddress)
-    else
-        get_cvar_string("ghg_status_address", reportAddress, charsmax(reportAddress))
-
-    if (reportAddress[0])
-        server_print("[GHG] BUILD 1.1.2 | Modo: %d | Reporte: %s",
-            get_cvar_num("ghg_mode"), reportAddress)
-    else
-        server_print("[GHG] BUILD 1.1.2 | Modo: %d | Reporte: SIN CONFIGURAR",
-            get_cvar_num("ghg_mode"))
-
-    // Primer reporte a los 20s y luego cada 45s.
-    set_task(20.0, "TaskReport", 0)
-    set_task(REPORT_PERIOD, "TaskReport", 0, "", 0, "b")
+    server_print("[GHG] Plugin cargado sin tareas: verificacion y reporte por PreThink")
 }
 
 public plugin_end()
@@ -106,11 +108,12 @@ public client_putinserver(id)
     if (is_user_bot(id) || is_user_hltv(id))
         return PLUGIN_CONTINUE
 
-    SetPlayerState(id, 0)
+    g_joinTime[id] = get_gametime()
+    g_checkState[id] = 0
 
-    set_task(2.0, "welcome_message", id)
-    set_task(4.0, "check", id)
-    QueueReport()
+    SetPlayerState(id, 0)
+    welcome_message(id)
+    SendStatusReport()
 
     return PLUGIN_CONTINUE
 }
@@ -122,11 +125,37 @@ public client_disconnected(id)
     if (g_tInfo != Invalid_Trie && IsUsableAuthId(authid) && TrieKeyExists(g_tInfo, authid))
         TrieDeleteKey(g_tInfo, authid)
 
+    g_checkState[id] = 0
+    g_joinTime[id] = 0.0
+
     if (!is_user_bot(id) && !is_user_hltv(id))
-        QueueReport()
+        SendStatusReport()
 }
 
-public welcome_message(id)
+public client_PreThink(id)
+{
+    if (!is_user_connected(id) || is_user_bot(id) || is_user_hltv(id))
+        return
+
+    new Float:elapsed = get_gametime() - g_joinTime[id]
+
+    if (g_checkState[id] == 0 && elapsed >= CHECK_DELAY)
+    {
+        check(id)
+        g_checkState[id] = 1
+    }
+
+    if (g_checkState[id] == 1 && elapsed >= RESULT_DELAY)
+    {
+        process_result(id)
+        g_checkState[id] = 2
+    }
+
+    if (get_gametime() - g_lastReport >= REPORT_PERIOD)
+        SendStatusReport()
+}
+
+stock welcome_message(id)
 {
     if (!is_user_connected(id))
         return
@@ -142,21 +171,17 @@ public welcome_message(id)
         "^3Descarga: ^4%s^1", url)
 }
 
-public check(id)
+stock check(id)
 {
     if (!is_user_connected(id))
         return
 
-    // Metodo principal: la app escribe setinfo "ghg" "1" en config.cfg.
     new ghg[4]
     get_user_info(id, "ghg", ghg, charsmax(ghg))
     if (equal(ghg, "1"))
         SetPlayerState(id, 1)
 
-    // Compatibilidad con el metodo alias de torneo.sma.
     client_cmd(id, "alias")
-
-    set_task(10.0, "process_result", id)
 }
 
 public cmdVerify(id)
@@ -246,11 +271,11 @@ public process_result(id)
             "^4[GHG]^1 %s se conecto ^1sin ^3[GHG AntiCheat]^1 ^2OFF", name)
 
         if (mode == 2)
-            set_task(8.0, "reminder_no_ac", id)
+            reminder_no_ac(id)
     }
 }
 
-public reminder_no_ac(id)
+stock reminder_no_ac(id)
 {
     if (!is_user_connected(id)) return
 
@@ -302,11 +327,6 @@ public cmdAntiCheat(id)
         case 2: copy(status, charsmax(status), "OPCIONAL")
     }
 
-    new title[128]
-    formatex(title, charsmax(title),
-        "\rGHG AntiCheat^n\wEstado: \y%s^n^n", status)
-
-    new menu = menu_create(title, "menu_handler")
     new players[32], pnum
     get_players(players, pnum, "ch")
 
@@ -315,26 +335,18 @@ public cmdAntiCheat(id)
 
     for (new i = 0; i < pnum; i++)
     {
-        new pid = players[i], result, name[32], item[128]
+        new pid = players[i], name[32], result
         get_user_name(pid, name, charsmax(name))
         result = GetPlayerState(pid)
 
         if (result == 1)
-            formatex(item, charsmax(item), "\w%s \y[\gANTICHEAT ON\y]", name)
+            client_print_color(id, print_team_default,
+                "^1%s ^2[ANTICHEAT ON]", name)
         else
-            formatex(item, charsmax(item), "\w%s \y[\rANTICHEAT OFF\y]", name)
-
-        menu_additem(menu, item)
+            client_print_color(id, print_team_default,
+                "^1%s ^3[ANTICHEAT OFF]", name)
     }
 
-    menu_setprop(menu, MPROP_EXITNAME, "Salir")
-    menu_display(id, menu, 0)
-    return PLUGIN_HANDLED
-}
-
-public menu_handler(id, menu, item)
-{
-    menu_destroy(menu)
     return PLUGIN_HANDLED
 }
 
@@ -456,7 +468,7 @@ public obligar_handler(id, menu, item)
             "^3Descarga: ^4%s^1", url)
     }
 
-    set_task(0.1, "reopen_obligar", id)
+    cmdObligar(id)
     return PLUGIN_HANDLED
 }
 
@@ -505,12 +517,6 @@ stock bool:RemovePlayerObligated(const steamid[])
     return true
 }
 
-public reopen_obligar(id)
-{
-    if (is_user_connected(id))
-        cmdObligar(id)
-}
-
 stock SteamId(id)
 {
     new authid[35]
@@ -529,8 +535,6 @@ stock bool:IsUsableAuthId(const authid[])
     return true
 }
 
-// Evita llamar a TrieSetCell con un handle o un authid invalido.
-// Ese era el origen del "Run time error 10 (TrieSetCell)".
 stock SetPlayerState(id, value)
 {
     if (g_tInfo == Invalid_Trie)
@@ -564,28 +568,13 @@ stock GetPlayerState(id)
 
 /* ============================ Reporte en vivo ============================ */
 
-public TaskReport()
-{
-    g_reportQueued = false
-    SendStatusReport()
-}
-
-stock QueueReport()
-{
-    if (g_reportQueued)
-        return
-
-    g_reportQueued = true
-    set_task(REPORT_DELAY, "TaskReport")
-}
-
 stock SendStatusReport()
 {
+    g_lastReport = get_gametime()
+
     if (!get_cvar_num("ghg_status_report"))
         return
 
-    // La build de cada servidor trae la direccion y la key embebidas.
-    // Si estan vacias, se leen de las cvars (modo configurable).
     new key[96]
     new embeddedKey[96] = GHG_API_KEY
     if (embeddedKey[0])
@@ -627,7 +616,7 @@ stock SendStatusReport()
 
     new request[3584]
     formatex(request, charsmax(request),
-        "POST %s HTTP/1.1^r^nHost: %s^r^nUser-Agent: GHG-AMXX/1.1^r^nAccept: */*^r^nContent-Type: application/json^r^nX-GHG-Key: %s^r^nContent-Length: %d^r^nConnection: close^r^n^r^n%s",
+        "POST %s HTTP/1.1^r^nHost: %s^r^nUser-Agent: GHG-AMXX/1.2^r^nAccept: */*^r^nContent-Type: application/json^r^nX-GHG-Key: %s^r^nContent-Length: %d^r^nConnection: close^r^n^r^n%s",
         REPORT_PATH, host, key, strlen(body), body)
 
     new error
@@ -728,4 +717,3 @@ stock JsonEscape(const src[], dest[], len)
     }
     dest[j] = 0
 }
-
