@@ -1,8 +1,8 @@
-﻿{
-    "version":  "1.0.1",
-    "publishedAt":  "2026-12-06T00:00:00Z",
-    "sha256":  "000cc300490b5773f7cff980801540cebb800ffcdd1247e46677d50ae5a8a31d",
-    "notes":  "Migracion a granhermanogaming.com",
-    "url":  "https://api.granhermanogaming.com/api/v1/download",
-    "size":  61334943
+{
+    "version": "latest",
+    "publishedAt": "",
+    "sha256": "",
+    "notes": "Ultima version publicada",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/latest/download/GHG-AntiCheat.exe",
+    "size": 0
 }

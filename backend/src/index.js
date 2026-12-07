@@ -691,12 +691,12 @@ async function latestRelease(env) {
         publishedAt: row.published_at,
       }
     : {
-        version: "1.0.0",
+        version: "1.0.1",
         url: "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.1/GHG-AntiCheat.exe",
-        sha256: "",
-        size: 0,
-        notes: "GHG AntiCheat",
-        publishedAt: "2026-01-01T00:00:00Z",
+        sha256: "000cc300490b5773f7cff980801540cebb800ffcdd1247e46677d50ae5a8a31d",
+        size: 61334943,
+        notes: "GHG AntiCheat 1.0.1",
+        publishedAt: "2026-12-07T17:23:39.558Z",
       };
 
   return json(
@@ -707,10 +707,29 @@ async function latestRelease(env) {
 }
 
 async function downloadClient(request, env) {
-  const githubUrl = "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.1/GHG-AntiCheat.exe";
+  const githubLatest = "https://github.com/FedericoFantacone/ghg/releases/latest/download/GHG-AntiCheat.exe";
 
   if (!env.BUCKET) {
-    return Response.redirect(githubUrl, 302);
+    let target = githubLatest;
+
+    try {
+      const row = await env.DB.prepare(
+        `SELECT url FROM releases
+          WHERE active = 1
+          ORDER BY published_at DESC
+          LIMIT 1`
+      ).first();
+
+      const candidate = row && typeof row.url === "string" ? row.url.trim() : "";
+      const isSelf = /\/api\/v1\/download\/?$/i.test(candidate);
+      if (/^https:\/\//i.test(candidate) && !isSelf) {
+        target = candidate;
+      }
+    } catch {
+      // Sin D1 disponible, se usa el ultimo release de GitHub.
+    }
+
+    return Response.redirect(target, 302);
   }
 
   const key = env.DOWNLOAD_KEY || "GHG-AntiCheat.exe";
@@ -718,7 +737,7 @@ async function downloadClient(request, env) {
   const object = await env.BUCKET.get(key, range ? { range: request.headers } : undefined);
 
   if (!object) {
-    throw httpError(404, "download_not_found");
+    return Response.redirect(githubLatest, 302);
   }
 
   const headers = new Headers();

@@ -165,10 +165,10 @@
   /* ----------------------------- Release manifest ----------------------------- */
 
   const FALLBACK = {
-    version: "1.0.0",
+    version: "latest",
     size: "Ejecutable portable",
     sha256: "",
-    url: "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.0/GHG-AntiCheat.exe",
+    url: "https://github.com/FedericoFantacone/ghg/releases/latest/download/GHG-AntiCheat.exe",
   };
 
   const formatSize = (value) => {
@@ -182,8 +182,9 @@
   const updateReleaseUI = (release) => {
     if (!release) return;
 
-    const version = String(release.version || FALLBACK.version).replace(/^v/i, "");
-    const prefix = `v${version}`;
+    const version = String(release.version || FALLBACK.version).replace(/^v/i, "").trim();
+    const isLatest = !version || version.toLowerCase() === "latest";
+    const prefix = isLatest ? "última" : `v${version}`;
 
     const headerVersion = $("#headerVersion");
     const heroVersion = $("#heroVersion");
@@ -197,8 +198,8 @@
 
     if (headerVersion) headerVersion.textContent = prefix;
     if (heroVersion) heroVersion.textContent = prefix;
-    if (downloadVersion) downloadVersion.textContent = `GHG AntiCheat ${prefix}`;
-    if (fileVersion) fileVersion.textContent = version;
+    if (downloadVersion) downloadVersion.textContent = isLatest ? "GHG AntiCheat (última versión)" : `GHG AntiCheat v${version}`;
+    if (fileVersion) fileVersion.textContent = isLatest ? "última" : version;
 
     if (release.size) {
       const size = formatSize(release.size);
@@ -217,8 +218,12 @@
     }
 
     if (downloadBtn && release.url) {
-      downloadBtn.setAttribute("href", release.url);
-      downloadBtn.setAttribute("download", "");
+      const downloadUrl = String(release.url);
+      const isStableAlias = /\/api\/v1\/download\/?$/i.test(downloadUrl);
+      if (!isStableAlias) {
+        downloadBtn.setAttribute("href", downloadUrl);
+        downloadBtn.setAttribute("download", "");
+      }
     }
   };
 
