@@ -19,6 +19,56 @@ public sealed class UpdateService
     public UpdateService(AppSettings settings)
     {
         _settings = settings;
+        CleanupOldFiles();
+    }
+
+    /// <summary>
+    /// Borra el .old que deja el actualizador y descargas viejas.
+    /// Se llama al iniciar la app; si el archivo está bloqueado, el
+    /// próximo arranque lo vuelve a intentar.
+    /// </summary>
+    public static void CleanupOldFiles()
+    {
+        try
+        {
+            var current = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(current))
+            {
+                var oldPath = current + ".old";
+                if (File.Exists(oldPath))
+                {
+                    try
+                    {
+                        File.Delete(oldPath);
+                        AppLogger.Info("update", $"Versión anterior eliminada: {oldPath}");
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.Warn("update", $"No se pudo borrar {oldPath}", ex);
+                    }
+                }
+            }
+
+            if (Directory.Exists(AppPaths.Updates))
+            {
+                foreach (var file in Directory.EnumerateFiles(AppPaths.Updates, "GHG-AntiCheat-*.exe"))
+                {
+                    try
+                    {
+                        if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddDays(-7))
+                            File.Delete(file);
+                    }
+                    catch
+                    {
+                        // Archivo en uso: se limpia en otro arranque.
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // La limpieza no debe impedir el arranque.
+        }
     }
 
     public async Task<UpdateCheckResult> CheckAsync(CancellationToken token = default)
@@ -141,7 +191,22 @@ if errorlevel 1 (
   goto retry
 )
 move /y "{escape(downloadedExe)}" "{escape(currentExe)}" >nul 2>&1
-start "" "{escape(currentExe)}"
+if errorlevel 1 (
+  move /y "{escape(currentExe)}.old" "{escape(currentExe)}" >nul 2>&1
+  if exist "{escape(currentExe)}" (
+    start "" "{escape(currentExe)}"
+  ) else (
+    start "" "{escape(currentExe)}.old"
+  )
+) else (
+  start "" "{escape(currentExe)}"
+  timeout /t 2 /nobreak >nul
+  del /f /q "{escape(currentExe)}.old" >nul 2>&1
+  if exist "{escape(currentExe)}.old" (
+    timeout /t 2 /nobreak >nul
+    del /f /q "{escape(currentExe)}.old" >nul 2>&1
+  )
+)
 timeout /t 1 /nobreak >nul
 del "%~f0" >nul 2>&1
 """;

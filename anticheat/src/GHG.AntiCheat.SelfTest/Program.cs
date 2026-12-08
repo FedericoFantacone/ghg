@@ -27,6 +27,7 @@ internal static class Program
         TestEnvironment();
         TestInstallationDetection();
         TestPcCheatScanner();
+        TestUpdaterCleanup();
         TestSecurityEngine();
         TestCheatSignatures();
         TestFileIntegrity();
@@ -150,6 +151,32 @@ internal static class Program
         finally
         {
             try { Directory.Delete(directory, true); } catch { /* best effort */ }
+        }
+    }
+
+    private static void TestUpdaterCleanup()
+    {
+        Section("Actualizador");
+
+        var current = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(current))
+        {
+            Check(false, "Se pudo obtener la ruta del ejecutable.", "Environment.ProcessPath vacío.");
+            return;
+        }
+
+        var old = current + ".old";
+        try
+        {
+            File.WriteAllText(old, "version anterior");
+            UpdateService.CleanupOldFiles();
+            Check(!File.Exists(old),
+                "La app borra el .old que deja el actualizador al iniciar.",
+                "El archivo .old sigue existiendo.");
+        }
+        finally
+        {
+            try { if (File.Exists(old)) File.Delete(old); } catch { /* best effort */ }
         }
     }
 

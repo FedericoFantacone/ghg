@@ -1,8 +1,8 @@
 {
-    "version": "1.0.23",
-    "publishedAt": "2026-12-08T17:41:33.048Z",
-    "sha256": "ee4f6e976fc2632082c8a729a9c6bd6447d1281bd4dd2fffb9f9f9becbe00afc",
-    "notes": "Cliente 1.0.23: búsqueda de marcas fuertes en todo el PC, registro, UserAssist/BAM y Prefetch, sin carpetas ambiguas.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.23/GHG-AntiCheat.exe",
-    "size": 61696554
+    "version": "1.0.24",
+    "publishedAt": "2026-12-08T17:54:50.978Z",
+    "sha256": "a1bd2fd9927b1fc3151c35c4783459b3fbf2d78f83b43e073e51a17194cb249a",
+    "notes": "Cliente 1.0.24: el actualizador elimina GHG-AntiCheat.exe.old y limpia descargas viejas.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.24/GHG-AntiCheat.exe",
+    "size": 61696898
 }
