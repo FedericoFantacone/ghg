@@ -111,7 +111,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Mix Log", "1.0.4", "Gran Hermano Gaming")
+    register_plugin("GHG Mix Log", "1.0.5", "Gran Hermano Gaming")
 
     register_event("TeamScore", "OnTeamScore", "a")
     register_event("RoundTime", "OnRoundStart", "bc")
@@ -132,9 +132,9 @@ public plugin_init()
         get_cvar_string("ghg_mix_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-MIX] BUILD 1.0.4 | Servidor: %s | Esperando mix", g_address)
+        server_print("[GHG-MIX] BUILD 1.0.5 | Servidor: %s | Esperando mix", g_address)
     else
-        server_print("[GHG-MIX] BUILD 1.0.4 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-MIX] BUILD 1.0.5 | Servidor: SIN CONFIGURAR")
 }
 
 public plugin_cfg()
@@ -951,12 +951,45 @@ stock HandleResponse()
         g_pending = false
         g_sendAttempts = 0
         server_print("[GHG-MIX] Mix guardado en el backend. (%d-%d)", g_scoreCT, g_scoreTT)
+        ShowResultsMotd()
     }
     else
     {
         g_pending = false
         server_print("[GHG-MIX] El backend rechazo el mix.")
     }
+}
+
+stock ParseMatchId()
+{
+    new pos = contain(g_response, "^"id^":")
+    if (pos < 0)
+        return 0
+
+    pos += 5
+    while (g_response[pos] == ' ')
+        pos++
+
+    new id = 0
+    while (g_response[pos] >= '0' && g_response[pos] <= '9')
+    {
+        id = id * 10 + (g_response[pos] - '0')
+        pos++
+    }
+
+    return id
+}
+
+stock ShowResultsMotd()
+{
+    new id = ParseMatchId()
+    if (id <= 0)
+        return
+
+    new url[128]
+    formatex(url, charsmax(url), "https://api.granhermanogaming.com/api/v1/mixes/%d/motd", id)
+    show_motd(0, url, "GRAN HERMANO GAMING - RESULTADOS")
+    server_print("[GHG-MIX] Resultados: %s", url)
 }
 
 stock JsonEscape(const src[], dest[], len)

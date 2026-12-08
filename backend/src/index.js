@@ -129,6 +129,11 @@ async function route(request, env) {
     return listMixes(request, env);
   }
 
+  const motdMatch = path.match(/^\/api\/v1\/mixes\/(\d+)\/motd$/);
+  if (method === "GET" && motdMatch) {
+    return mixMotd(env, Number(motdMatch[1]));
+  }
+
   if ((method === "GET" || method === "HEAD") && path === "/api/v1/download") {
     return downloadClient(request, env);
   }
@@ -746,6 +751,234 @@ async function listMixes(request, env) {
   } catch (error) {
     return json({ ok: true, mixes: [], error: String(error?.message ?? "db_error") });
   }
+}
+
+const MOTD_REASONS = {
+  normal: "NORMAL",
+  liquidated: "FULMINADO 10-0",
+  surrender: "SURRENDER",
+  interrupted: "INTERRUMPIDO",
+};
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[char]));
+}
+
+function formatMotdDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const get = (type) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("day")}/${get("month")} · ${get("hour")}:${get("minute")}`;
+}
+
+function motdTeamTable(team, players, score, mvpName) {
+  const rows = players.map((player) => {
+    const kd = Number(player.kd) || 0;
+    const tier = kd >= 2.1 ? "high" : kd < 1 ? "low" : "neutral";
+    const isMvp = Boolean(mvpName) && player.name === mvpName;
+    return `<tr${isMvp ? ' class="mvp"' : ""}>` +
+      `<td class="name">${isMvp ? '<span class="star">★</span>' : ""}${escapeHtml(player.name)}</td>` +
+      `<td class="num">${Number(player.kills) || 0}</td>` +
+      `<td class="num">${Number(player.assists) || 0}</td>` +
+      `<td class="num">${Number(player.deaths) || 0}</td>` +
+      `<td class="kd ${tier}">${kd.toFixed(2)}</td>` +
+      `</tr>`;
+  }).join("");
+
+  return `<table class="team">` +
+    `<tr><th class="${team.toLowerCase()}">${team}</th><th class="score ${team.toLowerCase()}">${Number(score) || 0}</th></tr>` +
+    `<tr class="cols"><th>Jugador</th><th class="r">K</th><th class="r">A</th><th class="r">D</th><th class="r">K/D</th></tr>` +
+    rows +
+    `</table>`;
+}
+
+function motdHtmlResponse(body, status = 200) {
+  return new Response(
+    `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Resultados · GHG</title></head>` +
+    `<body style="margin:0;background:#08090b;color:#a6aab2;font-family:Arial,Helvetica,sans-serif;padding:30px;text-align:center">` +
+    `<p>${body}</p></body></html>`,
+    {
+      status,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    }
+  );
+}
+
+async function mixMotd(env, matchId) {
+  if (!env.DB) return motdHtmlResponse("Base de datos no disponible.", 503);
+  if (!Number.isFinite(matchId) || matchId <= 0) return motdHtmlResponse("Resultado inválido.", 404);
+
+  const row = await env.DB.prepare(
+    `SELECT id, server_label, map, ended_at, duration_seconds,
+            score_ct, score_tt, winner, end_reason
+       FROM mix_matches WHERE id = ?`
+  ).bind(matchId).first();
+
+  if (!row) return motdHtmlResponse("No se encontraron los resultados de este mix.", 404);
+
+  const playerResult = await env.DB.prepare(
+    `SELECT name, team, kills, deaths, assists, hs, kd, is_left
+       FROM mix_players WHERE match_id = ?
+      ORDER BY kills DESC, assists DESC, deaths ASC`
+  ).bind(matchId).all();
+
+  const players = (playerResult.results ?? []).map((player) => ({
+    name: String(player.name ?? ""),
+    team: String(player.team ?? "").toUpperCase(),
+    left: Number(player.is_left ?? 0) === 1,
+    kills: Number(player.kills ?? 0),
+    deaths: Number(player.deaths ?? 0),
+    assists: Number(player.assists ?? 0),
+    hs: Number(player.hs ?? 0),
+    kd: Number(player.kd ?? 0),
+  }));
+
+  const active = players.filter(
+    (player) => !player.left && (player.team === "CT" || player.team === "TT")
+  );
+  const left = players.filter((player) => {
+    if (!player.left) return false;
+    return player.kills + player.deaths + player.assists > 0;
+  });
+  const mvp = pickMvp(players);
+  const mvpName = mvp?.name ?? "";
+  const totalPlayers = active.length + left.length;
+  const scoreCT = Number(row.score_ct ?? 0);
+  const scoreTT = Number(row.score_tt ?? 0);
+  const winner = row.winner === "CT" || row.winner === "TT" ? row.winner : "";
+  const reason = MOTD_REASONS[String(row.end_reason ?? "normal")] || "NORMAL";
+  const duration = Math.max(0, Math.round(Number(row.duration_seconds ?? 0) / 60));
+
+  const ctPlayers = active.filter((player) => player.team === "CT");
+  const ttPlayers = active.filter((player) => player.team === "TT");
+
+  const leftTable = left.length
+    ? `<div class="left"><div class="cap">LEFT <span>Abandonaron el mix</span></div>` +
+      `<table class="team"><tr class="cols"><th>Jugador</th><th class="r">K</th><th class="r">A</th><th class="r">D</th><th class="r">K/D</th></tr>` +
+      left.map((player) => {
+        const kd = Number(player.kd) || 0;
+        const tier = kd >= 2.1 ? "high" : kd < 1 ? "low" : "neutral";
+        return `<tr><td class="name">${escapeHtml(player.name)}</td>` +
+          `<td class="num">${player.kills}</td><td class="num">${player.assists}</td><td class="num">${player.deaths}</td>` +
+          `<td class="kd ${tier}">${kd.toFixed(2)}</td></tr>`;
+      }).join("") +
+      `</table></div>`
+    : "";
+
+  const winLabel = winner
+    ? `<span class="win ${winner.toLowerCase()}">GANÓ ${winner}</span>`
+    : "";
+
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resultados · GHG</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #08090b; color: #f1f2f4; font-family: Arial, Helvetica, sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 16px 16px 22px; }
+  .brand { font-size: 11px; font-weight: bold; letter-spacing: 2px; color: #a78bfa; }
+  .brand span { display: block; margin-top: 3px; color: #70757e; font-size: 9px; letter-spacing: 1.5px; font-weight: normal; }
+  .head { margin: 12px 0 0; padding-bottom: 12px; border-bottom: 1px solid #34383f; }
+  .head table { width: 100%; border-collapse: collapse; }
+  .head td { vertical-align: bottom; }
+  .server { font-size: 22px; font-weight: bold; letter-spacing: .5px; }
+  .sub { margin-top: 4px; color: #a6aab2; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+  .score { text-align: right; font-size: 30px; font-weight: bold; white-space: nowrap; }
+  .score .ct, .ct { color: #60a5fa; }
+  .score .tt, .tt { color: #f59e0b; }
+  .score .sep { color: #70757e; font-size: 18px; }
+  .meta { padding: 9px 0 12px; border-bottom: 1px solid #23262c; color: #a6aab2; font-size: 10px; letter-spacing: .6px; text-transform: uppercase; }
+  .meta span { margin-right: 15px; white-space: nowrap; }
+  .meta b { color: #a78bfa; }
+  .win { font-weight: bold; }
+  .win.ct { color: #60a5fa; }
+  .win.tt { color: #f59e0b; }
+  .tables { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 12px; }
+  .tables > tbody > tr > td { width: 50%; vertical-align: top; padding: 0; }
+  .tables > tbody > tr > td:first-child { padding-right: 6px; }
+  .tables > tbody > tr > td:last-child { padding-left: 6px; }
+  .team { width: 100%; border-collapse: collapse; background: #0a0c0f; border: 1px solid #23262c; }
+  .team th { padding: 8px 10px; background: #0f1115; border-bottom: 1px solid #23262c; text-align: left; font-size: 10px; font-weight: bold; }
+  .team th.score { text-align: right; font-size: 20px; }
+  .team .cols th { padding: 4px 10px; background: #0b0d10; color: #70757e; font-size: 8px; letter-spacing: 1px; text-transform: uppercase; }
+  .team td { padding: 5px 10px; border-top: 1px solid #1a1d22; font-size: 11px; }
+  .team td.name { max-width: 160px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .team td.num, .team td.kd { text-align: right; font-family: Consolas, "Courier New", monospace; }
+  .team td.num { color: #a6aab2; }
+  .team td.kd { font-weight: bold; }
+  .r { text-align: right; }
+  .kd.high { color: #4ade80; }
+  .kd.low { color: #d66a6a; }
+  .kd.neutral { color: #f1f2f4; }
+  .team tr.mvp td { background: #1d1530; color: #a78bfa; }
+  .star { color: #a78bfa; margin-right: 5px; }
+  .left { margin-top: 10px; border: 1px solid #23262c; background: #0a0c0f; }
+  .left .cap { padding: 8px 10px; border-bottom: 1px solid #23262c; color: #f87171; font-size: 9px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+  .left .cap span { margin-left: 6px; color: #70757e; font-weight: normal; letter-spacing: 0; text-transform: none; }
+  .left .team { border: 0; }
+  .foot { margin-top: 16px; color: #70757e; font-size: 9px; letter-spacing: 1px; text-align: center; text-transform: uppercase; }
+  @media (max-width: 700px) {
+    .tables > tbody > tr > td { display: block; width: 100%; padding: 0 0 8px 0 !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">GRAN HERMANO GAMING<span>RESULTADOS DEL MIX</span></div>
+  <div class="head">
+    <table><tr>
+      <td>
+        <div class="server">${escapeHtml(row.server_label || "")}</div>
+        <div class="sub">${escapeHtml(row.map || "")} · ${escapeHtml(formatMotdDate(row.ended_at))}</div>
+      </td>
+      <td class="score"><span class="ct">${scoreCT}</span><span class="sep"> : </span><span class="tt">${scoreTT}</span></td>
+    </tr></table>
+  </div>
+  <div class="meta">
+    ${mvpName ? `<span>★ MVP <b>${escapeHtml(mvpName)}</b></span>` : ""}
+    ${winLabel}
+    <span>${reason}</span>
+    <span>${totalPlayers} JUGADORES</span>
+    <span>${duration} MIN</span>
+  </div>
+  <table class="tables"><tr>
+    <td>${motdTeamTable("CT", ctPlayers, scoreCT, mvpName)}</td>
+    <td>${motdTeamTable("TT", ttPlayers, scoreTT, mvpName)}</td>
+  </tr></table>
+  ${leftTable}
+  <div class="foot">granhermanogaming.com · historial completo</div>
+</div>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=60",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
 
 function classifyMixEnd(scoreCT, scoreTT) {

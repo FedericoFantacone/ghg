@@ -18,8 +18,14 @@ Plugin independiente. No modifica `ghg_anticheat.amxx`, `ghg_live_players.amxx`,
 - Asistencias: daño acumulado de al menos 30 al mismo enemigo en la ronda, sin ser el killer.
 - Headshots, nombre, SteamID/IP y equipo.
 - En la web el K/D cuenta la asistencia como +1 kill: `(kills + asistencias) / deaths`.
-- MVP por kills (desempate por K/D).
+- MVP por mejor KDA (`(kills + asistencias) / deaths`) entre CT/TT activos.
 - Sin ELO.
+
+## MOTD de resultados (1.0.5)
+
+Al guardar el mix, el plugin abre en todos los jugadores un MOTD con la misma tabla del historial:
+score, ganador, MVP, CT/TT, K/A/D/K/D y Left. La página la genera el backend en
+`GET /api/v1/mixes/:id/motd` (HTML sin JavaScript, compatible con clientes viejos).
 
 ## Archivos
 
@@ -42,7 +48,7 @@ ghg_mix_log.amxx
 3. Cambiar de mapa o reiniciar. En consola debe aparecer:
 
 ```text
-[GHG-MIX] BUILD 1.0.1 | Servidor: 45.235.99.18:27016 | Esperando mix
+[GHG-MIX] BUILD 1.0.5 | Servidor: 45.235.99.18:27016 | Esperando mix
 ```
 
 ## Diagnóstico
@@ -61,6 +67,7 @@ Logs esperados:
 [GHG-MIX] INICIO | de_dust2 | 10 jugadores
 [GHG-MIX] FIN | 16-12 | normal | 42 min | 10 jugadores
 [GHG-MIX] Mix guardado en el backend. (16-12)
+[GHG-MIX] Resultados: https://api.granhermanogaming.com/api/v1/mixes/19/motd
 ```
 
 ## Backend
@@ -68,7 +75,8 @@ Logs esperados:
 - `POST /api/v1/mixes` (`X-GHG-Key`): guarda el mix y sus jugadores.
 - `GET /api/v1/mixes?limit=40`: devuelve los últimos 40 globales.
 - Tablas D1: `mix_matches` y `mix_players`.
-- Retención: últimos 40 globales.
+- GET /api/v1/mixes/:id/motd: tabla de resultados en HTML para el MOTD.
+- Retención: últimos 1.000 globales.
 
 ## Compilar
 
