@@ -480,6 +480,43 @@ async function pollNeed(request, env) {
   });
 }
 
+// MVP: mejor KDA (kills + asistencias / muertes) entre los jugadores activos.
+function kdaValue(player) {
+  const kills = Number(player?.kills) || 0;
+  const assists = Number(player?.assists) || 0;
+  const deaths = Number(player?.deaths) || 0;
+  return deaths > 0 ? (kills + assists) / deaths : kills + assists;
+}
+
+function betterMvp(candidate, current) {
+  const candidateKda = kdaValue(candidate);
+  const currentKda = kdaValue(current);
+  if (candidateKda !== currentKda) return candidateKda > currentKda;
+
+  const candidateKills = Number(candidate?.kills) || 0;
+  const currentKills = Number(current?.kills) || 0;
+  if (candidateKills !== currentKills) return candidateKills > currentKills;
+
+  const candidateAssists = Number(candidate?.assists) || 0;
+  const currentAssists = Number(current?.assists) || 0;
+  if (candidateAssists !== currentAssists) return candidateAssists > currentAssists;
+
+  const candidateDeaths = Number(candidate?.deaths) || 0;
+  const currentDeaths = Number(current?.deaths) || 0;
+  if (candidateDeaths !== currentDeaths) return candidateDeaths < currentDeaths;
+
+  return String(candidate?.name ?? "").localeCompare(String(current?.name ?? "")) < 0;
+}
+
+function pickMvp(players) {
+  const active = players.filter(
+    (player) => !player.left && (player.team === "CT" || player.team === "TT")
+  );
+  const pool = active.length ? active : players;
+  if (!pool.length) return null;
+  return pool.reduce((best, player) => (betterMvp(player, best) ? player : best), pool[0]);
+}
+
 // Historial de mixes: últimos 40 globales.
 async function createMix(request, env) {
   if (!env.DB) throw httpError(503, "database_not_configured");
@@ -547,11 +584,7 @@ async function createMix(request, env) {
     ? reasonRaw
     : classifyMixEnd(scoreCT, scoreTT);
 
-  const mvp = players.reduce((best, player) => {
-    if (player.kills > best.kills) return player;
-    if (player.kills === best.kills && player.kd > best.kd) return player;
-    return best;
-  }, players[0]);
+  const mvp = pickMvp(players);
 
   const now = new Date().toISOString();
 
@@ -645,22 +678,28 @@ async function listMixes(request, env) {
       }
     }
 
-    const mixes = rows.map((row) => ({
-      id: Number(row.id),
-      server: row.server_address,
-      serverLabel: row.server_label,
-      map: row.map ?? "",
-      startedAt: row.started_at,
-      endedAt: row.ended_at,
-      duration: Number(row.duration_seconds ?? 0),
-      scoreCT: Number(row.score_ct ?? 0),
-      scoreTT: Number(row.score_tt ?? 0),
-      winner: row.winner ?? null,
-      endReason: row.end_reason ?? "normal",
-      mvpName: row.mvp_name ?? "",
-      mvpKills: Number(row.mvp_kills ?? 0),
-      players: playersByMatch.get(Number(row.id)) ?? [],
-    }));
+    const mixes = rows.map((row) => {
+      const players = playersByMatch.get(Number(row.id)) ?? [];
+      const mvp = pickMvp(players);
+
+      return {
+        id: Number(row.id),
+        server: row.server_address,
+        serverLabel: row.server_label,
+        map: row.map ?? "",
+        startedAt: row.started_at,
+        endedAt: row.ended_at,
+        duration: Number(row.duration_seconds ?? 0),
+        scoreCT: Number(row.score_ct ?? 0),
+        scoreTT: Number(row.score_tt ?? 0),
+        winner: row.winner ?? null,
+        endReason: row.end_reason ?? "normal",
+        mvpName: mvp?.name ?? row.mvp_name ?? "",
+        mvpKills: mvp ? Number(mvp.kills) || 0 : Number(row.mvp_kills ?? 0),
+        mvpKd: mvp ? Math.round(kdaValue(mvp) * 100) / 100 : 0,
+        players,
+      };
+    });
 
     const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
     const page = Math.floor(offset / limit) + 1;

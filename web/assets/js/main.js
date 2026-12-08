@@ -638,6 +638,33 @@
       (Number(b.assists) || 0) - (Number(a.assists) || 0) ||
       (Number(a.deaths) || 0) - (Number(b.deaths) || 0);
 
+    const kdaOf = (player) => {
+      const kills = Number(player.kills) || 0;
+      const assists = Number(player.assists) || 0;
+      const deaths = Number(player.deaths) || 0;
+      return deaths > 0 ? (kills + assists) / deaths : kills + assists;
+    };
+
+    const betterMvp = (candidate, current) => {
+      const candidateKda = kdaOf(candidate);
+      const currentKda = kdaOf(current);
+      if (candidateKda !== currentKda) return candidateKda > currentKda;
+
+      const candidateKills = Number(candidate.kills) || 0;
+      const currentKills = Number(current.kills) || 0;
+      if (candidateKills !== currentKills) return candidateKills > currentKills;
+
+      const candidateAssists = Number(candidate.assists) || 0;
+      const currentAssists = Number(current.assists) || 0;
+      if (candidateAssists !== currentAssists) return candidateAssists > currentAssists;
+
+      const candidateDeaths = Number(candidate.deaths) || 0;
+      const currentDeaths = Number(current.deaths) || 0;
+      if (candidateDeaths !== currentDeaths) return candidateDeaths < currentDeaths;
+
+      return String(candidate.name || "").localeCompare(String(current.name || "")) < 0;
+    };
+
     const leftPlayers = players
       .filter((player) => {
         if (!player.left) return false;
@@ -651,10 +678,14 @@
     const ctPlayers = activePlayers.filter((player) => teamOf(player) === "CT");
     const ttPlayers = activePlayers.filter((player) => teamOf(player) === "TT");
     const totalPlayers = activePlayers.length + leftPlayers.length;
+    const mvpPlayer = activePlayers.reduce(
+      (best, player) => (best === null || betterMvp(player, best) ? player : best),
+      null
+    );
 
-    const playerRow = (player) => {
+    const playerRow = (player, isMvp = false) => {
       const kd = Number.isFinite(Number(player.kd)) ? Number(player.kd).toFixed(2) : "0.00";
-      return `<li class="mix-team-row">
+      return `<li class="mix-team-row${isMvp ? " is-mvp" : ""}">
         <span class="mix-team-name" title="${escapeAttr(player.name)}">${escapeHtml(player.name)}</span>
         <span class="mix-team-stat">${Number(player.kills) || 0}</span>
         <span class="mix-team-stat">${Number(player.assists) || 0}</span>
@@ -670,7 +701,7 @@
           <span class="mix-team-score">${Number(score) || 0}</span>
         </div>
         <div class="mix-team-labels"><span>Jugador</span><span>K</span><span>A</span><span>D</span><span>K/D</span></div>
-        <ol class="mix-team-list">${list.length ? list.map(playerRow).join("") : `<li class="mix-team-empty">Sin jugadores</li>`}</ol>
+        <ol class="mix-team-list">${list.length ? list.map((player) => playerRow(player, player === mvpPlayer)).join("") : `<li class="mix-team-empty">Sin jugadores</li>`}</ol>
       </div>`;
 
     const leftBlock = leftPlayers.length
@@ -680,13 +711,16 @@
             <span class="mix-left-text">Abandonaron el mix</span>
           </div>
           <div class="mix-left-labels"><span>Jugador</span><span>K</span><span>A</span><span>D</span><span>K/D</span></div>
-          <ol class="mix-left-list">${leftPlayers.map(playerRow).join("")}</ol>
+          <ol class="mix-left-list">${leftPlayers.map((player) => playerRow(player, false)).join("")}</ol>
         </div>`
       : "";
 
-    const mvp = mix.mvpName
-      ? `<span>MVP <b>${escapeHtml(mix.mvpName)}</b> · ${Number(mix.mvpKills) || 0} kills</span>`
-      : "";
+    let mvp = "";
+    if (mvpPlayer) {
+      mvp = `<span class="mix-mvp">★ MVP <b>${escapeHtml(mvpPlayer.name)}</b> · ${kdaOf(mvpPlayer).toFixed(2)} KDA</span>`;
+    } else if (mix.mvpName) {
+      mvp = `<span class="mix-mvp">MVP <b>${escapeHtml(mix.mvpName)}</b> · ${Number(mix.mvpKills) || 0} kills</span>`;
+    }
 
     return `<article class="mix-card" data-mix-id="${Number(mix.id) || 0}">
       <button class="mix-summary" type="button" aria-expanded="false">

@@ -173,7 +173,7 @@ Las páginas legales (`privacy.html`, `terms.html`) todavía usan mails `@ghg.li
 - La web pide **10 por página** (`MIX_PAGE_SIZE = 10`).
 - El backend conserva los últimos **1.000 mixes**. La limpieza borra `mix_matches` y `mix_players` anteriores al corte.
 - `mix_matches` tiene score, ganador, motivo, MVP y fecha. `mix_players` tiene nombre, steamid, equipo, K/A/D/HS, KD y `is_left`.
-- El MVP se calcula en el backend con kills y KD.
+- El MVP se calcula con el mejor **KDA** (`(kills + asistencias) / muertes`) entre los jugadores CT/TT activos, no por kills. La API lo recalcula para todos los mixes y devuelve `mvpKd`; la web lo muestra y resalta la fila en violeta.
 
 ### 6.3 Score desde el hostname
 
@@ -509,6 +509,7 @@ WHERE id = 5;
 - Web:
   - Sección **Solo en GHG** (03) debajo de Historial, con acceso **Funciones** en el menú.
   - Mixes en columnas CT/TT con stats; K/D violeta; bloque Left neutro con etiqueta roja.
+  - MVP por mejor KDA, con encabezado `★ MVP nombre · X.XX KDA` y fila resaltada en violeta.
   - Paginación de 10 tarjetas; retención 1.000 mixes.
   - Nuevo preview cuadrado y favicons. Favicon corregido: “GHG” completo y centrado, sin recorte, con `.ico` y PNG actualizados.
   - Contacto del footer: `www.liminal-code.com`.

@@ -83,6 +83,29 @@
   border-top: 1px solid rgba(35, 38, 44, 0.5);
 }
 
+.mix-team-row.is-mvp {
+  background: rgba(139, 92, 246, 0.10);
+  box-shadow: inset 3px 0 0 var(--violet);
+}
+
+.mix-team-row.is-mvp .mix-team-name,
+.mix-team-row.is-mvp .mix-team-kd {
+  color: var(--violet-2);
+  font-weight: 700;
+}
+
+.mix-team-row.is-mvp .mix-team-name::before {
+  content: "★";
+  margin-right: 6px;
+  font-size: 9px;
+  color: var(--violet-2);
+}
+
+.mix-meta .mix-mvp b {
+  color: var(--violet-2);
+  font-weight: 600;
+}
+
 .mix-team-name {
   overflow: hidden;
   color: var(--text);
