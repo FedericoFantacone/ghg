@@ -7,8 +7,8 @@
         mc:Ignorable="d"
         Title="GHG AntiCheat"
         Icon="Assets/ghg.ico"
-        Width="1080" Height="700"
-        MinWidth="960" MinHeight="620"
+        Width="1180" Height="660"
+        MinWidth="1040" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         Background="{StaticResource AppBackgroundBrush}"
@@ -410,6 +410,20 @@
                   <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="Reiniciar como administrador"
                           Command="{Binding RestartElevatedCommand}" Margin="14,0,0,0" VerticalAlignment="Center" />
                 </Grid>
+              </Border>
+
+              <!-- Sesión finalizada: el CS se cerró sin cerrar el anticheat -->
+              <Border Background="#160D0D" BorderBrush="#5A2626" BorderThickness="1" CornerRadius="0"
+                      Padding="14,10" Margin="0,0,0,14"
+                      Visibility="{Binding SessionEnded, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="8" Height="8" Fill="{StaticResource RedBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                  <StackPanel>
+                    <TextBlock Text="Se cerró CS 1.6" Foreground="{StaticResource TextBrush}" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock Text="La sesión de protección terminó. Cerrá y volvé a abrir GHG AntiCheat para protegerte de nuevo."
+                               Foreground="{StaticResource Text2Brush}" FontSize="11" TextWrapping="Wrap" />
+                  </StackPanel>
+                </StackPanel>
               </Border>
 
               <!-- Actualizacion disponible -->

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Media;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -28,6 +29,12 @@ public partial class MainWindow : Window
 
         _viewModel.ToastRequested += message =>
             Dispatcher.BeginInvoke(new Action(() => ShowTrayHint(message)));
+
+        _viewModel.AlertRequested += (message, warning) =>
+            Dispatcher.BeginInvoke(new Action(() => ShowTrayAlert(message, warning)));
+
+        _viewModel.MinimizeRequested += () =>
+            Dispatcher.BeginInvoke(new Action(() => WindowState = WindowState.Minimized));
 
         Loaded += OnWindowLoaded;
         Closing += OnWindowClosing;
@@ -266,6 +273,33 @@ public partial class MainWindow : Window
         catch
         {
             // Balloon notifications may be disabled by the system.
+        }
+    }
+
+    private void ShowTrayAlert(string message, bool warning)
+    {
+        if (_trayIcon is null) return;
+
+        try
+        {
+            _trayIcon.BalloonTipTitle = "GHG AntiCheat";
+            _trayIcon.BalloonTipText = message;
+            _trayIcon.BalloonTipIcon = warning ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info;
+            _trayIcon.ShowBalloonTip(5000);
+        }
+        catch
+        {
+            // Balloon notifications may be disabled by the system.
+        }
+
+        try
+        {
+            if (warning) SystemSounds.Exclamation.Play();
+            else SystemSounds.Asterisk.Play();
+        }
+        catch
+        {
+            // Sound is optional.
         }
     }
 

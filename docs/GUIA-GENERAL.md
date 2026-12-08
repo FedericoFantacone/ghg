@@ -173,6 +173,8 @@ Aplicación WPF x86 para Windows 10/11.
 
 El cliente deja una marca de presencia mientras está abierto. El plugin del servidor la consulta y muestra si el jugador está **ON** u **OFF**. Si el cliente se cierra, se limpia la marca y se cierra el juego para evitar estados falsos.
 
+Al abrir CS 1.6, la app avisa **GHG AntiCheat ON** con sonido y se minimiza. Si el CS se cierra sin cerrar la app, avisa que la sesión de protección terminó y pide reiniciar el anticheat.
+
 ### 6.3 Reportes
 
 - Heartbeat periódico al backend.

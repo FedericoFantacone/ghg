@@ -52,6 +52,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _notificationText = string.Empty;
     private bool _wasGameOnline;
     private bool _wasBackendOnline;
+    private bool _sessionEnded;
     private bool _wasNetworkAvailable;
     private string _onlineUsersStatus = "Todavía no cargaste la lista.";
     private string _onlineUsersCountText = "0";
@@ -225,6 +226,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _onlineStatusText, value);
     }
 
+    public bool SessionEnded
+    {
+        get => _sessionEnded;
+        private set => SetProperty(ref _sessionEnded, value);
+    }
+
     public string PlayerNameText
     {
         get => _playerNameText;
@@ -244,6 +251,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     public event Action<string>? ToastRequested;
+    public event Action<string, bool>? AlertRequested;
+    public event Action? MinimizeRequested;
 
     private void ShowNotification(string text, int seconds = 7)
     {
@@ -258,6 +267,21 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         try { ToastRequested?.Invoke(text); } catch { /* best effort */ }
+    }
+
+    private void ShowAlert(string text, bool warning, int seconds = 12)
+    {
+        NotificationText = text;
+        NotificationVisible = true;
+
+        if (_notificationTimer is not null)
+        {
+            _notificationTimer.Stop();
+            _notificationTimer.Interval = TimeSpan.FromSeconds(seconds);
+            _notificationTimer.Start();
+        }
+
+        try { AlertRequested?.Invoke(text, warning); } catch { /* best effort */ }
     }
 
     public SecurityLevel SecurityLevel
@@ -570,6 +594,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (_initialized) return;
         _initialized = true;
         _startedAt = DateTimeOffset.Now;
+        SessionEnded = false;
         IsElevated = EnvironmentInfo.IsElevated();
         _monitor.Start();
         _uptimeTimer.Start();
@@ -1040,15 +1065,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         var wasGameOnline = _wasGameOnline;
         IsGameOnline = snapshot.Game.Found;
-        OnlineStatusText = IsGameOnline ? "ONLINE" : "ESPERANDO CS 1.6";
+
+        if (wasGameOnline && !IsGameOnline && !SessionEnded)
+        {
+            SessionEnded = true;
+            ShowAlert(
+                "Se cerró CS 1.6. La sesión de protección terminó. Cerrá y volvé a abrir GHG AntiCheat para protegerte de nuevo.",
+                true,
+                20);
+        }
+
+        OnlineStatusText = SessionEnded
+            ? "REINICIAR ANTICHEAT"
+            : IsGameOnline ? "ONLINE" : "ESPERANDO CS 1.6";
+
         PlayerNameText = snapshot.Game.Found
             ? (string.IsNullOrWhiteSpace(snapshot.Game.PlayerName) ? "—" : snapshot.Game.PlayerName!)
             : string.Empty;
 
-        if (!wasGameOnline && IsGameOnline)
+        if (!wasGameOnline && IsGameOnline && !SessionEnded)
         {
             var who = PlayerNameText == "—" ? string.Empty : $" · {PlayerNameText}";
-            ShowNotification($"Ahora estás online en GHG AntiCheat{who}", 8);
+            ShowAlert($"GHG AntiCheat ON{who}", false, 10);
+            MinimizeRequested?.Invoke();
         }
 
         _wasGameOnline = IsGameOnline;
