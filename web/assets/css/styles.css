@@ -1191,7 +1191,7 @@ main { position: relative; z-index: 2; }
 
 .mix-summary {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) 110px 120px 118px 76px 26px;
+  grid-template-columns: max-content minmax(0, 1fr) 110px 120px 118px 76px 26px;
   align-items: center;
   gap: 16px;
   width: 100%;
