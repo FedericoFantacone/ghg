@@ -4,22 +4,29 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#08090b">
-  <title>Gran Hermano Gaming · Counter Strike 1.6 | GHG AntiCheat</title>
-  <meta name="description" content="Servidores MIX, jugadores en tiempo real, GHG AntiCheat y sistema de trackeo de mapas con estadísticas.">
-  <meta property="og:title" content="Gran Hermano Gaming · Counter Strike 1.6">
-  <meta property="og:description" content="Servidores MIX, jugadores en tiempo real, GHG AntiCheat y sistema de trackeo de mapas con estadísticas.">
+  <title>Gran Hermano Gaming · CS 1.6 | GHG AntiCheat</title>
+  <meta name="description" content="Gran Hermano Gaming (GHG): servidores MIX de CS 1.6 en Argentina, jugadores en vivo, historial de mixes, rankings y GHG AntiCheat. Entrá a jugar.">
+  <meta name="keywords" content="Gran Hermano Gaming, Granhermanogaming, GHG, GHG CS 1.6, GHG AntiCheat, Gran Hermano CS, Gran Hermano CS 1.6, servidores CS 1.6 Argentina, mixes CS 1.6">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+  <meta property="og:title" content="Gran Hermano Gaming · CS 1.6 | GHG AntiCheat">
+  <meta property="og:description" content="Servidores MIX de CS 1.6 en Argentina, jugadores en vivo, historial de mixes y GHG AntiCheat.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://granhermanogaming.com/">
   <meta property="og:site_name" content="Gran Hermano Gaming">
+  <meta property="og:locale" content="es_AR">
   <meta property="og:image" content="https://granhermanogaming.com/assets/brand/og-image-square.jpg">
   <meta property="og:image:secure_url" content="https://granhermanogaming.com/assets/brand/og-image-square.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1024">
   <meta property="og:image:height" content="1024">
-  <meta property="og:image:alt" content="Gran Hermano Gaming">
+  <meta property="og:image:alt" content="Gran Hermano Gaming · CS 1.6">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Gran Hermano Gaming · CS 1.6 | GHG AntiCheat">
+  <meta name="twitter:description" content="Servidores MIX de CS 1.6 en Argentina, jugadores en vivo, historial de mixes y GHG AntiCheat.">
   <meta name="twitter:image" content="https://granhermanogaming.com/assets/brand/og-image.jpg">
   <link rel="canonical" href="https://granhermanogaming.com/">
+  <link rel="alternate" hreflang="es-ar" href="https://granhermanogaming.com/">
+  <link rel="alternate" hreflang="x-default" href="https://granhermanogaming.com/">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/assets/brand/favicon.svg?v=2" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=2">
@@ -31,6 +38,80 @@
   <link rel="stylesheet" href="assets/css/styles.css?v=20261216d">
   <link rel="stylesheet" href="assets/css/only-ghg.css?v=3">
   <link rel="stylesheet" href="assets/css/mix-teams.css?v=8">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://granhermanogaming.com/#organization",
+        "name": "Gran Hermano Gaming",
+        "alternateName": [
+          "GHG",
+          "GHG CS 1.6",
+          "Gran Hermano CS",
+          "Gran Hermano CS 1.6",
+          "Granhermanogaming"
+        ],
+        "url": "https://granhermanogaming.com/",
+        "logo": "https://granhermanogaming.com/assets/brand/icon-192.png",
+        "description": "Comunidad argentina de Counter-Strike 1.6 con servidores MIX, historial de mixes y GHG AntiCheat.",
+        "email": "contacto@ghg.liminal-code.com"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://granhermanogaming.com/#website",
+        "url": "https://granhermanogaming.com/",
+        "name": "Gran Hermano Gaming",
+        "alternateName": [
+          "GHG CS 1.6",
+          "Gran Hermano CS 1.6"
+        ],
+        "inLanguage": "es-AR",
+        "publisher": {
+          "@id": "https://granhermanogaming.com/#organization"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "¿Qué es GHG AntiCheat?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Es el cliente de la comunidad para detectar trampas en Counter-Strike 1.6. Se ejecuta en Windows, analiza el juego mientras está abierto y manda un reporte al backend de GHG. No es un antivirus ni toca tus archivos personales."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Funciona con Steam y con No-Steam?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Funciona con los dos. Detecta la instalación de hl.exe en Steam y en instalaciones No-Steam."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Me baja el rendimiento?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "El análisis se hace por ráfagas y no se ejecuta con el juego cerrado. En una PC normal el impacto es mínimo: no usa overlays ni captura video."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "¿Cómo entro a un servidor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Copiá la IP y pegala en la consola de CS con connect IP:PUERTO, o usá el botón Conectar para abrirlo directo con Steam. Las tres salas están en la sección de servidores."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -584,7 +665,7 @@
     <div class="container footer-grid">
       <div class="footer-brand">
         <img src="assets/brand/ghg-mark.svg" alt="Gran Hermano Gaming" width="104" height="40">
-        <p>Comunidad argentina de Counter-Strike 1.6. Servidores MIX, torneos y anticheat propio.</p>
+        <p>Gran Hermano Gaming (GHG) es una comunidad argentina de Counter-Strike 1.6. Servidores MIX de GHG CS 1.6, torneos, historial de mixes y anticheat propio.</p>
       </div>
       <div class="footer-col">
         <span class="micro">JUGAR</span>
