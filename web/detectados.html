@@ -233,6 +233,59 @@
       border-top: 1px solid var(--line);
       padding-top: 12px;
     }
+    .visits { margin-top: 40px; }
+    .visits-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .visits-head h2 {
+      font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+      font-size: 32px;
+      line-height: 0.95;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+    .visit-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .visit-stats b {
+      color: var(--text);
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-weight: 600;
+    }
+    .visit-stats .top-pages {
+      color: var(--text-2);
+      font-size: 10px;
+    }
+    .visit-ip {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      color: var(--text-2);
+      word-break: break-all;
+    }
+    .visit-path {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      color: var(--text-2);
+    }
+    .visit-ref, .visit-ua {
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted);
+      font-size: 10.5px;
+    }
     @media (max-width: 720px) {
       .topbar { padding: 14px 18px; }
       .brand img { width: 70px; }
@@ -308,9 +361,36 @@
         </table>
         <div id="empty" class="empty hidden">No hay detecciones registradas todavía.</div>
       </div>
+
+      <section id="visitsSection" class="visits hidden">
+        <div class="visits-head">
+          <div>
+            <p class="eyebrow">Analítica web</p>
+            <h2>Visitantes</h2>
+          </div>
+          <button id="refreshVisits" class="btn" type="button">Actualizar visitas</button>
+        </div>
+        <div id="visitStats" class="visit-stats"></div>
+        <div class="table-wrap">
+          <table class="visits-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>IP</th>
+                <th>País / Ciudad</th>
+                <th>Página</th>
+                <th>Referrer</th>
+                <th>Navegador</th>
+              </tr>
+            </thead>
+            <tbody id="visitRows"></tbody>
+          </table>
+          <div id="visitEmpty" class="empty hidden">Sin visitas registradas todavía.</div>
+        </div>
+      </section>
     </section>
   </main>
 
-  <script src="/assets/js/detectados.js?v=4"></script>
+  <script src="/assets/js/detectados.js?v=5"></script>
 </body>
 </html>

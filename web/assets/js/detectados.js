@@ -15,6 +15,10 @@ const rowsEl = $("#rows");
 const emptyEl = $("#empty");
 const totalEl = $("#totalCount");
 const shownEl = $("#shownCount");
+const visitsSection = $("#visitsSection");
+const visitStats = $("#visitStats");
+const visitRows = $("#visitRows");
+const visitEmpty = $("#visitEmpty");
 
 let adminActive = false;
 
@@ -50,6 +54,7 @@ const setAdminChrome = (admin) => {
   if (logoutButton) logoutButton.classList.toggle("hidden", !admin);
   const lastHeader = document.querySelector("thead tr th:last-child");
   if (lastHeader) lastHeader.classList.toggle("hidden", !admin);
+  if (visitsSection) visitsSection.classList.toggle("hidden", !admin);
 };
 
 const showAuth = (message = "") => {
@@ -135,6 +140,78 @@ const render = (data, admin) => {
   rowsEl.appendChild(fragment);
 };
 
+const browserOf = (userAgent) => {
+  const ua = String(userAgent || "");
+  if (!ua) return "—";
+  if (/Edg\//.test(ua)) return "Edge";
+  if (/OPR\//.test(ua)) return "Opera";
+  if (/Chrome\//.test(ua)) return "Chrome";
+  if (/Firefox\//.test(ua)) return "Firefox";
+  if (/Safari\//.test(ua)) return "Safari";
+  return "Otro";
+};
+
+const renderVisits = (data) => {
+  const visits = Array.isArray(data.visits) ? data.visits : [];
+  const summary = data.summary || {};
+  const top = Array.isArray(summary.top) ? summary.top : [];
+
+  if (visitStats) {
+    const topText = top.length
+      ? top.map((item) => `${escapeHtml(item.path || "/")} (${Number(item.count) || 0})`).join(" · ")
+      : "—";
+    visitStats.innerHTML = `
+      <span>Hoy <b>${Number(summary.today) || 0}</b></span>
+      <span>Únicos hoy <b>${Number(summary.todayUniques) || 0}</b></span>
+      <span>7 días <b>${Number(summary.week) || 0}</b></span>
+      <span>Únicos 7d <b>${Number(summary.weekUniques) || 0}</b></span>
+      <span class="top-pages">Top: ${topText}</span>
+    `;
+  }
+
+  if (!visitRows) return;
+  visitRows.innerHTML = "";
+  visitEmpty?.classList.toggle("hidden", visits.length > 0);
+  if (!visits.length) return;
+
+  const fragment = document.createDocumentFragment();
+  for (const visit of visits) {
+    const tr = document.createElement("tr");
+    const location = [visit.country, visit.city].filter(Boolean).join(" · ") || "-";
+    const referrer = visit.referrer ? String(visit.referrer) : "directo";
+    const userAgent = String(visit.user_agent || "");
+    tr.innerHTML = `
+      <td>${escapeHtml(formatDate(visit.visited_at))}</td>
+      <td><span class="visit-ip">${escapeHtml(visit.ip || "-")}</span></td>
+      <td>${escapeHtml(location)}</td>
+      <td><span class="visit-path">${escapeHtml(visit.path || "/")}</span></td>
+      <td><span class="visit-ref" title="${escapeHtml(referrer)}">${escapeHtml(referrer)}</span></td>
+      <td><span class="visit-ua" title="${escapeHtml(userAgent)}">${escapeHtml(browserOf(userAgent))}</span></td>
+    `;
+    fragment.appendChild(tr);
+  }
+  visitRows.appendChild(fragment);
+};
+
+const loadVisits = async () => {
+  if (!adminActive || !getKey()) return;
+  try {
+    const response = await fetch(`${API_BASE}/api/v1/admin/visits?limit=100&t=${Date.now()}`, {
+      headers: headers(),
+      cache: "no-store"
+    });
+    if (response.status === 401) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      showAuth("Contraseña incorrecta.");
+      return;
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    renderVisits(await response.json());
+  } catch (error) {
+    setError(`No se pudieron cargar las visitas: ${error.message}`);
+  }
+};
+
 const loadPublic = async () => {
   adminActive = false;
   showPanel();
@@ -172,6 +249,7 @@ const loadAdmin = async () => {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     render(await response.json(), true);
     showPanel();
+    loadVisits();
   } catch (error) {
     setError(`No se pudo cargar el registro: ${error.message}`);
   }
@@ -194,6 +272,8 @@ authForm.addEventListener("submit", (event) => {
 });
 
 $("#refresh").addEventListener("click", load);
+
+$("#refreshVisits")?.addEventListener("click", loadVisits);
 
 $("#adminMode").addEventListener("click", () => {
   if (getKey()) loadAdmin();
@@ -242,3 +322,7 @@ rowsEl.addEventListener("click", async (event) => {
 });
 
 loadPublic();
+
+setInterval(() => {
+  if (adminActive) loadVisits();
+}, 60000);

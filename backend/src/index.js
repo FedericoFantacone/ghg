@@ -115,6 +115,10 @@ async function route(request, env) {
     return sendNeed(request, env);
   }
 
+  if (method === "POST" && path === "/api/v1/visit") {
+    return trackVisit(request, env);
+  }
+
   if (method === "GET" && path === "/api/v1/need/poll") {
     requireKey(request, env);
     return pollNeed(request, env);
@@ -151,7 +155,8 @@ async function route(request, env) {
   if (path.startsWith("/api/v1/admin/")) {
     const isDetections =
       path === "/api/v1/admin/detections" ||
-      path.startsWith("/api/v1/admin/detections/");
+      path.startsWith("/api/v1/admin/detections/") ||
+      path === "/api/v1/admin/visits";
 
     if (isDetections) {
       requireDetectionsAdmin(request, env);
@@ -173,6 +178,10 @@ async function route(request, env) {
 
     if (method === "GET" && path === "/api/v1/admin/detections") {
       return adminDetections(env, url);
+    }
+
+    if (method === "GET" && path === "/api/v1/admin/visits") {
+      return adminVisits(env, url);
     }
 
     const detectionMatch = path.match(/^\/api\/v1\/admin\/detections\/(\d+)$/);
@@ -1499,6 +1508,103 @@ async function adminReports(env, url) {
 
   const result = await env.DB.prepare(sql).bind(...values).all();
   return json({ ok: true, reports: result.results ?? [] });
+}
+
+async function trackVisit(request, env) {
+  if (!env.DB) return json({ ok: true });
+
+  try {
+    let body = {};
+    try {
+      body = await readJson(request);
+    } catch {
+      body = {};
+    }
+
+    const rawPath = clean(body?.path, 256) ?? "/";
+    const path = rawPath.split("?")[0].split("#")[0].slice(0, 128) || "/";
+    const referrer = clean(body?.referrer, 512) ?? "";
+    const ip = clean(
+      request.headers.get("CF-Connecting-IP") ||
+        request.headers.get("X-Forwarded-For")?.split(",")[0] ||
+        "unknown",
+      64
+    ) ?? "unknown";
+    const cf = request.cf ?? {};
+    const country = clean(cf.country || request.headers.get("CF-IPCountry"), 8) ?? "";
+    const city = clean(cf.city, 64) ?? "";
+    const userAgent = clean(request.headers.get("User-Agent"), 256) ?? "";
+    const now = new Date().toISOString();
+
+    await env.DB.prepare(
+      `INSERT INTO web_visits (visited_at, ip, country, city, path, referrer, user_agent)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).bind(now, ip, country, city, path, referrer, userAgent).run();
+
+    if (Math.random() < 0.02) {
+      await env.DB.prepare(`DELETE FROM web_visits WHERE datetime(visited_at) < datetime('now', '-180 days')`).run();
+    }
+
+    return json({ ok: true });
+  } catch {
+    return json({ ok: true });
+  }
+}
+
+async function adminVisits(env, url) {
+  if (!env.DB) {
+    return json({ ok: true, visits: [], summary: { today: 0, todayUniques: 0, week: 0, weekUniques: 0, top: [] } });
+  }
+
+  try {
+    const limit = Math.max(1, Math.min(200, Number(url.searchParams.get("limit")) || 100));
+    const recent = await env.DB.prepare(
+      `SELECT id, visited_at, ip, country, city, path, referrer, user_agent
+         FROM web_visits
+        ORDER BY id DESC
+        LIMIT ?`
+    ).bind(limit).all();
+
+    const today = await env.DB.prepare(
+      `SELECT COUNT(*) AS count, COUNT(DISTINCT ip) AS uniques
+         FROM web_visits
+        WHERE date(datetime(visited_at, '-3 hours')) = date(datetime('now', '-3 hours'))`
+    ).first();
+
+    const week = await env.DB.prepare(
+      `SELECT COUNT(*) AS count, COUNT(DISTINCT ip) AS uniques
+         FROM web_visits
+        WHERE datetime(visited_at) >= datetime('now', '-7 days')`
+    ).first();
+
+    const top = await env.DB.prepare(
+      `SELECT path, COUNT(*) AS count
+         FROM web_visits
+        WHERE datetime(visited_at) >= datetime('now', '-7 days')
+        GROUP BY path
+        ORDER BY count DESC
+        LIMIT 5`
+    ).all();
+
+    return json({
+      ok: true,
+      visits: recent.results ?? [],
+      summary: {
+        today: Number(today?.count ?? 0),
+        todayUniques: Number(today?.uniques ?? 0),
+        week: Number(week?.count ?? 0),
+        weekUniques: Number(week?.uniques ?? 0),
+        top: top.results ?? [],
+      },
+    });
+  } catch (error) {
+    return json({
+      ok: false,
+      visits: [],
+      summary: { today: 0, todayUniques: 0, week: 0, weekUniques: 0, top: [] },
+      error: String(error?.message ?? "db_error"),
+    });
+  }
 }
 
 async function publicDetections(env, url) {

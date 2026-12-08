@@ -166,7 +166,9 @@ Las páginas legales (`privacy.html`, `terms.html`) todavía usan mails `@ghg.li
 | POST | `/api/v1/mixes` | `X-GHG-Key` | Guardar mix |
 | GET | `/api/v1/mixes?limit=10&offset=0` | — | Historial paginado |
 | GET | `/api/v1/mixes?server=IP:PUERTO&date=YYYY-MM-DD` | — | Historial filtrado por servidor/fecha |
-| GET | `/api/v1/mixes/:id/motd` | — | Tabla de resultados HTML para el MOTD |
+| GET | `/api/v1/mixes/:id/motd` | - | Tabla de resultados HTML para el MOTD |
+| POST | `/api/v1/visit` | - | Registrar visita web |
+| GET | `/api/v1/admin/visits` | `DETECTADOS_PASSWORD`/`ADMIN_KEY` | Visitas web (admin) |
 
 ### 6.2 Mixes: paginación y retención
 
@@ -219,6 +221,8 @@ Tablas relevantes:
 - `need_messages`
 - `mix_matches`
 - `mix_players` (incluye `is_left INTEGER NOT NULL DEFAULT 0`)
+- `detections`
+- `web_visits` (visitas web: fecha, IP, país/ciudad, página, referrer, UA)
 - `reports`, `installations`, `banned_installs` (cliente)
 
 La columna `is_left` se agregó con:
@@ -371,6 +375,14 @@ Interfaz 1.0.17: la ventana usa una **imagen de fondo** con el mismo estilo de l
 - `GET /api/v1/admin/detections` y `DELETE /api/v1/admin/detections/:id` aceptan la contraseña del panel (`DETECTADOS_PASSWORD`, secret de Cloudflare) o `ADMIN_KEY`.
 - Web: `https://granhermanogaming.com/detectados`. Es pública de solo lectura: jugador, SteamID, hallazgo, score, juego y país. El botón **Modo admin** pide la **contraseña de administrador**, la guarda solo en `sessionStorage`, muestra máquina/install/ruta completa y permite borrar. `noindex`, sin link público; la contraseña no se expone en la página.
 - La contraseña del panel se carga con `wrangler secret put DETECTADOS_PASSWORD` y **no va al repo**. Cambiarla con el mismo comando.
+
+### 7.7.1 Analítica web
+
+- `POST /api/v1/visit` registra una visita (fecha, IP, país/ciudad, página, referrer, UA). No requiere auth y nunca rompe la página si falla.
+- La web incluye `assets/js/visit.js` en la home, legales y 404; usa `sessionStorage` para no duplicar la misma página en la sesión.
+- `GET /api/v1/admin/visits` (misma contraseña del panel) devuelve las últimas visitas y un resumen: hoy, únicos hoy, 7 días, únicos 7d y top páginas.
+- El modo admin de `/detectados` muestra la tabla **Visitantes** con fecha, IP, país/ciudad, página, referrer y navegador. La vista pública no la muestra.
+- Retención: 180 días. La IP solo se muestra en modo admin.
 - El nombre se toma del payload (`playerName`, cuando esté) o del `JOIN` con `clients.player_name` (heartbeat).
 - Migración: `backend/migrations/0002_detections.sql`; también está en `schema.sql`.
 

@@ -90,7 +90,7 @@ El botón siempre apunta al último release activo en D1/API. Muestra versión, 
 
 ### 4.4 `/detectados`
 
-Vista pública de solo lectura con los casos confirmados. Oculta máquina, install ID y ruta completa. El modo admin permite ver todo y borrar entradas.
+Vista pública de solo lectura con los casos confirmados. Oculta máquina, install ID y ruta completa. El modo admin permite ver todo, borrar entradas y ver la tabla de **Visitantes** de la web (IP, país/ciudad, página, referrer, navegador y totales de hoy/7 días).
 
 ---
 
@@ -114,6 +114,8 @@ Cloudflare Worker con D1 (SQLite) y R2 opcional para el ejecutable.
 | POST | `/api/v1/reports` | Reportes del cliente |
 | POST | `/api/v1/heartbeat` | Presencia del cliente |
 | GET | `/api/v1/detections` | Detecciones públicas |
+| POST | `/api/v1/visit` | Registrar visita web |
+| GET | `/api/v1/admin/visits` | Visitas web (admin) |
 | GET | `/api/v1/online` | Usuarios online |
 | GET | `/api/v1/admin/overview` | Resumen admin |
 | GET | `/api/v1/admin/clients` | Clientes |
@@ -131,6 +133,7 @@ Los endpoints de escritura usan `X-GHG-Key`; los de admin usan `Bearer ADMIN_KEY
 | `reports` | Reportes crudos |
 | `events` | Eventos de un reporte |
 | `detections` | Detecciones públicas |
+| `web_visits` | Visitas web (IP, país/ciudad, página, referrer, UA) |
 | `server_status` | Estado de servidores |
 | `mix_matches` | Cabecera de mixes |
 | `mix_players` | Stats por jugador |
@@ -306,6 +309,7 @@ No se incluyen paquetes con IP/API key embebidas ni plugins de terceros.
 ## 11. Privacidad y límites
 
 - El cliente analiza el juego y el PC para detectar trampas; no está pensado para leer contenido personal.
+- La web registra visitas (IP, país/ciudad, página, referrer) para estadísticas internas. Esa tabla se muestra solo en modo admin.
 - La vista pública de detecciones oculta máquina, install ID y ruta completa.
 - Sin driver de kernel no se detectan todas las técnicas; se prioriza evidencia de espacio de usuario.
 - La verificación del plugin es de presencia: un cliente modificado podría simularla. El análisis real está en el cliente de escritorio.
