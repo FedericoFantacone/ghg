@@ -179,7 +179,7 @@ Las páginas legales (`privacy.html`, `terms.html`) todavía usan mails `@ghg.li
 ### 6.2.1 MOTD de resultados
 
 - `GET /api/v1/mixes/:id/motd` devuelve una página HTML autocontenida (sin JS ni recursos externos) con la misma tabla del historial: score, ganador, MVP, CT/TT, K/A/D/K/D y Left.
-- El plugin **Mix Log 1.0.5** la abre con `show_motd(0, ...)` al guardar el mix, después de las rondas 16/17, fulminado 10-0 o surrender.
+- El plugin **Mix Log 1.0.6** la abre con `show_motd(0, ...)` al guardar el mix, después de las rondas 16/17, fulminado 10-0 o surrender.
 - Si el servidor cambia de mapa inmediatamente, la ventana puede cerrarse; conviene dejar unos segundos antes del `changelevel`.
 
 ### 6.3 Score desde el hostname
@@ -271,16 +271,16 @@ MIX 3  7.421  C2604E87493F3674D2C4092F97D89A8E75CCC937322CA503B868BA1BE7C0ACD8
 - 1.0.5: muestra el servidor de origen (`[MIX N - NOMBRE]`), repite el aviso 3 veces y colorea en verde `[GHG-NEED]` + servidor. El backend sigue mandando texto plano.
 - Los `.amxx` de cada MIX llevan IP/key embebidas.
 
-### 7.4 Mix Log 1.0.5
+### 7.4 Mix Log 1.0.6
 
 - Paquete: `C:\Users\fede2\Desktop\GHG-Mix-Log\`.
 - Compilado con AMXX 1.10.0.5490 (formato compatible con 1.9).
 - Tamaños/hashes de referencia:
 
 ```text
-MIX 1  13.404  83CCC84A72FE355C348DA905F803D43E810648D8BFDCBCB21364246D19FB61A7
-MIX 2  13.404  25E12310B008363084A8A35838C6578325529790B7E14EB3BDB284904C4EAB2D
-MIX 3  13.405  11068ACDB9857DA2D973F023694BAF1A98501CBEA7956F13B356ACC4718FD549
+MIX 1  13.502  C660C47F5E66015F2D2C133B8FBDC531030B77F3A7D83928A9CC56731A9EC1D7
+MIX 2  13.503  4C107A9909BCFD849CED9DADEB2D69EDC8560776E2E882BEB919118A0775686B
+MIX 3  13.505  2EA6A42F70862201ED7715CE230F8DA3982C7544FAF7EF2E34662F458772242C
 ```
 
 Comportamiento:
@@ -296,7 +296,8 @@ Comportamiento:
 - **Retry:** no duplica si vuelve dentro del minuto.
 - **Pause Plugins:** tiene `plugin_cfg`.
 - **MOTD de resultados:** al guardar el mix, abre en todos los jugadores la tabla del historial (`GET /api/v1/mixes/:id/motd`). Si el mapa cambia muy rápido, la ventana puede cerrarse.
-- **Carga:** después de subir el `.amxx`, cambiar de mapa o reiniciar. Verificar `GHG Mix Log 1.0.5 running` en `amx_plugins`.
+- **Aviso en chat:** además del MOTD, manda `Resultado (16-12) ESTADISTICAS DISPONIBLES EN: WWW.GRANHERMANOGAMING.COM` con la URL en verde.
+- **Carga:** después de subir el `.amxx`, cambiar de mapa o reiniciar. Verificar `GHG Mix Log 1.0.6 running` en `amx_plugins`.
 
 Regla resumida:
 
@@ -523,7 +524,7 @@ WHERE id = 5;
 - [ ] La tarjeta de mix muestra CT/TT, stats y Left (si hay).
 - [ ] El MVP aparece como `★ MVP nombre` entre servidor y mapa, y su fila/stats se ven violeta.
 - [ ] K/D: verde desde 2.10, rojo debajo de 1.00, blanco en el medio.
-- [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.5`, `GHG Mix Log 1.0.5`.
+- [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.5`, `GHG Mix Log 1.0.6`.
 - [ ] Al terminar un mix (16/17/10-0/surrender) se abre el MOTD de resultados en todos los jugadores.
 - [ ] El anticheat 1.0.1 está cargado y muestra Steam/No-Steam + ON/OFF en el aviso de ingreso.
 - [ ] `/ghgneed` muestra el servidor de origen, se repite 3 veces y el prefijo se ve en verde.
@@ -537,7 +538,7 @@ WHERE id = 5;
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
 - Need 1.0.5: incluye el servidor de origen, repite el aviso 3 veces y colorea el prefijo en verde.
-- Mix Log 1.0.3 / 1.0.4 / 1.0.5:
+- Mix Log 1.0.3 / 1.0.4 / 1.0.5 / 1.0.6:
   - Overtime a 17 después de 15-15.
   - Score desde hostname; no se corta en el cambio de lado.
   - Solo CT/TT de las últimas rondas; SPEC fuera.

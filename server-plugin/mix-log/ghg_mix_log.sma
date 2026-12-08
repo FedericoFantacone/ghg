@@ -111,7 +111,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Mix Log", "1.0.5", "Gran Hermano Gaming")
+    register_plugin("GHG Mix Log", "1.0.6", "Gran Hermano Gaming")
 
     register_event("TeamScore", "OnTeamScore", "a")
     register_event("RoundTime", "OnRoundStart", "bc")
@@ -132,9 +132,9 @@ public plugin_init()
         get_cvar_string("ghg_mix_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-MIX] BUILD 1.0.5 | Servidor: %s | Esperando mix", g_address)
+        server_print("[GHG-MIX] BUILD 1.0.6 | Servidor: %s | Esperando mix", g_address)
     else
-        server_print("[GHG-MIX] BUILD 1.0.5 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-MIX] BUILD 1.0.6 | Servidor: SIN CONFIGURAR")
 }
 
 public plugin_cfg()
@@ -988,6 +988,7 @@ stock ShowResultsMotd()
 
     new url[128]
     formatex(url, charsmax(url), "https://api.granhermanogaming.com/api/v1/mixes/%d/motd", id)
+    client_print_color(0, print_team_default, "^4Resultado (%d-%d)^1 ESTADISTICAS DISPONIBLES EN: ^4WWW.GRANHERMANOGAMING.COM", g_scoreCT, g_scoreTT)
     show_motd(0, url, "GRAN HERMANO GAMING - RESULTADOS")
     server_print("[GHG-MIX] Resultados: %s", url)
 }

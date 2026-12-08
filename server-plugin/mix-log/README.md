@@ -21,11 +21,17 @@ Plugin independiente. No modifica `ghg_anticheat.amxx`, `ghg_live_players.amxx`,
 - MVP por mejor KDA (`(kills + asistencias) / deaths`) entre CT/TT activos.
 - Sin ELO.
 
-## MOTD de resultados (1.0.5)
+## MOTD de resultados (1.0.5+)
 
 Al guardar el mix, el plugin abre en todos los jugadores un MOTD con la misma tabla del historial:
 score, ganador, MVP, CT/TT, K/A/D/K/D y Left. La página la genera el backend en
 `GET /api/v1/mixes/:id/motd` (HTML sin JavaScript, compatible con clientes viejos).
+
+Además manda al chat:
+
+```text
+Resultado (16-12) ESTADISTICAS DISPONIBLES EN: WWW.GRANHERMANOGAMING.COM
+```
 
 ## Archivos
 
@@ -48,7 +54,7 @@ ghg_mix_log.amxx
 3. Cambiar de mapa o reiniciar. En consola debe aparecer:
 
 ```text
-[GHG-MIX] BUILD 1.0.5 | Servidor: 45.235.99.18:27016 | Esperando mix
+[GHG-MIX] BUILD 1.0.6 | Servidor: 45.235.99.18:27016 | Esperando mix
 ```
 
 ## Diagnóstico
