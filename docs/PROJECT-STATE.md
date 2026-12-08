@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.13` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.13, 61.485.436 bytes |
-| SHA-256 cliente 1.0.13 | `3298CC27C971FF87D79A9E555B477EE28347B619EFB8CEACA1485E26AEF217B2` |
+| Release actual | `v1.0.14` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.14, 61.485.490 bytes |
+| SHA-256 cliente 1.0.14 | `0F013B49DA979969E6909E3A6AE0400179C90C882A3860D51EE1BA9F1A8D5366` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -319,12 +319,12 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.13.0
-61.485.436 bytes
-SHA-256 3298CC27C971FF87D79A9E555B477EE28347B619EFB8CEACA1485E26AEF217B2
+versión 1.0.14.0
+61.485.490 bytes
+SHA-256 0F013B49DA979969E6909E3A6AE0400179C90C882A3860D51EE1BA9F1A8D5366
 ```
 
-Publicado en GitHub (`v1.0.13`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.13.
+Publicado en GitHub (`v1.0.14`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.14.
 
 Al salir, el cliente cierra **cualquier** proceso de CS 1.6 (`hl`, `cstrike`, `cs`, `counter-strike`), no solo el `hl.exe` de Steam. Para `cs` exige una ruta que parezca una instalación de CS, así no mata procesos homónimos.
 
@@ -348,7 +348,9 @@ Interfaz 1.0.9: fondo `#08090B`, recuadros oscuros (`#0B0D10`, `#0E1014`, `#1215
 ### 7.7 Vista /detectados (pública + modo admin)
 
 - Tabla D1 `detections` (`report_id` único): fecha, install, machine hash, SteamID, jugador, juego/ruta, versión, status, score, hallazgo principal, `findings_json`, país.
-- `POST /api/v1/reports` guarda una detección cuando el reporte es `DETECTED` o tiene un hallazgo de alta confianza: `MEM_MANUAL_MAP`, `MEM_IAT_HOOK`, `MEM_CODE_PATCH`, `MEM_DEBUGGER`, `MEM_HW_BREAKPOINT`, `MEM_UNBACKED_THREAD` (suspicious).
+- `POST /api/v1/reports` guarda una detección cuando el reporte es `DETECTED`, tiene un hallazgo de alta confianza (`MEM_MANUAL_MAP`, `MEM_IAT_HOOK`, `MEM_CODE_PATCH`, `MEM_DEBUGGER`, `MEM_HW_BREAKPOINT`, `MEM_UNBACKED_THREAD` suspicious) o incluye un proceso `PROC_*` con nivel Warning/Suspicious.
+- Detección de procesos **activada por defecto** en el cliente: revisa los procesos abiertos por nombre de cheat/injector/herramienta y los reporta. El propio `GHG-AntiCheat` se excluye.
+- Deduplicación: una misma detección (`install_id` + `finding_code`) no se repite dentro de **6 horas**.
 - `GET /api/v1/detections` es **público de solo lectura** y devuelve los datos sin `machine_hash`, `install_id` ni `game_path`.
 - `GET /api/v1/admin/detections` y `DELETE /api/v1/admin/detections/:id` aceptan la contraseña del panel (`DETECTADOS_PASSWORD`, secret de Cloudflare) o `ADMIN_KEY`.
 - Web: `https://granhermanogaming.com/detectados`. Es pública de solo lectura: jugador, SteamID, hallazgo, score, juego y país. El botón **Modo admin** pide la **contraseña de administrador**, la guarda solo en `sessionStorage`, muestra máquina/install/ruta completa y permite borrar. `noindex`, sin link público; la contraseña no se expone en la página.
@@ -358,9 +360,9 @@ Interfaz 1.0.9: fondo `#08090B`, recuadros oscuros (`#0B0D10`, `#0E1014`, `#1215
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.13; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.14; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
-- Release en GitHub: `v1.0.13` con asset `GHG-AntiCheat.exe` (61.485.436 bytes).
+- Release en GitHub: `v1.0.14` con asset `GHG-AntiCheat.exe` (61.485.490 bytes).
 - Script de publicación: `scripts/release.ps1`.
 - Guía corta: `docs/RELEASE.md`.
 - **Importante:** el `.exe` de release se compila con la `backendApiKey` real en `appsettings.json` (sin commitearla) y después se revierte el archivo. Sin esa clave, `/reports` y `/heartbeat` devuelven **401** y el panel no recibe datos.
@@ -371,7 +373,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.13 `
+  -Version 1.0.14 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -517,7 +519,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.13 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.14 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -549,7 +551,8 @@ WHERE id = 5;
 - Cliente 1.0.10: recuerda varias rutas de config y escribe la setinfo en todas las instalaciones (Steam + No-Steam) al iniciar, con escaneo de `X:\games`. Corrige el OFF del No-Steam al alternar instalaciones.
 - Cliente 1.0.11: borra la setinfo al cerrar el CS, al cerrar el anticheat, al apagar Windows y al iniciar tras un cierre forzado/corte. Si el CS ya estaba abierto al iniciar la app, no escribe para esa sesión.
 - Cliente 1.0.12: detección reforzada de inyección: política estricta de módulos externos, IAT hooks hacia memoria sin módulo, parches de `.text` en `hl/client/engine`, módulos sin archivo de respaldo, overlays validados por firma/ruta y nombres de cheats/injectors ampliados.
-- Cliente 1.0.13: firmas de CS 1.6 (AimWarik, Aimware, Dopamine, EVOL, HPP v4/v6, Oxware, Interium, ExLoader, GuidedHacking, OGC, HvH) para DLL/EXE y archivos en la carpeta del juego. Se agregó la vista privada `/detectados` con la tabla `detections` y el endpoint admin.
+- Cliente 1.0.13: firmas de CS 1.6 (AimWarik, Aimware, Dopamine, EVOL, HPP v4/v6, Oxware, Interium, ExLoader, GuidedHacking, OGC, HvH) para DLL/EXE y archivos en la carpeta del juego. Se agregó la vista `/detectados` con la tabla `detections` y el endpoint admin.
+- Cliente 1.0.14: detección de procesos abiertos activada por defecto; los `PROC_*` sospechosos se cargan en `/detectados` y se deduplican 6 h. Se excluye el propio GHG AntiCheat.
 
 ## 16. Documentos relacionados
 

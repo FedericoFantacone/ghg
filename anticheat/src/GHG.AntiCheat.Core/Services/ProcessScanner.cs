@@ -100,6 +100,8 @@ public sealed class ProcessScanner
                 if (process.Id == ownPid) continue;
 
                 var name = process.ProcessName;
+                if (IsOwnProduct(name)) continue;
+
                 var rule = Match(name);
                 if (rule is null) continue;
 
@@ -140,6 +142,14 @@ public sealed class ProcessScanner
         }
 
         return result;
+    }
+
+    private static bool IsOwnProduct(string processName)
+    {
+        var normalized = processName.Replace(" ", string.Empty);
+        return normalized.StartsWith("GHG-AntiCheat", StringComparison.OrdinalIgnoreCase) ||
+               normalized.StartsWith("GHG.AntiCheat", StringComparison.OrdinalIgnoreCase) ||
+               normalized.Equals("GHGClient", StringComparison.OrdinalIgnoreCase);
     }
 
     private static Rule? Match(string processName)

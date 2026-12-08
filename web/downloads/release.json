@@ -1,8 +1,8 @@
 {
-    "version": "1.0.13",
-    "publishedAt": "2026-12-08T01:02:18.938Z",
-    "sha256": "3298cc27c971ff87d79a9e555b477ee28347b619efb8ceaca1485e26aef217b2",
-    "notes": "Cliente 1.0.13: firmas de cheats de CS 1.6 y archivos con nombre de cheat.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.13/GHG-AntiCheat.exe",
-    "size": 61485436
+    "version": "1.0.14",
+    "publishedAt": "2026-12-08T01:58:57.590Z",
+    "sha256": "0f013b49da979969e6909e3a6ae0400179c90c882a3860d51ee1ba9f1a8d5366",
+    "notes": "Cliente 1.0.14: detección de procesos abiertos y carga automática en /detectados.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.14/GHG-AntiCheat.exe",
+    "size": 61485490
 }

@@ -952,44 +952,62 @@ async function receiveReport(request, env) {
     "MEM_UNBACKED_THREAD",
   ]);
 
+  const processFinding =
+    report.findings.find(
+      (finding) => finding.code.startsWith("PROC_") && finding.level !== "INFO"
+    ) ?? null;
+
   const detectedFinding =
     report.findings.find((finding) => finding.level === "DETECTED") ??
     report.findings.find(
       (finding) => finding.level === "SUSPICIOUS" && highConfidenceCodes.has(finding.code)
     ) ??
+    processFinding ??
     null;
 
   if (report.status === "DETECTED" || detectedFinding) {
     const primary = detectedFinding ?? report.findings[0] ?? null;
+    const dedupeCode = primary?.code ?? "__unknown__";
+    const dedupeWindowStart = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
 
-    statements.push(
-      env.DB.prepare(
-        `INSERT OR IGNORE INTO detections (
-            report_id, detected_at, install_id, machine_hash, steam_id, player_name,
-            game_process, game_path, installation, client_version, status, score,
-            summary, finding_code, finding_title, finding_detail, findings_json, country
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).bind(
-        reportId,
-        now,
-        report.installId,
-        report.machineHash,
-        report.steamId,
-        report.playerName,
-        report.game.process,
-        report.game.path,
-        report.game.installation,
-        report.clientVersion,
-        report.status,
-        report.score,
-        report.summary,
-        primary?.code ?? null,
-        primary?.title ?? null,
-        primary?.detail ?? null,
-        JSON.stringify(report.findings).slice(0, 8000),
-        country
-      )
-    );
+    const duplicate = await env.DB.prepare(
+      `SELECT id FROM detections
+        WHERE install_id = ? AND finding_code = ? AND detected_at >= ?
+        LIMIT 1`
+    )
+      .bind(report.installId, dedupeCode, dedupeWindowStart)
+      .first();
+
+    if (!duplicate) {
+      statements.push(
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO detections (
+              report_id, detected_at, install_id, machine_hash, steam_id, player_name,
+              game_process, game_path, installation, client_version, status, score,
+              summary, finding_code, finding_title, finding_detail, findings_json, country
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).bind(
+          reportId,
+          now,
+          report.installId,
+          report.machineHash,
+          report.steamId,
+          report.playerName,
+          report.game.process,
+          report.game.path,
+          report.game.installation,
+          report.clientVersion,
+          report.status,
+          report.score,
+          report.summary,
+          primary?.code ?? null,
+          primary?.title ?? null,
+          primary?.detail ?? null,
+          JSON.stringify(report.findings).slice(0, 8000),
+          country
+        )
+      );
+    }
   }
 
   const eventStatement = env.DB.prepare(

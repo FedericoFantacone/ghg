@@ -22,7 +22,7 @@ public sealed class AppSettings
     public int MaxEvents { get; set; } = 150;
     public string NativeDllName { get; set; } = "GHGClient.dll";
     public bool ServerPluginIntegrationEnabled { get; set; } = true;
-    public bool ProcessDetectionEnabled { get; set; } = false;
+    public bool ProcessDetectionEnabled { get; set; } = true;
     public bool LaunchMonitorEnabled { get; set; } = false;
     public bool TerminateCheatProcesses { get; set; } = false;
     public string[] AllowedProcesses { get; set; } =
