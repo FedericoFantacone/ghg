@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /downloads/*.exe
+Disallow: /detectados
+Disallow: /detectados/
+Disallow: /detectados.html
 
 Sitemap: https://granhermanogaming.com/sitemap.xml

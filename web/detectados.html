@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#08090f">
+  <title>Detectados · GHG AntiCheat</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/assets/brand/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08090b;
+      --surface: #0f1115;
+      --surface-2: #14171c;
+      --line: #23262c;
+      --line-strong: #34383f;
+      --text: #f1f2f4;
+      --text-2: #a6aab2;
+      --muted: #70757e;
+      --violet: #8b5cf6;
+      --violet-2: #a78bfa;
+      --red: #f87171;
+      --amber: #f5b544;
+      --green: #4ade80;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 18px 30px;
+      border-bottom: 1px solid var(--line);
+      background: #090b0e;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .brand img { width: 88px; height: auto; display: block; }
+    .brand-divider { width: 1px; height: 30px; background: var(--line-strong); }
+    .brand-copy { display: flex; flex-direction: column; line-height: 1.1; }
+    .brand-copy strong {
+      font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .brand-copy small {
+      color: var(--muted);
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .back-link {
+      color: var(--text-2);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 10px;
+    }
+    .back-link:hover { color: var(--text); }
+    main { width: min(1400px, calc(100% - 48px)); margin: 0 auto; padding: 34px 0 60px; }
+    .eyebrow {
+      color: var(--violet-2);
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin: 0 0 8px;
+    }
+    h1 {
+      font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+      font-size: clamp(40px, 6vw, 64px);
+      line-height: 0.92;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+    .lead { color: var(--text-2); max-width: 720px; margin: 12px 0 0; font-size: 13px; }
+    .auth-wrap { display: grid; place-items: center; min-height: 52vh; padding: 30px 0; }
+    .auth-card {
+      width: min(440px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 24px;
+    }
+    .auth-card h2 {
+      font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+      font-size: 26px;
+      text-transform: uppercase;
+      margin: 0 0 6px;
+    }
+    .auth-card p { color: var(--muted); font-size: 12px; margin: 0 0 18px; }
+    .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+    .field label {
+      color: var(--muted);
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    input[type="password"], input[type="search"] {
+      width: 100%;
+      background: #090b0e;
+      border: 1px solid var(--line-strong);
+      color: var(--text);
+      padding: 11px 12px;
+      outline: none;
+      border-radius: 3px;
+    }
+    input:focus { border-color: var(--violet); box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.35); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--text);
+      padding: 10px 15px;
+      border-radius: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: #4b515a; background: rgba(255, 255, 255, 0.035); }
+    .btn-primary { background: var(--violet); border-color: var(--violet); color: #fff; }
+    .btn-primary:hover { background: #9b71f8; border-color: #9b71f8; }
+    .btn-danger { border-color: rgba(248, 113, 113, 0.45); color: var(--red); }
+    .btn-danger:hover { background: rgba(248, 113, 113, 0.08); border-color: var(--red); }
+    .btn-block { width: 100%; }
+    .error {
+      display: none;
+      margin: 0 0 12px;
+      padding: 9px 11px;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      background: rgba(248, 113, 113, 0.08);
+      color: #fecaca;
+      font-size: 12px;
+    }
+    .error.visible { display: block; }
+    .hidden { display: none !important; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 26px 0 14px;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .toolbar .search { flex: 1 1 260px; min-width: 180px; }
+    .toolbar .search input { padding: 9px 11px; font-size: 12px; }
+    .stats { display: flex; gap: 18px; margin-left: auto; color: var(--muted); font-size: 11px; }
+    .stats b { color: var(--text); font-family: "JetBrains Mono", Consolas, monospace; }
+    .table-wrap { border: 1px solid var(--line); background: #0b0d10; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 1080px; }
+    thead th {
+      text-align: left;
+      color: var(--muted);
+      background: #090b0e;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 8px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 500;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 11px 12px;
+      border-top: 1px solid rgba(35, 38, 44, 0.65);
+      font-size: 12px;
+      vertical-align: top;
+    }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.018); }
+    .player { font-weight: 600; }
+    .sub {
+      color: var(--muted);
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 9px;
+      word-break: break-all;
+    }
+    .finding { color: var(--text); max-width: 360px; }
+    .finding .detail { color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border: 1px solid currentColor;
+      border-radius: 2px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 8px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .badge.detected { color: var(--red); }
+    .badge.suspicious { color: var(--amber); }
+    .score { font-family: "JetBrains Mono", Consolas, monospace; font-weight: 600; }
+    .score.low { color: var(--red); }
+    .score.mid { color: var(--amber); }
+    .empty { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 12px; }
+    details { margin-top: 5px; }
+    summary {
+      color: var(--violet-2);
+      cursor: pointer;
+      font-size: 10px;
+      width: max-content;
+    }
+    details ul { margin: 7px 0 0; padding: 0 0 0 16px; color: var(--muted); font-size: 10.5px; }
+    details li { margin: 3px 0; }
+    .login-note {
+      color: var(--muted);
+      font-size: 10.5px;
+      margin-top: 14px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+    @media (max-width: 720px) {
+      .topbar { padding: 14px 18px; }
+      .brand img { width: 70px; }
+      .brand-divider, .brand-copy { display: none; }
+      main { width: calc(100% - 28px); padding-top: 24px; }
+      .stats { margin-left: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Gran Hermano Gaming">
+      <img src="/assets/brand/ghg-mark.svg" alt="GHG">
+      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="brand-copy">
+        <strong>Detectados</strong>
+        <small>Panel privado · GHG AntiCheat</small>
+      </span>
+    </a>
+    <div class="top-actions">
+      <a class="back-link" href="/">Volver al sitio</a>
+    </div>
+  </header>
+
+  <main>
+    <p class="eyebrow">Registro interno</p>
+    <h1>Detectados</h1>
+    <p class="lead">Casos donde GHG AntiCheat confirmó una inyección, un hook o un módulo de cheat en el juego. Esta vista requiere la clave de administración.</p>
+
+    <div id="authWrap" class="auth-wrap">
+      <form id="authForm" class="auth-card" autocomplete="off">
+        <h2>Acceso privado</h2>
+        <p>Ingresá la ADMIN_KEY para consultar el registro. No se guarda en la URL ni en el servidor.</p>
+        <div id="authError" class="error" role="alert"></div>
+        <div class="field">
+          <label for="adminKey">Clave de administración</label>
+          <input id="adminKey" type="password" placeholder="ADMIN_KEY" autocomplete="off" spellcheck="false">
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+        <p class="login-note">La sesión queda en esta pestaña. Si cerrás la pestaña, tenés que volver a ingresarla.</p>
+      </form>
+    </div>
+
+    <section id="panel" class="hidden">
+      <div class="toolbar">
+        <div class="search">
+          <input id="search" type="search" placeholder="Buscar por jugador, SteamID, máquina o install ID" autocomplete="off">
+        </div>
+        <button id="refresh" class="btn" type="button">Actualizar</button>
+        <button id="logout" class="btn btn-danger" type="button">Salir</button>
+        <div class="stats">
+          <span>Total <b id="totalCount">0</b></span>
+          <span>Mostrando <b id="shownCount">0</b></span>
+        </div>
+      </div>
+      <div id="panelError" class="error" role="alert"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Jugador</th>
+              <th>Hallazgo</th>
+              <th>Score</th>
+              <th>Juego</th>
+              <th>País</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty hidden">No hay detecciones registradas todavía.</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/assets/js/detectados.js?v=2"></script>
+</body>
+</html>

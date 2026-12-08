@@ -41,15 +41,7 @@ public sealed class ModuleInspector
         "medal-hook.dll", "medal-hook64.dll", "xboxgamebar.dll"
     };
 
-    private static readonly string[] CheatNameFragments =
-    {
-        "cheat", "hack", "aimbot", "aimware", "wallhack", "triggerbot", "multihack",
-        "bhop", "esp", "inject", "xenos", "sxe", "ghost", "visuals", "chams", "glow",
-        "neverlose", "gamesense", "fatality", "onetap", "pandora", "legendware",
-        "nixware", "memesense", "weave", "skeet", "ev0lve", "interwebz", "primordial",
-        "spirthack", "otcv3", "backtrack", "antiaim", "resolver", "nightware",
-        "phantom", "predator", "vape", "sensation", "cheatloader", "cscheat"
-    };
+
 
     private static readonly string[] TrustedPublishers =
     {
@@ -179,8 +171,7 @@ public sealed class ModuleInspector
         var isKnownGame = KnownGameModules.Contains(entry.szModule);
         var isOverlay = OverlayModules.Contains(entry.szModule);
         var isInjectedPath = IsInjectedLocation(path);
-        var cheatToken = CheatNameFragments.FirstOrDefault(token =>
-            lowerName.Contains(token, StringComparison.OrdinalIgnoreCase));
+        var cheat = CheatSignatures.Match(lowerName);
 
         if (module.IsGhgModule)
         {
@@ -209,12 +200,12 @@ public sealed class ModuleInspector
             return module;
         }
 
-        if (!string.IsNullOrEmpty(cheatToken))
+        if (cheat is not null)
         {
-            module.Level = isInjectedPath || module.IsGameModule
+            module.Level = cheat.Value.Strong || isInjectedPath || module.IsGameModule
                 ? SecurityLevel.Detected
                 : SecurityLevel.Suspicious;
-            module.Reason = $"Nombre de módulo asociado a cheats ({cheatToken})";
+            module.Reason = $"Nombre de módulo asociado a cheats ({cheat.Value.Token})";
             return module;
         }
 

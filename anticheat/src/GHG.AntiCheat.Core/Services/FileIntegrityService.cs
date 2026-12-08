@@ -32,12 +32,6 @@ public sealed class FileIntegrityService
     private static readonly string[] AllowedClientDlls = { "client.dll", "gameui.dll" };
     private static readonly string[] AllowedServerDlls = { "mp.dll" };
 
-    private static readonly string[] CheatNameFragments =
-    {
-        "cheat", "hack", "aimbot", "aimware", "wallhack", "triggerbot", "multihack",
-        "bhop", "esp", "inject", "xenos", "sxe", "ghost", "visuals", "chams", "glow"
-    };
-
     private readonly object _lock = new();
     private readonly string _baselineFile;
     private BaselineFile _baseline = new();
@@ -181,6 +175,38 @@ public sealed class FileIntegrityService
     {
         CheckDirectory(Path.Combine(installDirectory, "cstrike", "cl_dlls"), AllowedClientDlls, "cl_dlls", result);
         CheckDirectory(Path.Combine(installDirectory, "cstrike", "dlls"), AllowedServerDlls, "dlls", result);
+        ScanCheatFiles(installDirectory, result);
+    }
+
+    private static void ScanCheatFiles(string installDirectory, FileIntegrityResult result)
+    {
+        foreach (var directory in new[] { installDirectory, Path.Combine(installDirectory, "cstrike") })
+        {
+            if (!Directory.Exists(directory)) continue;
+
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.TopDirectoryOnly))
+                {
+                    var extension = Path.GetExtension(file).ToLowerInvariant();
+                    if (extension is not ".dll" and not ".exe" and not ".asi") continue;
+
+                    var name = Path.GetFileName(file);
+                    var match = CheatSignatures.Match(name);
+                    if (match is null) continue;
+
+                    result.Findings.Add(new Finding(
+                        "FILE_CHEAT_NAME",
+                        "Archivo con nombre de cheat en el juego",
+                        match.Value.Strong ? SecurityLevel.Detected : SecurityLevel.Suspicious,
+                        $"{name} · {directory} · firma: {match.Value.Token}"));
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("integrity", $"No se pudo revisar archivos en {directory}", ex);
+            }
+        }
     }
 
     private static void CheckDirectory(string directory, string[] allowed, string label, FileIntegrityResult result)
@@ -196,13 +222,14 @@ public sealed class FileIntegrityService
 
                 // Un cliente No-Steam agrega DLLs propias. Solo marcamos nombres
                 // asociados a cheats; la inyección real se detecta en memoria.
-                if (!LooksLikeCheatName(name)) continue;
+                var match = CheatSignatures.Match(name);
+                if (match is null) continue;
 
                 result.Findings.Add(new Finding(
                     "FILE_EXTRA_DLL",
                     "DLL adicional en la carpeta del juego",
-                    SecurityLevel.Suspicious,
-                    $"{label}/{name} no forma parte de la instalación estándar."));
+                    match.Value.Strong ? SecurityLevel.Detected : SecurityLevel.Suspicious,
+                    $"{label}/{name} no forma parte de la instalación estándar · firma: {match.Value.Token}"));
             }
         }
         catch (Exception ex)
@@ -211,10 +238,7 @@ public sealed class FileIntegrityService
         }
     }
 
-    private static bool LooksLikeCheatName(string name)
-    {
-        return CheatNameFragments.Any(token => name.Contains(token, StringComparison.OrdinalIgnoreCase));
-    }
+
 
     private static string ComputeHash(string path)
     {

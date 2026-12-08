@@ -17,6 +17,8 @@
  *   GET  /api/v1/admin/clients         (Bearer ADMIN_KEY)
  *   GET  /api/v1/admin/reports         (Bearer ADMIN_KEY)
  *   GET  /api/v1/admin/reports/:id     (Bearer ADMIN_KEY)
+ *   GET  /api/v1/admin/detections      (Bearer ADMIN_KEY)
+ *   DELETE /api/v1/admin/detections/:id (Bearer ADMIN_KEY)
  *   POST /api/v1/admin/release         (Bearer ADMIN_KEY)
  */
 
@@ -35,7 +37,7 @@ const NEED_SERVERS = Object.keys(SERVER_LABELS);
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, X-GHG-Key, Authorization",
   "Access-Control-Max-Age": "86400",
 };
@@ -150,6 +152,15 @@ async function route(request, env) {
 
     if (method === "GET" && path === "/api/v1/admin/reports") {
       return adminReports(env, url);
+    }
+
+    if (method === "GET" && path === "/api/v1/admin/detections") {
+      return adminDetections(env, url);
+    }
+
+    const detectionMatch = path.match(/^\/api\/v1\/admin\/detections\/(\d+)$/);
+    if (method === "DELETE" && detectionMatch) {
+      return deleteDetection(env, Number(detectionMatch[1]));
     }
 
     const reportMatch = path.match(/^\/api\/v1\/admin\/reports\/(\d+)$/);
@@ -920,6 +931,55 @@ async function receiveReport(request, env) {
   const reportId = inserted.meta.last_row_id;
   const statements = [];
 
+  const highConfidenceCodes = new Set([
+    "MEM_MANUAL_MAP",
+    "MEM_IAT_HOOK",
+    "MEM_CODE_PATCH",
+    "MEM_DEBUGGER",
+    "MEM_HW_BREAKPOINT",
+    "MEM_UNBACKED_THREAD",
+  ]);
+
+  const detectedFinding =
+    report.findings.find((finding) => finding.level === "DETECTED") ??
+    report.findings.find(
+      (finding) => finding.level === "SUSPICIOUS" && highConfidenceCodes.has(finding.code)
+    ) ??
+    null;
+
+  if (report.status === "DETECTED" || detectedFinding) {
+    const primary = detectedFinding ?? report.findings[0] ?? null;
+
+    statements.push(
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO detections (
+            report_id, detected_at, install_id, machine_hash, steam_id, player_name,
+            game_process, game_path, installation, client_version, status, score,
+            summary, finding_code, finding_title, finding_detail, findings_json, country
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        reportId,
+        now,
+        report.installId,
+        report.machineHash,
+        report.steamId,
+        report.playerName,
+        report.game.process,
+        report.game.path,
+        report.game.installation,
+        report.clientVersion,
+        report.status,
+        report.score,
+        report.summary,
+        primary?.code ?? null,
+        primary?.title ?? null,
+        primary?.detail ?? null,
+        JSON.stringify(report.findings).slice(0, 8000),
+        country
+      )
+    );
+  }
+
   const eventStatement = env.DB.prepare(
     `INSERT INTO events (report_id, install_id, occurred_at, severity, category, message, detail)
      VALUES (?, ?, ?, ?, ?, ?, ?)`
@@ -1159,6 +1219,65 @@ async function adminReports(env, url) {
   return json({ ok: true, reports: result.results ?? [] });
 }
 
+async function adminDetections(env, url) {
+  const limit = clampLimit(url.searchParams.get("limit"));
+  const offset = Math.max(0, Math.round(Number(url.searchParams.get("offset")) || 0));
+  const search = clean(url.searchParams.get("q"), 64);
+
+  const filters = [];
+  const values = [];
+
+  if (search) {
+    filters.push(
+      "(d.player_name LIKE ? OR c.player_name LIKE ? OR d.steam_id LIKE ? OR d.machine_hash LIKE ? OR d.install_id LIKE ?)"
+    );
+    const term = `%${search}%`;
+    values.push(term, term, term, term, term);
+  }
+
+  const where = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
+
+  const [total, result] = await Promise.all([
+    env.DB.prepare(
+      `SELECT COUNT(*) AS total
+         FROM detections d
+         LEFT JOIN clients c ON c.install_id = d.install_id
+         ${where}`
+    )
+      .bind(...values)
+      .first(),
+    env.DB.prepare(
+      `SELECT d.id, d.report_id, d.detected_at,
+              COALESCE(d.player_name, c.player_name, 'Jugador') AS player_name,
+              d.steam_id, d.machine_hash, d.install_id,
+              d.game_process, d.game_path, d.installation,
+              d.client_version, d.status, d.score, d.summary,
+              d.finding_code, d.finding_title, d.finding_detail,
+              d.findings_json, d.country
+         FROM detections d
+         LEFT JOIN clients c ON c.install_id = d.install_id
+         ${where}
+        ORDER BY d.id DESC
+        LIMIT ? OFFSET ?`
+    )
+      .bind(...values, limit, offset)
+      .all(),
+  ]);
+
+  return json({
+    ok: true,
+    detections: result.results ?? [],
+    total: Number(total?.total ?? 0),
+    limit,
+    offset,
+  });
+}
+
+async function deleteDetection(env, id) {
+  const result = await env.DB.prepare("DELETE FROM detections WHERE id = ?").bind(id).run();
+  return json({ ok: true, deleted: Number(result.meta?.changes ?? 0) });
+}
+
 async function adminReportDetail(env, id) {
   const report = await env.DB.prepare("SELECT * FROM reports WHERE id = ?").bind(id).first();
   if (!report) return json({ ok: false, error: "not_found" }, 404);
@@ -1220,6 +1339,7 @@ function validateReport(body) {
     installId,
     machineHash,
     steamId: clean(body.steamId, 24),
+    playerName: clean(body.playerName, 64),
     clientVersion: clean(body.clientVersion, 32) ?? "unknown",
     status,
     score,

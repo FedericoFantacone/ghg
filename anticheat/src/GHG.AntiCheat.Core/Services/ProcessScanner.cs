@@ -153,6 +153,15 @@ public sealed class ProcessScanner
                 return rule;
         }
 
+        var cheat = CheatSignatures.Match(processName);
+        if (cheat is not null)
+        {
+            return new Rule(
+                cheat.Value.Token,
+                SecurityLevel.Suspicious,
+                $"Nombre de proceso asociado a cheat ({cheat.Value.Token})");
+        }
+
         return null;
     }
 

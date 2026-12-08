@@ -26,6 +26,7 @@ internal static class Program
 
         TestEnvironment();
         TestSecurityEngine();
+        TestCheatSignatures();
         TestFileIntegrity();
         TestReportPayload();
         TestNativeInspectors();
@@ -428,6 +429,34 @@ internal static class Program
             "No se elimino el cfg.");
 
         try { Directory.Delete(root, true); } catch { /* best effort */ }
+    }
+
+    private static void TestCheatSignatures()
+    {
+        Section("Firmas de cheats (DLL/EXE)");
+
+        foreach (var name in new[]
+                 {
+                     "Interium.exe", "AimWarik.dll", "Aimware.dll", "Dopamine.dll",
+                     "EVOL.dll", "HPP v4.dll", "Oxware.exe", "HPP v6 Crack.dll",
+                     "ExLoader.exe", "OGC.dll", "HvH.dll"
+                 })
+        {
+            Check(CheatSignatures.Match(name)?.Strong == true,
+                $"Se detecta {name} como marca fuerte.",
+                $"No se detectó {name}.");
+        }
+
+        Check(CheatSignatures.Match("GuidedHacking Injector.exe")?.Token == "guidedhacking",
+            "GuidedHacking se detecta como marca, no como el fragmento genérico hack.",
+            "GuidedHacking no se clasificó como marca.");
+
+        foreach (var name in new[] { "revolver.dll", "evolution.dll", "client.dll", "next_engine_mini.dll", "steam_api.dll" })
+        {
+            Check(CheatSignatures.Match(name) is null,
+                $"{name} no se marca como cheat.",
+                $"{name} se marcó como cheat por error.");
+        }
     }
 
     private static void TestLiveSystem()    {
