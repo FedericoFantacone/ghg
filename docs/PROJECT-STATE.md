@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.24` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.24, 61.696.898 bytes |
-| SHA-256 cliente 1.0.24 | `A1BD2FD9927B1FC3151C35C4783459B3FBF2D78F83B43E073E51A17194CB249A` |
+| Release actual | `v1.0.25` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.25, 61.697.588 bytes |
+| SHA-256 cliente 1.0.25 | `67817D057EB855CFD0168BC2A0E5D1A89F7C471D8D3AEB4A648831DB074DB970` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -327,7 +327,7 @@ Reglas actuales (cliente **1.0.20**, publicado el 2026-12-08):
 - **Parches de código:** se compara el `.text` en memoria contra el archivo en disco. Si cambia, queda como **INFO** (diagnóstico, no detección). Los módulos conocidos del juego/No-Steam (`gameui.dll`, `vgui2.dll`, `cstrike.exe`, `next_*`, `nitro_api*`, etc.) se ignoran para no marcar parches legítimos del cliente No-Steam.
 - **Manual map / threads:** se mantienen las imágenes PE en memoria privada, regiones RWX de imagen, hilos sin módulo de respaldo (confirmados en dos escaneos), debugger y breakpoints de hardware.
 - **Memoria ejecutable privada aislada:** no se marca por sí sola para no confundir el JIT/CEF del cliente No-Steam; se marca cuando tiene un PE, está asociada a un hilo o a un IAT hook.
-- **Permisos:** no ser administrador o no poder leer memoria/módulos es `Warning`.
+- **Permisos:** si no es administrador, la app muestra un aviso inmediato en el panel general con botón para reiniciar elevado. No cuenta como hallazgo ni como detección.
 - **Integridad:** la línea base se puede crear aunque haya warnings; así no queda el warning “Sin referencia de integridad”.
 - **Todo el PC:** cada 10 minutos (configurable con `pcCheatScanIntervalMinutes`) busca solo marcas fuertes de cheats en nombres de archivos y carpetas de todas las unidades fijas, en claves de registro de instalación/ejecución (Uninstall, RecentDocs, MuiCache, Compatibility Assistant, UserAssist, BAM, Services) y en Prefetch. Los hallazgos incluyen la fecha de modificación/ejecución. No escanea contenido de archivos.
 
@@ -335,9 +335,9 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.24.0
-61.696.898 bytes
-SHA-256 A1BD2FD9927B1FC3151C35C4783459B3FBF2D78F83B43E073E51A17194CB249A
+versión 1.0.25.0
+61.697.588 bytes
+SHA-256 67817D057EB855CFD0168BC2A0E5D1A89F7C471D8D3AEB4A648831DB074DB970
 ```
 
 Publicado en GitHub (`v1.0.19`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.19.
@@ -369,6 +369,7 @@ Interfaz 1.0.17: la ventana usa una **imagen de fondo** con el mismo estilo de l
 
 - Tabla D1 `detections` (`report_id` único): fecha, install, machine hash, SteamID, jugador, juego/ruta, versión, status, score, hallazgo principal, `findings_json`, país.
 - `POST /api/v1/reports` guarda una detección cuando el reporte es `DETECTED`, tiene un hallazgo de alta confianza (`MEM_MANUAL_MAP`, `MEM_IAT_HOOK`, `MEM_DEBUGGER`, `MEM_HW_BREAKPOINT`, `MEM_UNBACKED_THREAD` suspicious) o incluye un proceso `PROC_*` con nivel Warning/Suspicious. Los procesos de Windows firmados por Microsoft (MigHost, ScreenClippingHost, etc.) se ignoran. `MEM_CODE_PATCH` ya no se registra.
+- **Visibilidad:** el panel público `/detectados` solo lista `DETECTED`. El modo admin ve también `WARNING`/`SUSPICIOUS` para revisión. La UI del cliente y Usuarios online solo muestran `CLEAN`/`DETECTED`.
 - Detección de procesos **activada por defecto** en el cliente: revisa los procesos abiertos por nombre de cheat/injector/herramienta y los reporta. El propio `GHG-AntiCheat` se excluye.
 - Deduplicación: una misma detección (`install_id` + `finding_code`) no se repite dentro de **6 horas**.
 - `GET /api/v1/detections` es **público de solo lectura** y devuelve los datos sin `machine_hash`, `install_id` ni `game_path`.
@@ -388,7 +389,7 @@ Interfaz 1.0.17: la ventana usa una **imagen de fondo** con el mismo estilo de l
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.24; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.25; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
 - Release en GitHub: `v1.0.19` con asset `GHG-AntiCheat.exe` (61.691.495 bytes).
 - Script de publicación: `scripts/release.ps1`.
@@ -401,7 +402,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.24 `
+  -Version 1.0.25 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -551,7 +552,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.24 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.25 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -599,6 +600,7 @@ WHERE id = 5;
 - Cliente 1.0.22: búsqueda de marcas fuertes de cheats en **todo el PC**: nombres de archivos (`.exe/.dll/.asi/.sys/.zip/.rar/.7z/.msi`), carpetas, registro de Windows (uninstall, RecentDocs, MuiCache, Compatibility Assistant, UserAssist, BAM, servicios) y Prefetch. Solo AimWarik, Aimware, Dopamine, EVOL, HPP v4/v6, Oxware, Interium, ExLoader, GuidedHacking, OGCheat/OGC y HVH; sin fragmentos genéricos.
 - Cliente 1.0.23: en la búsqueda por carpetas solo se usan marcas inequívocas (AimWarik, Aimware, Oxware, Interium, ExLoader, GuidedHacking, OGCheat, HPP v4/v6). Dopamine/EVOL/HPP/OGC/HVH se siguen buscando en archivos, registro y Prefetch, pero no como nombre de carpeta para evitar falsos positivos.
 - Cliente 1.0.24: el actualizador borra `GHG-AntiCheat.exe.old` después de actualizar y la app lo limpia al iniciar si quedó bloqueado. También elimina descargas viejas de la carpeta `updates`.
+- Cliente 1.0.25: la UI del cliente y Usuarios online solo muestran **CLEAN** o **DETECTED**; se eliminaron WARNING/SUSPICIOUS de la vista. Las inyecciones confirmadas y nombres de cheats se elevan a DETECTED. El aviso de administrador aparece al abrir la app, los textos de CS cerrado son explícitos, la ventana baja a 1080×700 y Usuarios online explica que hay que abrir CS 1.6. El panel público de detectados solo muestra DETECTED; el admin sigue viendo todo.
 
 ## 16. Documentos relacionados
 

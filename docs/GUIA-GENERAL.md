@@ -90,7 +90,7 @@ El botón siempre apunta al último release activo en D1/API. Muestra versión, 
 
 ### 4.4 `/detectados`
 
-Vista pública de solo lectura con los casos confirmados. Oculta máquina, install ID y ruta completa. El modo admin permite ver todo, borrar entradas y ver la tabla de **Visitantes** de la web (IP, país/ciudad, página, referrer, navegador y totales de hoy/7 días).
+Vista pública de solo lectura con los casos confirmados (`DETECTED`). Oculta máquina, install ID y ruta completa. El modo admin permite ver todo (incluidos los hallazgos internos), borrar entradas y ver la tabla de **Visitantes** de la web (IP, país/ciudad, página, referrer, navegador y totales de hoy/7 días).
 
 ---
 
@@ -143,7 +143,7 @@ Los endpoints de escritura usan `X-GHG-Key`; los de admin usan `Bearer ADMIN_KEY
 
 ### 5.3 Reportes y detecciones
 
-- El cliente envía un reporte con estado (`CLEAN`, `WARNING`, `SUSPICIOUS`, `DETECTED`), score, hallazgos y datos del juego.
+- El cliente envía un reporte con estado visible **CLEAN** o **DETECTED**; internamente los hallazgos conservan su severidad para el panel admin.
 - El backend guarda el reporte y decide si genera una detección pública.
 - Se registran detecciones de alta confianza: manual map, IAT hook, debugger, breakpoints de hardware, hilos sin respaldo confirmados, y procesos sospechosos.
 - El parche de `.text` en memoria y los módulos conocidos del juego/No-Steam ya no generan detección.
@@ -189,12 +189,14 @@ El cliente deja una marca de presencia mientras está abierto. El plugin del ser
 
 ### 6.5 Niveles
 
+La UI del cliente y Usuarios online solo muestran dos estados:
+
 | Nivel | Significado |
 | --- | --- |
-| `CLEAN` | Sin anomalías |
-| `WARNING` | Elementos para revisar |
-| `SUSPICIOUS` | Indicadores de posible cheat |
-| `DETECTED` | Modificación prohibida confirmada |
+| `CLEAN` | Sin detecciones confirmadas |
+| `DETECTED` | Inyección, cheat o modificación confirmada |
+
+Los hallazgos internos `WARNING`/`SUSPICIOUS` no se muestran al jugador, pero se envían al backend y pueden verse en el panel admin. El panel público de `/detectados` solo muestra `DETECTED`.
 
 ---
 

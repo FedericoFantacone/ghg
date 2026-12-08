@@ -358,15 +358,6 @@ public sealed class MonitoringService : IDisposable
             if (_settings.LaunchMonitorEnabled)
                 findings.AddRange(_launchMonitor.Scan(game, _settings.AllowedProcesses));
 
-            if (game.Found && !EnvironmentInfo.IsElevated())
-            {
-                findings.Add(new Finding(
-                    "ELEVATION_REQUIRED",
-                    "Ejecutá GHG AntiCheat como administrador",
-                    SecurityLevel.Warning,
-                    "Sin permisos de administrador el análisis de hl.exe queda incompleto. Cerrá la app y abrila como administrador."));
-            }
-
             var assessment = _securityEngine.Evaluate(findings);
 
             EmitFindingEvents(assessment);

@@ -233,15 +233,18 @@ async function onlineUsers(env) {
     rows = result.results ?? [];
   }
 
-  const users = rows.map(row => ({
-    name: row.player_name || "Jugador",
-    steamId: row.steam_id ?? "",
-    status: row.last_status ?? "CLEAN",
-    score: Number(row.last_score ?? 100),
-    gameFound: row.game_found === 1,
-    installation: row.installation ?? "",
-    lastSeen: row.last_seen
-  }));
+  const users = rows.map(row => {
+    const status = String(row.last_status || "CLEAN").toUpperCase();
+    return {
+      name: row.player_name || "Jugador",
+      steamId: row.steam_id ?? "",
+      status: status === "DETECTED" ? "DETECTED" : "CLEAN",
+      score: Number(row.last_score ?? 100),
+      gameFound: row.game_found === 1,
+      installation: row.installation ?? "",
+      lastSeen: row.last_seen
+    };
+  });
 
   return json(
     { ok: true, users, count: users.length, onlineWindowSeconds: 90 },
@@ -1614,7 +1617,7 @@ async function publicDetections(env, url) {
   const offset = Math.max(0, Math.round(Number(url.searchParams.get("offset")) || 0));
   const search = clean(url.searchParams.get("q"), 64);
 
-  const filters = [];
+  const filters = ["d.status = 'DETECTED'"];
   const values = [];
 
   if (search) {

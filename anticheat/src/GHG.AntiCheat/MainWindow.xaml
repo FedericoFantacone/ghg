@@ -7,8 +7,8 @@
         mc:Ignorable="d"
         Title="GHG AntiCheat"
         Icon="Assets/ghg.ico"
-        Width="1240" Height="820"
-        MinWidth="1020" MinHeight="700"
+        Width="1080" Height="700"
+        MinWidth="960" MinHeight="620"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         Background="{StaticResource AppBackgroundBrush}"
@@ -391,6 +391,27 @@
                 </StackPanel>
               </Border>
 
+              <!-- Aviso de permisos: se muestra apenas abre la app -->
+              <Border Background="{StaticResource Surface2Brush}" BorderBrush="#5A3A1A" BorderThickness="1" CornerRadius="0"
+                      Padding="14,10" Margin="0,0,0,14"
+                      Visibility="{Binding IsElevated, Converter={StaticResource InverseBoolToVis}}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource AmberBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <StackPanel>
+                      <TextBlock Text="Abrí GHG AntiCheat como administrador" Foreground="{StaticResource TextBrush}" FontSize="12" FontWeight="SemiBold" />
+                      <TextBlock Text="Sin permisos elevados el análisis de Counter-Strike 1.6 queda incompleto." Foreground="{StaticResource Text2Brush}" FontSize="11" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="Reiniciar como administrador"
+                          Command="{Binding RestartElevatedCommand}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+
               <!-- Actualizacion disponible -->
               <Border Background="{StaticResource Surface2Brush}" BorderBrush="#4C2E7A" BorderThickness="1"
                       CornerRadius="0" Margin="0,0,0,14"
@@ -688,7 +709,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel>
                   <TextBlock Text="Actividad" Style="{StaticResource PageTitle}" />
-                  <TextBlock Text="Registro de eventos, hallazgos y módulos sospechosos"
+                  <TextBlock Text="Registro de eventos y detecciones"
                              FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
                 </StackPanel>
                 <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Copiar diagnóstico"
@@ -749,7 +770,7 @@
                           <ColumnDefinition Width="*" />
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Módulos sospechosos" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Módulos detectados" Style="{StaticResource CardTitle}" />
                         <Border Grid.Column="1" Background="#0D0F13" Style="{StaticResource PillBorder}">
                           <TextBlock Text="{Binding SuspiciousModules.Count}" FontSize="9.5" Foreground="{StaticResource Text2Brush}" />
                         </Border>
@@ -863,6 +884,12 @@
                         Command="{Binding RefreshOnlineUsersCommand}" VerticalAlignment="Center" />
               </Grid>
 
+              <Border Background="{StaticResource Surface2Brush}" BorderBrush="#3A2460" BorderThickness="1" CornerRadius="0"
+                      Padding="14,10" Margin="0,0,0,14">
+                <TextBlock Text="Para aparecer en esta lista, abrí tu Counter-Strike 1.6 con GHG AntiCheat abierto."
+                           Foreground="{StaticResource Text2Brush}" FontSize="11.5" TextWrapping="Wrap" />
+              </Border>
+
               <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
                   <Grid Margin="0,0,0,8">
@@ -894,8 +921,18 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="11.5"
-                                       Foreground="{StaticResource Text2Brush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="11.5" VerticalAlignment="Center">
+                              <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                  <Setter Property="Foreground" Value="{StaticResource GreenBrush}" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Status}" Value="DETECTED">
+                                      <Setter Property="Foreground" Value="{StaticResource RedBrush}" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </TextBlock.Style>
+                            </TextBlock>
                             <TextBlock Grid.Column="2" Text="{Binding GameText}" FontSize="11.5"
                                        Foreground="{StaticResource Text2Brush}" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="3" Text="{Binding InstallationText}" FontSize="11.5"

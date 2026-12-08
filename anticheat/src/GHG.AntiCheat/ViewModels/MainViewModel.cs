@@ -37,16 +37,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _findingCountText = "0 hallazgos";
 
     private bool _gameFound;
-    private string _gameProcessText = "No detectado";
+    private string _gameProcessText = "CS 1.6 no abierto";
     private string _gamePidText = "—";
     private string _gameVersionText = "—";
     private string _gamePath = "—";
     private string _gameInstallDirectory = "—";
     private string _installationText = "Desconocida";
     private string _steamIdText = "—";
-    private string _gameStatusText = "NO DETECTADO";
+    private string _gameStatusText = "CS 1.6 CERRADO";
     private bool _isGameOnline;
-    private string _onlineStatusText = "OFFLINE";
+    private string _onlineStatusText = "ESPERANDO CS 1.6";
     private string _playerNameText = "—";
     private bool _notificationVisible;
     private string _notificationText = string.Empty;
@@ -59,8 +59,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private DispatcherTimer? _networkTimer;
 
     private InjectionState _injectionState = InjectionState.WaitingForGame;
-    private string _injectionStateText = "ESPERANDO";
-    private string _injectionDetail = "Esperando a hl.exe";
+    private string _injectionStateText = "ESPERANDO CS 1.6";
+    private string _injectionDetail = "Abrí Counter-Strike 1.6 para comenzar";
 
     private BackendState _backendState = BackendState.Connecting;
     private string _backendStateText = "Conectando";
@@ -1021,23 +1021,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SecurityScore = snapshot.Assessment.Score;
         SecuritySummary = snapshot.Assessment.Summary;
         LastScanText = snapshot.Timestamp.ToLocalTime().ToString("HH:mm:ss");
-        FindingCount = snapshot.Assessment.Findings.Count;
+        var detectedFindings = snapshot.Assessment.Findings
+            .Where(f => f.Level == SecurityLevel.Detected)
+            .ToList();
+        FindingCount = detectedFindings.Count;
         FindingCountText = FindingCount == 1 ? "1 hallazgo" : $"{FindingCount} hallazgos";
 
         Findings.Clear();
-        foreach (var finding in snapshot.Assessment.Findings.Take(8)) Findings.Add(finding);
+        foreach (var finding in detectedFindings.Take(8)) Findings.Add(finding);
         OnPropertyChanged(nameof(HasFindings));
 
         SuspiciousModules.Clear();
-        foreach (var module in snapshot.Modules.Where(m => m.Level > SecurityLevel.Clean).Take(8))
+        foreach (var module in snapshot.Modules.Where(m => m.Level == SecurityLevel.Detected).Take(8))
             SuspiciousModules.Add(module);
 
         GameFound = snapshot.Game.Found;
-        GameStatusText = snapshot.Game.Found ? "DETECTADO" : "NO DETECTADO";
+        GameStatusText = snapshot.Game.Found ? "CS 1.6 ABIERTO" : "CS 1.6 CERRADO";
 
         var wasGameOnline = _wasGameOnline;
         IsGameOnline = snapshot.Game.Found;
-        OnlineStatusText = IsGameOnline ? "ONLINE" : "OFFLINE";
+        OnlineStatusText = IsGameOnline ? "ONLINE" : "ESPERANDO CS 1.6";
         PlayerNameText = snapshot.Game.Found
             ? (string.IsNullOrWhiteSpace(snapshot.Game.PlayerName) ? "—" : snapshot.Game.PlayerName!)
             : string.Empty;
@@ -1049,7 +1052,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         _wasGameOnline = IsGameOnline;
-        GameProcessText = snapshot.Game.Found ? $"{snapshot.Game.ProcessName}.exe" : "No detectado";
+        GameProcessText = snapshot.Game.Found ? $"{snapshot.Game.ProcessName}.exe" : "CS 1.6 no abierto";
         GamePidText = snapshot.Game.Found ? snapshot.Game.Pid.ToString() : "—";
         GameVersionText = string.IsNullOrWhiteSpace(snapshot.Game.FileVersion) ? "—" : snapshot.Game.FileVersion!;
         GamePath = string.IsNullOrWhiteSpace(snapshot.Game.ExecutablePath) ? "—" : snapshot.Game.ExecutablePath!;
@@ -1065,7 +1068,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             InjectionState.Injected => "INYECTADO",
             InjectionState.ExternalOnly => "EXTERNO",
             InjectionState.Failed => "FALLÓ",
-            InjectionState.WaitingForGame => "ESPERANDO",
+            InjectionState.WaitingForGame => "ESPERANDO CS 1.6",
             _ => "N/A"
         };
         InjectionDetail = snapshot.InjectionDetail;

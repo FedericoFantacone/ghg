@@ -208,9 +208,18 @@ internal static class Program
             $"Cantidad obtenida: {assessment.Findings.Count}.");
 
         var events = engine.ToEvents(assessment);
-        Check(events.Count == 3 && events.All(e => e.Timestamp != default),
-            "Los hallazgos se convierten en eventos con marca de tiempo.",
+        Check(events.Count == 1 && events.All(e => e.Timestamp != default),
+            "Solo las detecciones confirmadas generan evento.",
             $"Eventos obtenidos: {events.Count}.");
+
+        var soft = engine.Evaluate(new List<Finding>
+        {
+            new("TEST_WARNING", "Aviso interno", SecurityLevel.Warning, "detalle"),
+            new("TEST_SUSPICIOUS", "Sospecha interna", SecurityLevel.Suspicious, "detalle")
+        });
+        Check(soft.Level == SecurityLevel.Clean && soft.Score == 100,
+            "Los avisos internos no convierten el estado en WARNING/SUSPICIOUS.",
+            $"Resultado inesperado: {soft.Level} ({soft.Score}).");
     }
 
     private static void TestFileIntegrity()
