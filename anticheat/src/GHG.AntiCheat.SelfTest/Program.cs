@@ -25,6 +25,7 @@ internal static class Program
         Console.WriteLine();
 
         TestEnvironment();
+        TestInstallationDetection();
         TestSecurityEngine();
         TestCheatSignatures();
         TestFileIntegrity();
@@ -71,6 +72,28 @@ internal static class Program
         Console.WriteLine($"  Arquitectura:   {EnvironmentInfo.Architecture}");
         Console.WriteLine($"  Administrador:  {(EnvironmentInfo.IsElevated() ? "sí" : "no")}");
         Console.WriteLine($"  Datos locales:  {AppPaths.Root}");
+    }
+
+    private static void TestInstallationDetection()
+    {
+        Section("Detección Steam / No-Steam");
+
+        var noSteam = GameDetector.DetectInstallation(@"C:\games\Counter-Strike 1.6\cstrike.exe");
+        Check(noSteam == InstallationKind.NoSteam,
+            "Una instalación fuera de Steam se detecta como No-Steam.",
+            $"Se detectó: {noSteam}.");
+
+        var steam = GameDetector.DetectInstallation(
+            @"C:\Program Files (x86)\Steam\steamapps\common\Half-Life\hl.exe");
+        Check(steam == InstallationKind.Steam,
+            "Una instalación dentro de steamapps se detecta como Steam.",
+            $"Se detectó: {steam}.");
+
+        var library = GameDetector.DetectInstallation(
+            @"D:\SteamLibrary\steamapps\common\Half-Life\hl.exe");
+        Check(library == InstallationKind.Steam,
+            "Una biblioteca de Steam en otra unidad se detecta como Steam.",
+            $"Se detectó: {library}.");
     }
 
     private static void TestSecurityEngine()

@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.19` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.19, 61.691.495 bytes |
-| SHA-256 cliente 1.0.19 | `9E6D2DCAE815BF8771B5212F330DFD733334D0D6A305ED397A2B935E7A3662CC` |
+| Release actual | `v1.0.20` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.20, 61.691.372 bytes |
+| SHA-256 cliente 1.0.20 | `40FCC515C7DEFCA0C4D943900992F8F99B11BCDEB9FD024834B65989D302D7A5` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -313,8 +313,9 @@ Normal: 16 (rival <= 14)
 
 El cliente no debe marcar como cheat la simple presencia de archivos del cliente No-Steam.
 
-Reglas actuales (cliente **1.0.12**, publicado el 2026-12-08):
+Reglas actuales (cliente **1.0.20**, publicado el 2026-12-08):
 
+- **Steam / No-Steam:** se decide por la ruta del ejecutable. Si está dentro de `Steam/steamapps` o del root de Steam, es Steam; si no, es No-Steam. No se usan `steam_api.dll`/`steamclient.dll` como indicador porque los packs No-Steam también los incluyen.
 - **Módulos del juego:** los nombres conocidos de Steam/No-Steam (`client.dll`, `filesystem_proxy.dll`, `next_engine_mini.dll`, `next_lib.dll`, `nitro_api2.dll`, `client_mini.dll`, `particleman.dll`, `icudt.dll`, `avcodec-53.dll`, `avformat-53.dll`, `avutil-51.dll`, `serverbrowser.dll`, `libcef.dll`, etc.) se consideran componentes (`Clean`). Una DLL desconocida dentro de la carpeta del juego queda en `Warning`; si el nombre coincide con una firma de cheat, `Detected`.
 - **Módulos externos:** solo se aceptan si están firmados por un editor confiable (Microsoft, Valve, Discord, NVIDIA, AMD, Intel, OBS, Overwolf, RTSS/MSI, antivirus conocidos) o son un overlay conocido con firma/ruta válida. Cualquier otra DLL externa, firmada o no, queda `Suspicious`: es una inyección.
 - **Archivos faltantes:** un módulo sin ruta o cuyo archivo ya no existe queda `Suspicious`.
@@ -329,9 +330,9 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.19.0
-61.691.495 bytes
-SHA-256 9E6D2DCAE815BF8771B5212F330DFD733334D0D6A305ED397A2B935E7A3662CC
+versión 1.0.20.0
+61.691.372 bytes
+SHA-256 40FCC515C7DEFCA0C4D943900992F8F99B11BCDEB9FD024834B65989D302D7A5
 ```
 
 Publicado en GitHub (`v1.0.19`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.19.
@@ -374,7 +375,7 @@ Interfaz 1.0.17: la ventana usa una **imagen de fondo** con el mismo estilo de l
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.19; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.20; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
 - Release en GitHub: `v1.0.19` con asset `GHG-AntiCheat.exe` (61.691.495 bytes).
 - Script de publicación: `scripts/release.ps1`.
@@ -387,7 +388,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.19 `
+  -Version 1.0.20 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -536,7 +537,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.19 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.20 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -579,6 +580,7 @@ WHERE id = 5;
 - Cliente 1.0.17: fondo de ventana con el estilo de la web (degradado oscuro, brillo violeta, grilla y diagonales); paneles siguen sólidos y oscuros.
 - Cliente 1.0.18: se quita la línea violeta diagonal que cruzaba el fondo; se mantienen degradado, brillo violeta, grilla y diagonales finas claras.
 - Cliente 1.0.19: No-Steam sin falsos positivos. Se permiten `client_mini.dll`, `particleman.dll`, `icudt.dll`, `avcodec/avformat/avutil-53/51`, `serverbrowser.dll` y componentes NextClient. El aviso de parche en memoria queda solo para `hl.exe`, `client.dll` y `engine.dll`.
+- Cliente 1.0.20: la instalación Steam/No-Steam se decide por la **ruta**: si el ejecutable no está dentro de `Steam/steamapps`, es No-Steam. Los packs No-Steam que traen `steam_api.dll` ya no se marcan como Steam ni muestran SteamID64 falso.
 
 ## 16. Documentos relacionados
 

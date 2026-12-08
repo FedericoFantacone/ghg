@@ -152,13 +152,11 @@ public sealed class GameDetector
         return directory;
     }
 
-    private static InstallationKind DetectInstallation(string executablePath)
+    public static InstallationKind DetectInstallation(string executablePath)
     {
         try
         {
             var normalized = Path.GetFullPath(executablePath);
-            var directory = Path.GetDirectoryName(normalized) ?? string.Empty;
-            var installDirectory = ResolveInstallDirectory(normalized);
 
             if (normalized.Contains($"{Path.DirectorySeparatorChar}steamapps{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
                 return InstallationKind.Steam;
@@ -168,20 +166,9 @@ public sealed class GameDetector
                 normalized.StartsWith(Path.GetFullPath(steamRoot), StringComparison.OrdinalIgnoreCase))
                 return InstallationKind.Steam;
 
-            var steamMarkers = new[]
-            {
-                Path.Combine(installDirectory, "steam_api.dll"),
-                Path.Combine(installDirectory, "steam_api64.dll"),
-                Path.Combine(installDirectory, "steamclient.dll"),
-                Path.Combine(installDirectory, "Steam.dll"),
-                Path.Combine(installDirectory, "cstrike", "steam_appid.txt"),
-                Path.Combine(directory, "steam_appid.txt")
-            };
-
-            if (steamMarkers.Any(File.Exists))
-                return InstallationKind.Steam;
-
-            // A non-Steam install is the safe default when the executable lives outside Steam.
+            // La ruta manda: si el ejecutable no está dentro de Steam, es No-Steam.
+            // Los packs No-Steam también traen steam_api.dll/steamclient.dll, así que
+            // esos archivos no sirven como indicador.
             return InstallationKind.NoSteam;
         }
         catch

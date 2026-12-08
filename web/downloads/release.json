@@ -1,8 +1,8 @@
 {
-    "version": "1.0.19",
-    "publishedAt": "2026-12-08T16:25:44.973Z",
-    "sha256": "9e6d2dcae815bf8771b5212f330dfd733334d0d6a305ed397a2b935e7a3662cc",
-    "notes": "Cliente 1.0.19: No-Steam sin falsos positivos en módulos conocidos.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.19/GHG-AntiCheat.exe",
-    "size": 61691495
+    "version": "1.0.20",
+    "publishedAt": "2026-12-08T16:38:40.618Z",
+    "sha256": "40fcc515c7defca0c4d943900992f8f99b11bcdeb9fd024834b65989d302d7a5",
+    "notes": "Cliente 1.0.20: detección Steam/No-Steam por ruta de instalación.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.20/GHG-AntiCheat.exe",
+    "size": 61691372
 }
