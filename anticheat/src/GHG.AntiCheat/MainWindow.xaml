@@ -478,13 +478,13 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
 
-                  <StackPanel VerticalAlignment="Center">
+                  <StackPanel VerticalAlignment="Top">
                     <TextBlock Text="{Binding SecuritySummary}" FontSize="11" Foreground="{StaticResource Text2Brush}"
-                               Margin="0,0,0,8" />
+                               Margin="0,0,0,10" />
 
                     <TextBlock Text="ESTADO DE SEGURIDAD" Style="{StaticResource SectionLabel}" />
                     <TextBlock FontFamily="Bahnschrift" FontSize="34" FontWeight="SemiBold" Margin="0,2,0,0"
-                               LineHeight="40" LineStackingStrategy="BlockLineHeight">
+                               LineHeight="35" LineStackingStrategy="BlockLineHeight">
                       <TextBlock.Style>
                         <Style TargetType="TextBlock">
                           <Setter Property="Text" Value="{Binding SecurityLevelText}" />
@@ -500,7 +500,7 @@
                       </TextBlock.Style>
                     </TextBlock>
 
-                    <Grid Width="340" HorizontalAlignment="Left" Margin="0,4,0,0">
+                    <Grid Width="340" HorizontalAlignment="Left" Margin="0,0,0,0">
                       <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
