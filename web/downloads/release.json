@@ -1,8 +1,8 @@
 {
-    "version": "1.0.26",
-    "publishedAt": "2026-12-08T20:48:42.087Z",
-    "sha256": "8ddae518e31843a78ae02215f18333cf98ef5e7f1fe86bab09355746bfa03b1e",
-    "notes": "Cliente 1.0.26: ventana más ancha, scrollbar fina, notificación GHG AntiCheat ON y aviso al cerrar CS para reiniciar el anticheat.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.26/GHG-AntiCheat.exe",
-    "size": 61701684
+    "version": "1.0.27",
+    "publishedAt": "2026-12-08T21:00:18.574Z",
+    "sha256": "9ca21fa3d84157f28eaad82813f91ad6609a5c51822002f92c5b0c38144fdba9",
+    "notes": "Cliente 1.0.27: corrige el arranque (scrollbar duplicada), ventana 1180x660, scrollbar fina con hover violeta, notificación ON con sonido/minimizado y aviso al cerrar CS.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.27/GHG-AntiCheat.exe",
+    "size": 61701681
 }

@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.26` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.26, 61.701.684 bytes |
-| SHA-256 cliente 1.0.26 | `8DDAE518E31843A78AE02215F18333CF98EF5E7F1FE86BAB09355746BFA03B1E` |
+| Release actual | `v1.0.27` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.27, 61.701.681 bytes |
+| SHA-256 cliente 1.0.27 | `9CA21FA3D84157F28EAAD82813F91AD6609A5C51822002F92C5B0C38144FDBA9` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -335,9 +335,9 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.26.0
-61.701.684 bytes
-SHA-256 8DDAE518E31843A78AE02215F18333CF98EF5E7F1FE86BAB09355746BFA03B1E
+versión 1.0.27.0
+61.701.681 bytes
+SHA-256 9CA21FA3D84157F28EAAD82813F91AD6609A5C51822002F92C5B0C38144FDBA9
 ```
 
 Publicado en GitHub (`v1.0.19`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.19.
@@ -389,7 +389,7 @@ Interfaz 1.0.17: la ventana usa una **imagen de fondo** con el mismo estilo de l
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.26; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.27; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
 - Release en GitHub: `v1.0.19` con asset `GHG-AntiCheat.exe` (61.691.495 bytes).
 - Script de publicación: `scripts/release.ps1`.
@@ -402,7 +402,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.26 `
+  -Version 1.0.27 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -552,7 +552,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.26 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.27 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -602,6 +602,7 @@ WHERE id = 5;
 - Cliente 1.0.24: el actualizador borra `GHG-AntiCheat.exe.old` después de actualizar y la app lo limpia al iniciar si quedó bloqueado. También elimina descargas viejas de la carpeta `updates`.
 - Cliente 1.0.25: la UI del cliente y Usuarios online solo muestran **CLEAN** o **DETECTED**; se eliminaron WARNING/SUSPICIOUS de la vista. Las inyecciones confirmadas y nombres de cheats se elevan a DETECTED. El aviso de administrador aparece al abrir la app, los textos de CS cerrado son explícitos, la ventana baja a 1080×700 y Usuarios online explica que hay que abrir CS 1.6. El panel público de detectados solo muestra DETECTED; el admin sigue viendo todo.
 - Cliente 1.0.26: ventana 1180×660 con scrollbar fina y oscura. Al abrir CS suena una notificación “GHG AntiCheat ON” y la app se minimiza. Si se cierra CS sin cerrar la app, avisa con sonido y muestra un banner persistente para reiniciar el anticheat.
+- Cliente 1.0.27: corrige el crash de arranque de 1.0.26 (estilo ScrollBar duplicado en `Theme.xaml`). Mantiene la ventana 1180×660, la scrollbar con hover violeta, la notificación ON con sonido/minimizado y el aviso de sesión finalizada.
 
 ## 16. Documentos relacionados
 

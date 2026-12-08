@@ -36,6 +36,16 @@ public partial class MainWindow : Window
         _viewModel.MinimizeRequested += () =>
             Dispatcher.BeginInvoke(new Action(() => WindowState = WindowState.Minimized));
 
+        _viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.IsGameOnline) &&
+                _viewModel.IsGameOnline &&
+                !_viewModel.SessionEnded)
+            {
+                Dispatcher.BeginInvoke(new Action(() => WindowState = WindowState.Minimized));
+            }
+        };
+
         Loaded += OnWindowLoaded;
         Closing += OnWindowClosing;
         Closed += OnWindowClosed;
