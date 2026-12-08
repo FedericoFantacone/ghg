@@ -96,6 +96,10 @@ async function route(request, env) {
     return onlineUsers(env);
   }
 
+  if (method === "GET" && path === "/api/v1/detections") {
+    return publicDetections(env, url);
+  }
+
   if (method === "POST" && path === "/api/v1/servers/update") {
     requireKey(request, env);
     return updateServerStatus(request, env);
@@ -1217,6 +1221,58 @@ async function adminReports(env, url) {
 
   const result = await env.DB.prepare(sql).bind(...values).all();
   return json({ ok: true, reports: result.results ?? [] });
+}
+
+async function publicDetections(env, url) {
+  if (!env.DB) return json({ ok: true, detections: [], total: 0 });
+
+  const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit")) || 50));
+  const offset = Math.max(0, Math.round(Number(url.searchParams.get("offset")) || 0));
+  const search = clean(url.searchParams.get("q"), 64);
+
+  const filters = [];
+  const values = [];
+
+  if (search) {
+    filters.push("(d.player_name LIKE ? OR c.player_name LIKE ? OR d.steam_id LIKE ?)");
+    const term = `%${search}%`;
+    values.push(term, term, term);
+  }
+
+  const where = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
+
+  const [total, result] = await Promise.all([
+    env.DB.prepare(
+      `SELECT COUNT(*) AS total
+         FROM detections d
+         LEFT JOIN clients c ON c.install_id = d.install_id
+         ${where}`
+    )
+      .bind(...values)
+      .first(),
+    env.DB.prepare(
+      `SELECT d.id, d.detected_at,
+              COALESCE(d.player_name, c.player_name, 'Jugador') AS player_name,
+              d.steam_id, d.status, d.score, d.summary,
+              d.finding_code, d.finding_title, d.finding_detail,
+              d.game_process, d.installation, d.client_version, d.country
+         FROM detections d
+         LEFT JOIN clients c ON c.install_id = d.install_id
+         ${where}
+        ORDER BY d.id DESC
+        LIMIT ? OFFSET ?`
+    )
+      .bind(...values, limit, offset)
+      .all(),
+  ]);
+
+  return json({
+    ok: true,
+    detections: result.results ?? [],
+    total: Number(total?.total ?? 0),
+    limit,
+    offset,
+  });
 }
 
 async function adminDetections(env, url) {

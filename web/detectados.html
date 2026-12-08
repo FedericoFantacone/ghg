@@ -249,7 +249,7 @@
       <span class="brand-divider" aria-hidden="true"></span>
       <span class="brand-copy">
         <strong>Detectados</strong>
-        <small>Panel privado · GHG AntiCheat</small>
+        <small>Registro público · GHG AntiCheat</small>
       </span>
     </a>
     <div class="top-actions">
@@ -260,9 +260,9 @@
   <main>
     <p class="eyebrow">Registro interno</p>
     <h1>Detectados</h1>
-    <p class="lead">Casos donde GHG AntiCheat confirmó una inyección, un hook o un módulo de cheat en el juego. Esta vista requiere la clave de administración.</p>
+    <p class="lead">Casos donde GHG AntiCheat confirmó una inyección, un hook o un módulo de cheat en el juego. Vista pública de solo lectura; la máquina, el install ID y la ruta completa se muestran solo en modo admin.</p>
 
-    <div id="authWrap" class="auth-wrap">
+    <div id="authWrap" class="auth-wrap hidden">
       <form id="authForm" class="auth-card" autocomplete="off">
         <h2>Acceso privado</h2>
         <p>Ingresá la ADMIN_KEY para consultar el registro. No se guarda en la URL ni en el servidor.</p>
@@ -272,6 +272,7 @@
           <input id="adminKey" type="password" placeholder="ADMIN_KEY" autocomplete="off" spellcheck="false">
         </div>
         <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+        <button id="publicBack" class="btn btn-block" type="button" style="margin-top:8px">Volver a la vista pública</button>
         <p class="login-note">La sesión queda en esta pestaña. Si cerrás la pestaña, tenés que volver a ingresarla.</p>
       </form>
     </div>
@@ -279,10 +280,11 @@
     <section id="panel" class="hidden">
       <div class="toolbar">
         <div class="search">
-          <input id="search" type="search" placeholder="Buscar por jugador, SteamID, máquina o install ID" autocomplete="off">
+          <input id="search" type="search" placeholder="Buscar por jugador o SteamID" autocomplete="off">
         </div>
         <button id="refresh" class="btn" type="button">Actualizar</button>
-        <button id="logout" class="btn btn-danger" type="button">Salir</button>
+        <button id="adminMode" class="btn" type="button">Modo admin</button>
+        <button id="logout" class="btn btn-danger hidden" type="button">Salir</button>
         <div class="stats">
           <span>Total <b id="totalCount">0</b></span>
           <span>Mostrando <b id="shownCount">0</b></span>
@@ -309,6 +311,6 @@
     </section>
   </main>
 
-  <script src="/assets/js/detectados.js?v=2"></script>
+  <script src="/assets/js/detectados.js?v=3"></script>
 </body>
 </html>

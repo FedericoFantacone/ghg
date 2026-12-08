@@ -1,197 +1,240 @@
-/* GHG AntiCheat - panel privado de detectados */
+/* GHG AntiCheat - panel de detectados (público + modo admin) */
 const API_BASE = "https://api.granhermanogaming.com";
-    const STORAGE_KEY = "ghg.admin.key";
+const STORAGE_KEY = "ghg.admin.key";
 
-    const $ = (selector) => document.querySelector(selector);
-    const authWrap = $("#authWrap");
-    const panel = $("#panel");
-    const authForm = $("#authForm");
-    const authError = $("#authError");
-    const panelError = $("#panelError");
-    const keyInput = $("#adminKey");
-    const searchInput = $("#search");
-    const rowsEl = $("#rows");
-    const emptyEl = $("#empty");
-    const totalEl = $("#totalCount");
-    const shownEl = $("#shownCount");
+const $ = (selector) => document.querySelector(selector);
+const authWrap = $("#authWrap");
+const panel = $("#panel");
+const authForm = $("#authForm");
+const authError = $("#authError");
+const panelError = $("#panelError");
+const keyInput = $("#adminKey");
+const searchInput = $("#search");
+const rowsEl = $("#rows");
+const emptyEl = $("#empty");
+const totalEl = $("#totalCount");
+const shownEl = $("#shownCount");
 
-    const escapeHtml = (value) => String(value ?? "")
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#039;");
+let adminActive = false;
 
-    const formatDate = (value) => {
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return value || "-";
-      return date.toLocaleString("es-AR", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-    };
+const escapeHtml = (value) => String(value ?? "")
+  .replaceAll("&", "&amp;")
+  .replaceAll("<", "&lt;")
+  .replaceAll(">", "&gt;")
+  .replaceAll('"', "&quot;")
+  .replaceAll("'", "&#039;");
 
-    const getKey = () => sessionStorage.getItem(STORAGE_KEY) || "";
+const formatDate = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value || "-";
+  return date.toLocaleString("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+};
 
-    const showAuth = (message = "") => {
-      panel.classList.add("hidden");
-      authWrap.classList.remove("hidden");
-      authError.textContent = message;
-      authError.classList.toggle("visible", Boolean(message));
-      keyInput.focus();
-    };
+const getKey = () => sessionStorage.getItem(STORAGE_KEY) || "";
+const headers = () => ({ Accept: "application/json", Authorization: `Bearer ${getKey()}` });
 
-    const showPanel = () => {
-      authWrap.classList.add("hidden");
-      panel.classList.remove("hidden");
-    };
+const setAdminChrome = (admin) => {
+  const adminButton = $("#adminMode");
+  const logoutButton = $("#logout");
+  if (adminButton) adminButton.classList.toggle("hidden", admin);
+  if (logoutButton) logoutButton.classList.toggle("hidden", !admin);
+  const lastHeader = document.querySelector("thead tr th:last-child");
+  if (lastHeader) lastHeader.classList.toggle("hidden", !admin);
+};
 
-    const setError = (message) => {
-      panelError.textContent = message;
-      panelError.classList.toggle("visible", Boolean(message));
-    };
+const showAuth = (message = "") => {
+  adminActive = false;
+  panel.classList.add("hidden");
+  authWrap.classList.remove("hidden");
+  authError.textContent = message;
+  authError.classList.toggle("visible", Boolean(message));
+  setAdminChrome(false);
+  keyInput.focus();
+};
 
-    const headers = () => ({
-      Accept: "application/json",
-      Authorization: `Bearer ${getKey()}`
-    });
+const showPanel = () => {
+  authWrap.classList.add("hidden");
+  panel.classList.remove("hidden");
+};
 
-    const parseFindings = (value) => {
-      try {
-        const parsed = JSON.parse(value || "[]");
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    };
+const setError = (message) => {
+  panelError.textContent = message;
+  panelError.classList.toggle("visible", Boolean(message));
+};
 
-    const render = (data) => {
-      const rows = Array.isArray(data.detections) ? data.detections : [];
-      totalEl.textContent = Number(data.total) || 0;
-      shownEl.textContent = rows.length;
-      rowsEl.innerHTML = "";
+const parseFindings = (value) => {
+  try {
+    const parsed = JSON.parse(value || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
 
-      if (!rows.length) {
-        emptyEl.classList.remove("hidden");
-        return;
-      }
+const render = (data, admin) => {
+  const rows = Array.isArray(data.detections) ? data.detections : [];
+  totalEl.textContent = Number(data.total) || 0;
+  shownEl.textContent = rows.length;
+  rowsEl.innerHTML = "";
+  adminActive = admin;
+  setAdminChrome(admin);
 
-      emptyEl.classList.add("hidden");
-      const fragment = document.createDocumentFragment();
+  if (!rows.length) {
+    emptyEl.classList.remove("hidden");
+    return;
+  }
 
-      for (const row of rows) {
-        const tr = document.createElement("tr");
-        const findings = parseFindings(row.findings_json);
-        const extra = findings.filter((finding) => finding.code !== row.finding_code);
-        const status = String(row.status || "").toUpperCase();
-        const score = Number(row.score) || 0;
-        const game = [row.game_process, row.game_path].filter(Boolean).join(" · ") || "-";
+  emptyEl.classList.add("hidden");
+  const fragment = document.createDocumentFragment();
 
-        tr.innerHTML = `
-          <td><div>${escapeHtml(formatDate(row.detected_at))}</div><div class="sub">#${escapeHtml(row.id)} · reporte ${escapeHtml(row.report_id)}</div></td>
-          <td>
-            <div class="player">${escapeHtml(row.player_name || "Jugador")}</div>
-            <div class="sub">SteamID: ${escapeHtml(row.steam_id || "-")}</div>
-            <div class="sub">Máquina: ${escapeHtml(row.machine_hash || "-")}</div>
-            <div class="sub">Install: ${escapeHtml(row.install_id || "-")}</div>
-          </td>
-          <td class="finding">
-            <span class="badge ${status === "DETECTED" ? "detected" : "suspicious"}">${escapeHtml(status || "?")}</span>
-            <div>${escapeHtml(row.finding_title || row.summary || "Hallazgo")}</div>
-            <div class="detail">${escapeHtml(row.finding_detail || "")}</div>
-            ${extra.length ? `
-              <details>
-                <summary>${extra.length} hallazgo(s) adicional(es)</summary>
-                <ul>${extra.map((finding) => `<li><b>${escapeHtml(finding.level || "")}</b> ${escapeHtml(finding.code || "")}: ${escapeHtml(finding.title || "")} — ${escapeHtml(finding.detail || "")}</li>`).join("")}</ul>
-              </details>` : ""}
-          </td>
-          <td><span class="score ${score < 40 ? "low" : "mid"}">${score}</span></td>
-          <td><div>${escapeHtml(row.installation || "-")}</div><div class="sub">${escapeHtml(game)}</div><div class="sub">v${escapeHtml(row.client_version || "-")}</div></td>
-          <td>${escapeHtml(row.country || "-")}</td>
-          <td><button class="btn btn-danger" type="button" data-delete="${escapeHtml(row.id)}">Borrar</button></td>
-        `;
-        fragment.appendChild(tr);
-      }
+  for (const row of rows) {
+    const tr = document.createElement("tr");
+    const findings = parseFindings(row.findings_json);
+    const extra = findings.filter((finding) => finding.code !== row.finding_code);
+    const status = String(row.status || "").toUpperCase();
+    const score = Number(row.score) || 0;
+    const game = [row.game_process, admin ? row.game_path : ""].filter(Boolean).join(" · ") || "-";
 
-      rowsEl.appendChild(fragment);
-    };
+    tr.innerHTML = `
+      <td><div>${escapeHtml(formatDate(row.detected_at))}</div><div class="sub">#${escapeHtml(row.id)} · reporte ${escapeHtml(row.report_id)}</div></td>
+      <td>
+        <div class="player">${escapeHtml(row.player_name || "Jugador")}</div>
+        <div class="sub">SteamID: ${escapeHtml(row.steam_id || "-")}</div>
+        ${admin ? `
+          <div class="sub">Máquina: ${escapeHtml(row.machine_hash || "-")}</div>
+          <div class="sub">Install: ${escapeHtml(row.install_id || "-")}</div>` : ""}
+      </td>
+      <td class="finding">
+        <span class="badge ${status === "DETECTED" ? "detected" : "suspicious"}">${escapeHtml(status || "?")}</span>
+        <div>${escapeHtml(row.finding_title || row.summary || "Hallazgo")}</div>
+        <div class="detail">${escapeHtml(row.finding_detail || "")}</div>
+        ${extra.length ? `
+          <details>
+            <summary>${extra.length} hallazgo(s) adicional(es)</summary>
+            <ul>${extra.map((finding) => `<li><b>${escapeHtml(finding.level || "")}</b> ${escapeHtml(finding.code || "")}: ${escapeHtml(finding.title || "")} — ${escapeHtml(finding.detail || "")}</li>`).join("")}</ul>
+          </details>` : ""}
+      </td>
+      <td><span class="score ${score < 40 ? "low" : "mid"}">${score}</span></td>
+      <td><div>${escapeHtml(row.installation || "-")}</div><div class="sub">${escapeHtml(game)}</div><div class="sub">v${escapeHtml(row.client_version || "-")}</div></td>
+      <td>${escapeHtml(row.country || "-")}</td>
+      ${admin ? `<td><button class="btn btn-danger" type="button" data-delete="${escapeHtml(row.id)}">Borrar</button></td>` : ""}
+    `;
+    fragment.appendChild(tr);
+  }
 
-    const load = async () => {
-      if (!getKey()) {
-        showAuth();
-        return;
-      }
+  rowsEl.appendChild(fragment);
+};
 
-      showPanel();
-      setError("");
-      const query = searchInput.value.trim();
-      const url = `${API_BASE}/api/v1/admin/detections?limit=100&offset=0&q=${encodeURIComponent(query)}`;
+const loadPublic = async () => {
+  adminActive = false;
+  showPanel();
+  setAdminChrome(false);
+  setError("");
+  const query = searchInput.value.trim();
+  const url = `${API_BASE}/api/v1/detections?limit=50&offset=0&q=${encodeURIComponent(query)}`;
 
-      try {
-        const response = await fetch(url, { headers: headers(), cache: "no-store" });
-        if (response.status === 401) {
-          sessionStorage.removeItem(STORAGE_KEY);
-          showAuth("Clave incorrecta o vencida.");
-          return;
-        }
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        render(await response.json());
-      } catch (error) {
-        setError(`No se pudo cargar el registro: ${error.message}`);
-      }
-    };
+  try {
+    const response = await fetch(url, { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    render(await response.json(), false);
+  } catch (error) {
+    setError(`No se pudo cargar el registro: ${error.message}`);
+  }
+};
 
-    authForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const key = keyInput.value.trim();
-      if (!key) {
-        authError.textContent = "Ingresá la clave.";
-        authError.classList.add("visible");
-        return;
-      }
-      sessionStorage.setItem(STORAGE_KEY, key);
-      keyInput.value = "";
-      authError.classList.remove("visible");
-      load();
-    });
+const loadAdmin = async () => {
+  if (!getKey()) {
+    showAuth();
+    return;
+  }
 
-    $("#refresh").addEventListener("click", load);
-    $("#logout").addEventListener("click", () => {
+  setError("");
+  const query = searchInput.value.trim();
+  const url = `${API_BASE}/api/v1/admin/detections?limit=100&offset=0&q=${encodeURIComponent(query)}`;
+
+  try {
+    const response = await fetch(url, { headers: headers(), cache: "no-store" });
+    if (response.status === 401) {
       sessionStorage.removeItem(STORAGE_KEY);
-      showAuth();
+      showAuth("Clave incorrecta o vencida.");
+      return;
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    render(await response.json(), true);
+    showPanel();
+  } catch (error) {
+    setError(`No se pudo cargar el registro: ${error.message}`);
+  }
+};
+
+const load = () => (adminActive ? loadAdmin() : loadPublic());
+
+authForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const key = keyInput.value.trim();
+  if (!key) {
+    authError.textContent = "Ingresá la clave.";
+    authError.classList.add("visible");
+    return;
+  }
+  sessionStorage.setItem(STORAGE_KEY, key);
+  keyInput.value = "";
+  authError.classList.remove("visible");
+  loadAdmin();
+});
+
+$("#refresh").addEventListener("click", load);
+
+$("#adminMode").addEventListener("click", () => {
+  if (getKey()) loadAdmin();
+  else showAuth();
+});
+
+$("#logout").addEventListener("click", () => {
+  sessionStorage.removeItem(STORAGE_KEY);
+  loadPublic();
+});
+
+$("#publicBack").addEventListener("click", () => {
+  authError.classList.remove("visible");
+  keyInput.value = "";
+  loadPublic();
+});
+
+searchInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    load();
+  }
+});
+
+rowsEl.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-delete]");
+  if (!button || !adminActive) return;
+  const id = button.getAttribute("data-delete");
+  if (!id || !confirm(`¿Borrar la detección #${id}?`)) return;
+
+  try {
+    const response = await fetch(`${API_BASE}/api/v1/admin/detections/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: headers()
     });
+    if (response.status === 401) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      showAuth("Clave incorrecta o vencida.");
+      return;
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    load();
+  } catch (error) {
+    setError(`No se pudo borrar: ${error.message}`);
+  }
+});
 
-    searchInput.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        load();
-      }
-    });
-
-    rowsEl.addEventListener("click", async (event) => {
-      const button = event.target.closest("[data-delete]");
-      if (!button) return;
-      const id = button.getAttribute("data-delete");
-      if (!id || !confirm(`¿Borrar la detección #${id}?`)) return;
-
-      try {
-        const response = await fetch(`${API_BASE}/api/v1/admin/detections/${encodeURIComponent(id)}`, {
-          method: "DELETE",
-          headers: headers()
-        });
-        if (response.status === 401) {
-          sessionStorage.removeItem(STORAGE_KEY);
-          showAuth("Clave incorrecta o vencida.");
-          return;
-        }
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        load();
-      } catch (error) {
-        setError(`No se pudo borrar: ${error.message}`);
-      }
-    });
-
-    if (getKey()) load(); else showAuth();
+loadPublic();

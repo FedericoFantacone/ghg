@@ -345,12 +345,13 @@ Interfaz 1.0.9: fondo `#08090B`, recuadros oscuros (`#0B0D10`, `#0E1014`, `#1215
 - Se revisan **módulos** cargados, **procesos** en ejecución y archivos `.dll`/`.exe`/`.asi` en la raíz del juego y `cstrike` (`FILE_CHEAT_NAME`).
 - Las marcas fuertes generan `Detected`; los fragmentos genéricos, `Suspicious`. `revolver.dll` y `evolution.dll` no matchean con `evol` (se compara como token).
 
-### 7.7 Vista privada /detectados
+### 7.7 Vista /detectados (pública + modo admin)
 
 - Tabla D1 `detections` (`report_id` único): fecha, install, machine hash, SteamID, jugador, juego/ruta, versión, status, score, hallazgo principal, `findings_json`, país.
 - `POST /api/v1/reports` guarda una detección cuando el reporte es `DETECTED` o tiene un hallazgo de alta confianza: `MEM_MANUAL_MAP`, `MEM_IAT_HOOK`, `MEM_CODE_PATCH`, `MEM_DEBUGGER`, `MEM_HW_BREAKPOINT`, `MEM_UNBACKED_THREAD` (suspicious).
+- `GET /api/v1/detections` es **público de solo lectura** y devuelve los datos sin `machine_hash`, `install_id` ni `game_path`.
 - `GET /api/v1/admin/detections` y `DELETE /api/v1/admin/detections/:id` requieren `Bearer ADMIN_KEY`.
-- Web: `https://granhermanogaming.com/detectados`. Pide la `ADMIN_KEY`, la guarda solo en `sessionStorage`, no la pone en la URL y la página tiene `noindex`. No hay link público.
+- Web: `https://granhermanogaming.com/detectados`. Es pública de solo lectura: jugador, SteamID, hallazgo, score, juego y país. El botón **Modo admin** pide la `ADMIN_KEY`, la guarda solo en `sessionStorage`, muestra máquina/install/ruta completa y permite borrar. `noindex`, sin link público; la clave no se expone en la página.
 - El nombre se toma del payload (`playerName`, cuando esté) o del `JOIN` con `clients.player_name` (heartbeat).
 - Migración: `backend/migrations/0002_detections.sql`; también está en `schema.sql`.
 
@@ -502,7 +503,7 @@ WHERE id = 5;
 - [ ] `GET /api/v1/download` redirige al asset correcto.
 - [ ] La web carga en `https://granhermanogaming.com`.
 - [ ] El botón de descarga baja el último release.
-- [ ] `/detectados` pide `ADMIN_KEY` y lista las detecciones registradas.
+- [ ] `/detectados` es público de solo lectura y el modo admin pide `ADMIN_KEY` para borrar.
 - [ ] `/api/v1/servers` muestra los 3 servidores y el score acumulado.
 - [ ] `/api/v1/mixes?limit=10&offset=0` devuelve `totalPages`.
 - [ ] La tarjeta de mix muestra CT/TT, stats y Left (si hay).
@@ -529,7 +530,7 @@ WHERE id = 5;
 - Web:
   - Sección **Solo en GHG** (03) debajo de Historial, con acceso **Funciones** en el menú.
   - Mixes en columnas CT/TT con stats; K/D violeta; bloque Left neutro con etiqueta roja.
-  - Vista privada `/detectados` con `ADMIN_KEY`, tabla `detections`, búsqueda y borrado; `noindex` y sin link público.
+  - Vista `/detectados` pública de solo lectura (sin máquina/install/ruta) y modo admin con `ADMIN_KEY` para ver todo y borrar; `noindex` y sin link público.
   - MVP por mejor KDA, con encabezado `★ MVP nombre · X.XX KDA` y fila resaltada en violeta.
   - Paginación de 10 tarjetas; retención 1.000 mixes.
   - Nuevo preview cuadrado y favicons. Favicon corregido: “GHG” completo y centrado, sin recorte, con `.ico` y PNG actualizados.
