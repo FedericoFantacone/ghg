@@ -483,13 +483,23 @@
                                Margin="0,0,0,10" />
 
                     <TextBlock Text="ESTADO DE SEGURIDAD" Style="{StaticResource SectionLabel}" />
-                    <TextBlock Text="{Binding SecurityLevelText}" FontFamily="Bahnschrift" FontSize="34"
-                               FontWeight="SemiBold" Margin="0,2,0,0"
-                               Foreground="{Binding SecurityLevel, Converter={StaticResource SecurityBrush}}" />
-                    <TextBlock Text="{Binding FindingCountText}" FontSize="11.5" Foreground="{StaticResource Text2Brush}"
-                               Margin="0,1,0,14" />
+                    <TextBlock FontFamily="Bahnschrift" FontSize="34" FontWeight="SemiBold" Margin="0,2,0,0">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                          <Setter Property="Text" Value="{Binding SecurityLevelText}" />
+                          <Setter Property="Foreground" Value="{Binding SecurityLevel, Converter={StaticResource SecurityBrush}}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding SessionEnded}" Value="True">
+                              <Setter Property="Text" Value="RESTART REQUIRED" />
+                              <Setter Property="FontSize" Value="26" />
+                              <Setter Property="Foreground" Value="{StaticResource RedBrush}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
 
-                    <Grid Width="340" HorizontalAlignment="Left">
+                    <Grid Width="340" HorizontalAlignment="Left" Margin="0,14,0,0">
                       <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />

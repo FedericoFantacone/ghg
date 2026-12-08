@@ -1,8 +1,8 @@
 {
-    "version": "1.0.27",
-    "publishedAt": "2026-12-08T21:00:18.574Z",
-    "sha256": "9ca21fa3d84157f28eaad82813f91ad6609a5c51822002f92c5b0c38144fdba9",
-    "notes": "Cliente 1.0.27: corrige el arranque (scrollbar duplicada), ventana 1180x660, scrollbar fina con hover violeta, notificación ON con sonido/minimizado y aviso al cerrar CS.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.27/GHG-AntiCheat.exe",
-    "size": 61701681
+    "version": "1.0.28",
+    "publishedAt": "2026-12-08T21:08:52.997Z",
+    "sha256": "49e76c5ccae2ea2a42eb21b3bceed11a4de4b9a75f2a72d2d1f5924c3303dcd2",
+    "notes": "Cliente 1.0.28: RESTART REQUIRED al cerrar CS, sin contador de hallazgos en el panel y sonido ON más suave.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.28/GHG-AntiCheat.exe",
+    "size": 61701179
 }

@@ -1078,6 +1078,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnlineStatusText = SessionEnded
             ? "REINICIAR ANTICHEAT"
             : IsGameOnline ? "ONLINE" : "ESPERANDO CS 1.6";
+        SecuritySummary = SessionEnded
+            ? "Sesión finalizada · reiniciá el anticheat"
+            : snapshot.Assessment.Summary;
 
         PlayerNameText = snapshot.Game.Found
             ? (string.IsNullOrWhiteSpace(snapshot.Game.PlayerName) ? "—" : snapshot.Game.PlayerName!)

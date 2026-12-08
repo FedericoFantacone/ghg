@@ -305,7 +305,7 @@ public partial class MainWindow : Window
         try
         {
             if (warning) SystemSounds.Exclamation.Play();
-            else SystemSounds.Asterisk.Play();
+            else SystemSounds.Question.Play();
         }
         catch
         {
