@@ -188,6 +188,107 @@
   }
 }
 
+/* ============================================================
+   MIX - filtros del historial
+   ============================================================ */
+
+.mix-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  margin: 0 0 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.mix-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mix-filter-label {
+  margin-right: 2px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mix-filter-btn,
+.mix-filter-clear {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.18s, background 0.18s, color 0.18s;
+}
+
+.mix-filter-btn:hover,
+.mix-filter-clear:hover {
+  border-color: rgba(139, 92, 246, 0.5);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.mix-filter-btn.is-active {
+  border-color: var(--violet);
+  background: rgba(139, 92, 246, 0.16);
+  color: var(--text);
+}
+
+.mix-filter-clear {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.mix-date-input {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  background: #0a0c0f;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color-scheme: dark;
+}
+
+.mix-date-input:focus {
+  outline: 1px solid var(--violet);
+  outline-offset: -1px;
+}
+
+.mix-filter-status {
+  margin-left: auto;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 700px) {
+  .mix-filters {
+    gap: 10px;
+    padding: 10px 0;
+  }
+
+  .mix-filter-status {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
 .mix-pagination {
   display: flex;
   flex-wrap: wrap;

@@ -30,7 +30,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/styles.css?v=20261216d">
   <link rel="stylesheet" href="assets/css/only-ghg.css?v=3">
-  <link rel="stylesheet" href="assets/css/mix-teams.css?v=7">
+  <link rel="stylesheet" href="assets/css/mix-teams.css?v=8">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -311,6 +311,22 @@
             <p>Los últimos mixes jugados en la red GHG. Apretá una tarjeta para ver el score, el MVP y el K/D de cada jugador.</p>
 
           </div>
+        </div>
+        <div class="mix-filters" id="mixFilters">
+          <div class="mix-filter-group" role="group" aria-label="Filtrar por servidor">
+            <span class="mix-filter-label">Servidor</span>
+            <button type="button" class="mix-filter-btn is-active" data-server="">Todos</button>
+            <button type="button" class="mix-filter-btn" data-server="45.235.98.64:27015">MIX 1</button>
+            <button type="button" class="mix-filter-btn" data-server="45.235.99.18:27043">MIX 2</button>
+            <button type="button" class="mix-filter-btn" data-server="45.235.99.18:27016">MIX 3</button>
+          </div>
+          <div class="mix-filter-group">
+            <label class="mix-filter-label" for="mixDate">Fecha</label>
+            <input class="mix-date-input" type="date" id="mixDate" aria-label="Filtrar por fecha">
+            <button type="button" class="mix-filter-btn" id="mixToday">MIX DE HOY</button>
+            <button type="button" class="mix-filter-clear" id="mixClear" hidden>Limpiar</button>
+          </div>
+          <span class="mix-filter-status" id="mixFilterStatus" aria-live="polite"></span>
         </div>
         <div class="mix-list" id="mixList">
           <div class="mix-empty">Cargando mixes…</div>
@@ -594,6 +610,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/js/main.js?v=20261216b"></script>
+  <script src="assets/js/main.js?v=20261217a"></script>
 </body>
 </html>

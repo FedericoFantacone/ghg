@@ -165,11 +165,13 @@ Las páginas legales (`privacy.html`, `terms.html`) todavía usan mails `@ghg.li
 | GET | `/api/v1/need/poll?server=IP:PUERTO` | `X-GHG-Key` | Mensajes pendientes del Need |
 | POST | `/api/v1/mixes` | `X-GHG-Key` | Guardar mix |
 | GET | `/api/v1/mixes?limit=10&offset=0` | — | Historial paginado |
+| GET | `/api/v1/mixes?server=IP:PUERTO&date=YYYY-MM-DD` | — | Historial filtrado por servidor/fecha |
 | GET | `/api/v1/mixes/:id/motd` | — | Tabla de resultados HTML para el MOTD |
 
 ### 6.2 Mixes: paginación y retención
 
 - La API acepta `limit` (1–50) y `offset` (default 0).
+- Filtros opcionales: `server=IP:PUERTO` y `date=YYYY-MM-DD` (fecha local de Argentina, UTC-3). El total y la paginación respetan los filtros.
 - Devuelve: `mixes`, `count`, `total`, `limit`, `offset`, `page`, `totalPages`.
 - La web pide **10 por página** (`MIX_PAGE_SIZE = 10`).
 - El backend conserva los últimos **1.000 mixes**. La limpieza borra `mix_matches` y `mix_players` anteriores al corte.
@@ -524,6 +526,7 @@ WHERE id = 5;
 - [ ] La tarjeta de mix muestra CT/TT, stats y Left (si hay).
 - [ ] El MVP aparece como `★ MVP nombre` entre servidor y mapa, y su fila/stats se ven violeta.
 - [ ] K/D: verde desde 2.10, rojo debajo de 1.00, blanco en el medio.
+- [ ] Historial filtrable por Todos/MIX 1/MIX 2/MIX 3, fecha y MIX DE HOY.
 - [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.5`, `GHG Mix Log 1.0.6`.
 - [ ] Al terminar un mix (16/17/10-0/surrender) se abre el MOTD de resultados en todos los jugadores.
 - [ ] El anticheat 1.0.1 está cargado y muestra Steam/No-Steam + ON/OFF en el aviso de ingreso.
@@ -553,6 +556,7 @@ WHERE id = 5;
   - MVP por mejor KDA, con comparación por KDA y desempate por kills/asistencias/menos muertes.
   - Tipografía: los títulos de sección (01–06, Anticheat, Descarga y FAQ) usan **Inter** en sentence case; se dejó de usar Barlow Condensed en mayúsculas ahí. El hero y los números grandes conservan el estilo condensed.
   - Paginación de 10 tarjetas; retención 1.000 mixes.
+  - Historial con filtros: **Todos / MIX 1 / MIX 2 / MIX 3**, selector de **fecha** y botón **MIX DE HOY**. Los filtros se combinan y reinician la paginación.
   - Nuevo preview cuadrado y favicons. Favicon corregido: “GHG” completo y centrado, sin recorte, con `.ico` y PNG actualizados.
   - Contacto del footer: `www.liminal-code.com`.
   - Descarga con fallback a GitHub latest.

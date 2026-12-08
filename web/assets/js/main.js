@@ -590,10 +590,22 @@
 
   const mixList = $("#mixList");
   const mixPagination = $("#mixPagination");
+  const mixDateInput = $("#mixDate");
+  const mixTodayButton = $("#mixToday");
+  const mixClearButton = $("#mixClear");
+  const mixFilterStatus = $("#mixFilterStatus");
+  const mixServerButtons = $$(".mix-filter-btn[data-server]");
   const MIX_PAGE_SIZE = 10;
+  const MIX_SERVER_LABELS = {
+    "45.235.98.64:27015": "MIX 1",
+    "45.235.99.18:27043": "MIX 2",
+    "45.235.99.18:27016": "MIX 3",
+  };
   let mixPage = 1;
   let mixTotalPages = 1;
   let lastMixSignature = null;
+  let mixServer = "";
+  let mixDate = "";
 
   const mixDateFormat = new Intl.DateTimeFormat("es-AR", {
     timeZone: "America/Argentina/Buenos_Aires",
@@ -618,6 +630,22 @@
     const get = (type) => parts.find((part) => part.type === type)?.value ?? "";
     const pad = (value) => String(value).padStart(2, "0");
     return `${pad(get("day"))}/${pad(get("month"))} · ${pad(get("hour"))}:${pad(get("minute"))}`;
+  };
+
+  const todayInArgentina = () => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Argentina/Buenos_Aires",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const get = (type) => parts.find((part) => part.type === type)?.value ?? "";
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  };
+
+  const formatFilterDate = (value) => {
+    const [year, month, day] = String(value ?? "").split("-");
+    return year && month && day ? `${day}/${month}/${year}` : String(value ?? "");
   };
 
   const formatDuration = (seconds) => {
@@ -807,10 +835,16 @@
     const timeout = setTimeout(() => controller.abort(), 6000);
     const requestedPage = mixPage;
     const offset = (mixPage - 1) * MIX_PAGE_SIZE;
+    const params = new URLSearchParams({
+      limit: String(MIX_PAGE_SIZE),
+      offset: String(offset),
+    });
+    if (mixServer) params.set("server", mixServer);
+    if (mixDate) params.set("date", mixDate);
 
     try {
       const response = await fetch(
-        `${API_BASE}/api/v1/mixes?limit=${MIX_PAGE_SIZE}&offset=${offset}`,
+        `${API_BASE}/api/v1/mixes?${params.toString()}`,
         {
           signal: controller.signal,
           headers: { Accept: "application/json" },
@@ -822,6 +856,10 @@
       const data = await response.json();
       const mixes = Array.isArray(data.mixes) ? data.mixes : [];
       const totalPages = Math.max(1, Number(data.totalPages) || 1);
+      const total = Number(data.total) || 0;
+
+      syncMixFilters();
+      updateMixFilterStatus(total);
 
       if (!mixes.length && requestedPage > 1 && requestedPage > totalPages) {
         mixPage = Math.max(1, totalPages);
@@ -831,12 +869,14 @@
       mixTotalPages = totalPages;
       renderPagination(totalPages);
 
-      const signature = `${requestedPage}:` + mixes.map((mix) => mix.id).join(",");
+      const signature = `${mixServer}|${mixDate}|${requestedPage}:` + mixes.map((mix) => mix.id).join(",");
       if (lastMixSignature !== null && signature === lastMixSignature) return;
       lastMixSignature = signature;
 
       if (!mixes.length) {
-        mixList.innerHTML = `<div class="mix-empty">Todavía no hay mixes registrados. Cuando se juegue el próximo, aparece acá.</div>`;
+        mixList.innerHTML = mixServer || mixDate
+          ? `<div class="mix-empty">No hay mixes para ese filtro. Probá con otro servidor o fecha.</div>`
+          : `<div class="mix-empty">Todavía no hay mixes registrados. Cuando se juegue el próximo, aparece acá.</div>`;
         return;
       }
 
@@ -850,6 +890,31 @@
     }
   };
 
+  const syncMixFilters = () => {
+    mixServerButtons.forEach((button) => {
+      button.classList.toggle("is-active", (button.dataset.server || "") === mixServer);
+    });
+    if (mixDateInput) mixDateInput.value = mixDate;
+    mixTodayButton?.classList.toggle("is-active", Boolean(mixDate) && mixDate === todayInArgentina());
+    if (mixClearButton) mixClearButton.hidden = !mixServer && !mixDate;
+  };
+
+  const updateMixFilterStatus = (total) => {
+    if (!mixFilterStatus) return;
+    const parts = [];
+    if (mixServer) parts.push(MIX_SERVER_LABELS[mixServer] || mixServer);
+    if (mixDate) parts.push(formatFilterDate(mixDate));
+    const count = `${total} mix${total === 1 ? "" : "es"}`;
+    mixFilterStatus.textContent = parts.length ? `${parts.join(" · ")} · ${count}` : count;
+  };
+
+  const applyMixFilters = () => {
+    mixPage = 1;
+    lastMixSignature = null;
+    syncMixFilters();
+    loadMixes();
+  };
+
   if (mixList) {
     mixList.addEventListener("click", (event) => {
       const summary = event.target.closest(".mix-summary");
@@ -860,6 +925,29 @@
       summary.setAttribute("aria-expanded", String(open));
     });
   }
+
+  $("#mixFilters")?.addEventListener("click", (event) => {
+    const button = event.target.closest(".mix-filter-btn[data-server]");
+    if (!button) return;
+    mixServer = button.dataset.server || "";
+    applyMixFilters();
+  });
+
+  mixDateInput?.addEventListener("change", () => {
+    mixDate = mixDateInput.value || "";
+    applyMixFilters();
+  });
+
+  mixTodayButton?.addEventListener("click", () => {
+    mixDate = todayInArgentina();
+    applyMixFilters();
+  });
+
+  mixClearButton?.addEventListener("click", () => {
+    mixServer = "";
+    mixDate = "";
+    applyMixFilters();
+  });
 
   if (mixPagination) {
     mixPagination.addEventListener("click", (event) => {
@@ -874,6 +962,7 @@
     });
   }
 
+  syncMixFilters();
   loadMixes();
   setInterval(loadMixes, 30000);
 

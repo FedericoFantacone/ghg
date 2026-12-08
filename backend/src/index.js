@@ -663,10 +663,27 @@ async function listMixes(request, env) {
     const url = new URL(request.url);
     const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit")) || 10));
     const offset = Math.max(0, Math.round(Number(url.searchParams.get("offset")) || 0));
+    const server = clean(url.searchParams.get("server"), 64);
+    const date = clean(url.searchParams.get("date"), 10);
+
+    const filters = [];
+    const bindings = [];
+
+    if (server && SERVER_LABELS[server]) {
+      filters.push("server_address = ?");
+      bindings.push(server);
+    }
+
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      filters.push("date(datetime(ended_at, '-3 hours')) = ?");
+      bindings.push(date);
+    }
+
+    const where = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
 
     const totalRow = await env.DB.prepare(
-      `SELECT COUNT(*) AS total FROM mix_matches`
-    ).first();
+      `SELECT COUNT(*) AS total FROM mix_matches ${where}`
+    ).bind(...bindings).first();
     const total = Number(totalRow?.total ?? 0);
 
     const result = await env.DB.prepare(
@@ -674,9 +691,10 @@ async function listMixes(request, env) {
               duration_seconds, score_ct, score_tt, winner, end_reason,
               mvp_name, mvp_kills
          FROM mix_matches
+         ${where}
         ORDER BY id DESC
         LIMIT ? OFFSET ?`
-    ).bind(limit, offset).all();
+    ).bind(...bindings, limit, offset).all();
 
     const rows = result.results ?? [];
     const ids = rows.map((row) => Number(row.id));
