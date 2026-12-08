@@ -540,6 +540,7 @@ WHERE id = 5;
   - Mixes en columnas CT/TT con stats; el MVP se muestra como `★ MVP nombre` al medio del encabezado (entre servidor y mapa); su fila y sus stats (K/A/D/K/D) son los únicos violeta. El resto del K/D va verde desde 2.10, rojo debajo de 1.00 (rojo apagado) y blanco en el medio.
   - Vista `/detectados` pública de solo lectura (sin máquina/install/ruta) y modo admin con `ADMIN_KEY` para ver todo y borrar; `noindex` y sin link público.
   - MVP por mejor KDA, con comparación por KDA y desempate por kills/asistencias/menos muertes.
+  - Tipografía: los títulos de sección (01–06, Anticheat, Descarga y FAQ) usan **Inter** en sentence case; se dejó de usar Barlow Condensed en mayúsculas ahí. El hero y los números grandes conservan el estilo condensed.
   - Paginación de 10 tarjetas; retención 1.000 mixes.
   - Nuevo preview cuadrado y favicons. Favicon corregido: “GHG” completo y centrado, sin recorte, con `.ico` y PNG actualizados.
   - Contacto del footer: `www.liminal-code.com`.

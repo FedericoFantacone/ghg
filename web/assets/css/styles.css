@@ -678,12 +678,17 @@ main { position: relative; z-index: 2; }
 
 .section-head h2 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(42px, 4.6vw, 60px);
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.section-head h2 .muted {
+  font-weight: 500;
 }
 
 .section-aside {
@@ -1424,11 +1429,12 @@ main { position: relative; z-index: 2; }
 
 .ac-main h3 {
   margin: 0 0 14px;
-  font-family: var(--font-display);
-  font-size: clamp(30px, 3.4vw, 42px);
-  font-weight: 800;
-  line-height: 0.98;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  text-transform: none;
 }
 
 .ac-main > p {
@@ -1531,11 +1537,13 @@ main { position: relative; z-index: 2; }
 
 .download-copy h2 {
   margin: 0 0 18px;
-  font-family: var(--font-display);
-  font-size: clamp(44px, 5vw, 66px);
-  font-weight: 800;
-  line-height: 0.9;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: clamp(32px, 3.8vw, 46px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  text-wrap: balance;
 }
 
 .download-lead {
@@ -1688,11 +1696,12 @@ main { position: relative; z-index: 2; }
 
 .faq-head h2 {
   margin: 0 0 10px;
-  font-family: var(--font-display);
-  font-size: clamp(34px, 3.6vw, 46px);
-  font-weight: 800;
-  line-height: 0.95;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-transform: none;
 }
 
 .faq-head p { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -1956,7 +1965,7 @@ main { position: relative; z-index: 2; }
 
   .section { padding: 64px 0; }
   .section-head { margin-bottom: 30px; }
-  .section-head h2 { font-size: clamp(36px, 10vw, 46px); }
+  .section-head h2 { font-size: clamp(27px, 7.5vw, 36px); }
 
   .server-summary {
     grid-template-columns: 1fr auto;
