@@ -1186,7 +1186,7 @@ main { position: relative; z-index: 2; }
 
 .mix-summary {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) 110px 120px 118px 76px 26px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) 110px 120px 118px 76px 26px;
   align-items: center;
   gap: 16px;
   width: 100%;
@@ -1231,6 +1231,36 @@ main { position: relative; z-index: 2; }
   color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mix-mvp {
+  display: flex;
+  align-items: baseline;
+  justify-self: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.mix-mvp-star {
+  flex: none;
+  color: var(--violet-2);
+  font-size: 10px;
+}
+
+.mix-mvp b {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--violet-2);
+  font-weight: 700;
   text-overflow: ellipsis;
 }
 
@@ -1884,7 +1914,7 @@ main { position: relative; z-index: 2; }
   .server-summary .tag,
   .server-summary .server-map-block { display: none; }
 
-  .mix-summary { grid-template-columns: minmax(0, 1fr) 90px 112px 26px; }
+  .mix-summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 90px 112px 26px; }
   .mix-map,
   .mix-duration { display: none; }
 
@@ -1956,12 +1986,14 @@ main { position: relative; z-index: 2; }
     grid-template-columns: minmax(0, 1fr) auto 26px;
     grid-template-areas:
       "ident score chevron"
-      "ident winner chevron";
+      "mvp mvp chevron"
+      "winner winner chevron";
     gap: 6px 12px;
     padding: 14px 12px;
   }
 
   .mix-ident { grid-area: ident; }
+  .mix-mvp { grid-area: mvp; justify-self: start; }
   .mix-score { grid-area: score; justify-content: flex-end; }
   .mix-winner { grid-area: winner; justify-self: end; }
   .mix-chevron { grid-area: chevron; align-self: center; }

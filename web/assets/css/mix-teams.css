@@ -94,16 +94,15 @@
   font-weight: 700;
 }
 
+.mix-team-row.is-mvp .mix-team-stat {
+  color: var(--violet-2);
+}
+
 .mix-team-row.is-mvp .mix-team-name::before {
   content: "★";
   margin-right: 6px;
   font-size: 9px;
   color: var(--violet-2);
-}
-
-.mix-meta .mix-mvp b {
-  color: var(--violet-2);
-  font-weight: 600;
 }
 
 .mix-team-name {
@@ -121,12 +120,16 @@
 }
 
 .mix-team-kd {
-  color: var(--violet-2);
+  color: var(--text);
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 700;
   text-align: right;
 }
+
+.mix-team-kd.is-high { color: #4ade80; }
+.mix-team-kd.is-low { color: #d66a6a; }
+.mix-team-kd.is-neutral { color: var(--text); }
 
 .mix-team-empty {
   padding: 10px 12px;

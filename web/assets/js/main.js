@@ -684,13 +684,15 @@
     );
 
     const playerRow = (player, isMvp = false) => {
-      const kd = Number.isFinite(Number(player.kd)) ? Number(player.kd).toFixed(2) : "0.00";
+      const kdValue = Number.isFinite(Number(player.kd)) ? Number(player.kd) : kdaOf(player);
+      const kd = kdValue.toFixed(2);
+      const kdTier = kdValue >= 2.1 ? " is-high" : kdValue < 1 ? " is-low" : " is-neutral";
       return `<li class="mix-team-row${isMvp ? " is-mvp" : ""}">
         <span class="mix-team-name" title="${escapeAttr(player.name)}">${escapeHtml(player.name)}</span>
         <span class="mix-team-stat">${Number(player.kills) || 0}</span>
         <span class="mix-team-stat">${Number(player.assists) || 0}</span>
         <span class="mix-team-stat">${Number(player.deaths) || 0}</span>
-        <span class="mix-team-kd" title="K/D con asistencias sumadas a kills">${kd}</span>
+        <span class="mix-team-kd${kdTier}" title="K/D con asistencias sumadas a kills">${kd}</span>
       </li>`;
     };
 
@@ -717,9 +719,9 @@
 
     let mvp = "";
     if (mvpPlayer) {
-      mvp = `<span class="mix-mvp">★ MVP <b>${escapeHtml(mvpPlayer.name)}</b> · ${kdaOf(mvpPlayer).toFixed(2)} KDA</span>`;
+      mvp = `<span class="mix-mvp"><span class="mix-mvp-star" aria-hidden="true">★</span> MVP <b>${escapeHtml(mvpPlayer.name)}</b></span>`;
     } else if (mix.mvpName) {
-      mvp = `<span class="mix-mvp">MVP <b>${escapeHtml(mix.mvpName)}</b> · ${Number(mix.mvpKills) || 0} kills</span>`;
+      mvp = `<span class="mix-mvp"><span class="mix-mvp-star" aria-hidden="true">★</span> MVP <b>${escapeHtml(mix.mvpName)}</b></span>`;
     }
 
     return `<article class="mix-card" data-mix-id="${Number(mix.id) || 0}">
@@ -728,6 +730,7 @@
           <span class="mix-server">${escapeHtml(mix.serverLabel || mix.server || "Servidor")}</span>
           <span class="mix-date">${formatMixDate(mix.endedAt)}</span>
         </span>
+        ${mvp || `<span class="mix-mvp" aria-hidden="true"></span>`}
         <span class="mix-map">${escapeHtml(mix.map || "-")}</span>
         <span class="mix-score"><b class="ct">${Number(mix.scoreCT) || 0}</b><i>:</i><b class="tt">${Number(mix.scoreTT) || 0}</b></span>
         <span class="mix-winner ${winnerClass}">${winnerLabel}</span>
@@ -736,7 +739,6 @@
       </button>
       <div class="mix-detail">
         <div class="mix-meta">
-          ${mvp}
           <span>${reason}</span>
           <span>${totalPlayers} jugadores</span>
         </div>

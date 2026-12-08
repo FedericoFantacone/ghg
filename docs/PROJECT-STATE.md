@@ -173,7 +173,7 @@ Las páginas legales (`privacy.html`, `terms.html`) todavía usan mails `@ghg.li
 - La web pide **10 por página** (`MIX_PAGE_SIZE = 10`).
 - El backend conserva los últimos **1.000 mixes**. La limpieza borra `mix_matches` y `mix_players` anteriores al corte.
 - `mix_matches` tiene score, ganador, motivo, MVP y fecha. `mix_players` tiene nombre, steamid, equipo, K/A/D/HS, KD y `is_left`.
-- El MVP se calcula con el mejor **KDA** (`(kills + asistencias) / muertes`) entre los jugadores CT/TT activos, no por kills. La API lo recalcula para todos los mixes y devuelve `mvpKd`; la web lo muestra y resalta la fila en violeta.
+- El MVP se calcula con el mejor **KDA** (`(kills + asistencias) / muertes`) entre los jugadores CT/TT activos, no por kills. La API lo recalcula para todos los mixes y devuelve `mvpKd`; la web muestra `★ MVP nombre` al medio del encabezado de la tarjeta, entre el servidor y el mapa, y resalta la fila del jugador en violeta.
 
 ### 6.3 Score desde el hostname
 
@@ -514,7 +514,8 @@ WHERE id = 5;
 - [ ] `/api/v1/servers` muestra los 3 servidores y el score acumulado.
 - [ ] `/api/v1/mixes?limit=10&offset=0` devuelve `totalPages`.
 - [ ] La tarjeta de mix muestra CT/TT, stats y Left (si hay).
-- [ ] El K/D se ve violeta y en negrita.
+- [ ] El MVP aparece como `★ MVP nombre` entre servidor y mapa, y su fila/stats se ven violeta.
+- [ ] K/D: verde desde 2.10, rojo debajo de 1.00, blanco en el medio.
 - [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.4`, `GHG Mix Log 1.0.4`.
 - [ ] El anticheat 1.0.1 está cargado y muestra Steam/No-Steam + ON/OFF en el aviso de ingreso.
 - [ ] `/ghgneed` llega como texto plano, sin `^4`/`^1`.
@@ -536,9 +537,9 @@ WHERE id = 5;
   - 1.0.4: Left solo si jugó al menos 2 rondas en CT/TT; spec que entra/sale no cuenta. La web oculta Left 0-0.
 - Web:
   - Sección **Solo en GHG** (03) debajo de Historial, con acceso **Funciones** en el menú.
-  - Mixes en columnas CT/TT con stats; K/D violeta; bloque Left neutro con etiqueta roja.
+  - Mixes en columnas CT/TT con stats; el MVP se muestra como `★ MVP nombre` al medio del encabezado (entre servidor y mapa); su fila y sus stats (K/A/D/K/D) son los únicos violeta. El resto del K/D va verde desde 2.10, rojo debajo de 1.00 (rojo apagado) y blanco en el medio.
   - Vista `/detectados` pública de solo lectura (sin máquina/install/ruta) y modo admin con `ADMIN_KEY` para ver todo y borrar; `noindex` y sin link público.
-  - MVP por mejor KDA, con encabezado `★ MVP nombre · X.XX KDA` y fila resaltada en violeta.
+  - MVP por mejor KDA, con comparación por KDA y desempate por kills/asistencias/menos muertes.
   - Paginación de 10 tarjetas; retención 1.000 mixes.
   - Nuevo preview cuadrado y favicons. Favicon corregido: “GHG” completo y centrado, sin recorte, con `.ico` y PNG actualizados.
   - Contacto del footer: `www.liminal-code.com`.
