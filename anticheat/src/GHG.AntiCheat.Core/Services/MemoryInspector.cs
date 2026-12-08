@@ -37,13 +37,21 @@ public sealed class MemoryInspector
     private string _lastUnbackedSignature = string.Empty;
     private int _unbackedStrikes;
 
-    // Módulos que Steam/el runtime parchean legítimamente en memoria.
+    // Módulos que Steam/el runtime o el cliente No-Steam parchean legítimamente en memoria.
     private static readonly HashSet<string> RuntimePatched = new(StringComparer.OrdinalIgnoreCase)
     {
         "mss32.dll", "miles32.dll", "sdl2.dll", "steam_api.dll", "steam_api64.dll",
         "steamclient.dll", "tier0.dll", "vstdlib.dll", "crashhandler.dll",
         "gameoverlayrenderer.dll", "gameoverlayrenderer64.dll", "binkw32.dll",
-        "fmodex.dll", "d3d9.dll", "dsound.dll", "opengl32.dll", "winmm.dll"
+        "fmodex.dll", "d3d9.dll", "dsound.dll", "opengl32.dll", "winmm.dll",
+        // No-Steam / NextClient: se parchean a sí mismos y al lanzador.
+        "cstrike.exe", "client_mini.dll", "clientmini.dll", "next_clientmini.dll",
+        "next_engine_mini.dll", "next_engine.dll", "next_lib.dll", "next_game.dll",
+        "next_ui.dll", "next_loader.dll", "nitro_api.dll", "nitro_api2.dll",
+        "filesystem_proxy.dll", "particleman.dll", "serverbrowser.dll",
+        "chromehtml.dll", "libcef.dll", "icudt.dll", "icuin.dll", "icuuc.dll",
+        "avcodec-53.dll", "avformat-53.dll", "avutil-51.dll",
+        "swscale-2.dll", "swresample-0.dll", "voice_miles.dll", "voice_speex.dll"
     };
 
     // Módulos esenciales: si su código cambió, es señal real.
@@ -139,19 +147,16 @@ public sealed class MemoryInspector
 
         if (result.CodeSectionMismatches > 0)
         {
-            var corePatched = result.PatchedModules
-                .Where(name => CoreModules.Contains(name))
-                .ToList();
-            var critical = corePatched.Any(name =>
-                name.Equals("hl.exe", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("client.dll", StringComparison.OrdinalIgnoreCase) ||
-                name.Equals("engine.dll", StringComparison.OrdinalIgnoreCase));
+            var critical = result.PatchedModules.Any(IsCriticalCodeModule);
 
-            result.Findings.Add(new Finding(
-                "MEM_CODE_PATCH",
-                critical ? "Código del juego modificado en memoria" : "Módulo con código modificado en memoria",
-                critical ? SecurityLevel.Suspicious : SecurityLevel.Info,
-                $"Se modificó el .text de: {string.Join(", ", result.PatchedModules.Take(5))}"));
+            if (critical)
+            {
+                result.Findings.Add(new Finding(
+                    "MEM_CODE_PATCH",
+                    "Código del juego modificado en memoria",
+                    SecurityLevel.Suspicious,
+                    $"Se modificó el .text de: {string.Join(", ", result.PatchedModules.Take(5))}"));
+            }
         }
 
         if (result.ParentUnknown)
@@ -634,16 +639,15 @@ public sealed class MemoryInspector
         IReadOnlyList<ModuleSnapshot> modules,
         MemoryScanResult result)
     {
-        var gameDir = game.InstallDirectory;
-
         var candidates = modules
             .Where(m => m.FilePath is not null && m.Size > 0 &&
                         (m.FilePath!.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
                          m.FilePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
             .Where(m => !m.IsSystemModule && m.Reason != "Overlay conocido")
-            // Incluir los archivos del juego aunque estén dentro de Steam.
-            .Where(m => !m.IsSteamModule || IsInsideGameDirectory(m.FilePath!, gameDir))
             .Where(m => !RuntimePatched.Contains(m.Name))
+            // Solo el núcleo del juego y módulos externos. Los componentes
+            // No-Steam/NextClient se parchean solos y no son señal.
+            .Where(m => IsCriticalCodeModule(m.Name) || (!m.IsGameModule && !m.IsSteamModule))
             .OrderBy(m => ModulePriority(m.Name))
             .Take(12)
             .ToList();
@@ -687,6 +691,11 @@ public sealed class MemoryInspector
             NativeMethods.CloseHandle(process);
         }
     }
+
+    private static bool IsCriticalCodeModule(string name) =>
+        name.Equals("hl.exe", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("client.dll", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("engine.dll", StringComparison.OrdinalIgnoreCase);
 
     private static int ModulePriority(string name)
     {

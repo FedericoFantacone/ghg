@@ -28,7 +28,15 @@ public sealed class ModuleInspector
         "binkawin.asi", "hl.exe", "cstrike.exe", "hltv.exe",
         "d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d11.dll", "dxgi.dll",
         "opengl32.dll", "dinput8.dll", "dsound.dll", "winmm.dll",
-        "version.dll", "winhttp.dll", "wininet.dll", "bass.dll", "bass2d.dll", "sdl.dll"
+        "version.dll", "winhttp.dll", "wininet.dll", "bass.dll", "bass2d.dll", "sdl.dll",
+        // Componentes del cliente No-Steam / NextClient.
+        "client_mini.dll", "clientmini.dll", "next_clientmini.dll",
+        "next_engine.dll", "next_game.dll", "next_ui.dll", "next_loader.dll",
+        "nitro_api.dll", "particleman.dll", "serverbrowser.dll",
+        "icudt.dll", "icuin.dll", "icuuc.dll",
+        "avcodec-53.dll", "avformat-53.dll", "avutil-51.dll",
+        "swscale-2.dll", "swresample-0.dll",
+        "voice_miles.dll", "voice_speex.dll"
     };
 
     private static readonly HashSet<string> OverlayModules = new(StringComparer.OrdinalIgnoreCase)
