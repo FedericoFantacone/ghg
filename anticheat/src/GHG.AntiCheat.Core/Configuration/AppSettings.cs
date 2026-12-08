@@ -23,6 +23,8 @@ public sealed class AppSettings
     public string NativeDllName { get; set; } = "GHGClient.dll";
     public bool ServerPluginIntegrationEnabled { get; set; } = true;
     public bool ProcessDetectionEnabled { get; set; } = true;
+    public bool PcCheatScanEnabled { get; set; } = true;
+    public int PcCheatScanIntervalMinutes { get; set; } = 10;
     public bool LaunchMonitorEnabled { get; set; } = false;
     public bool TerminateCheatProcesses { get; set; } = false;
     public string[] AllowedProcesses { get; set; } =
@@ -59,6 +61,7 @@ public sealed class AppSettings
         settings.DeepScanIntervalSeconds = Math.Clamp(settings.DeepScanIntervalSeconds, 15, 3600);
         settings.HeartbeatIntervalSeconds = Math.Clamp(settings.HeartbeatIntervalSeconds, 10, 600);
         settings.MaxEvents = Math.Clamp(settings.MaxEvents, 20, 1000);
+        settings.PcCheatScanIntervalMinutes = Math.Clamp(settings.PcCheatScanIntervalMinutes, 1, 1440);
 
         if (string.IsNullOrWhiteSpace(settings.NativeDllName))
             settings.NativeDllName = "GHGClient.dll";

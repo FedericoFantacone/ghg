@@ -26,6 +26,7 @@ internal static class Program
 
         TestEnvironment();
         TestInstallationDetection();
+        TestPcCheatScanner();
         TestSecurityEngine();
         TestCheatSignatures();
         TestFileIntegrity();
@@ -94,6 +95,62 @@ internal static class Program
         Check(library == InstallationKind.Steam,
             "Una biblioteca de Steam en otra unidad se detecta como Steam.",
             $"Se detectó: {library}.");
+    }
+
+    private static void TestPcCheatScanner()
+    {
+        Section("Cheats por nombre en el PC");
+
+        Check(CheatSignatures.MatchKnownBrand("Aimware loader.exe")?.Token == "aimware",
+            "Se detecta la marca Aimware en un nombre.",
+            "No se detectó Aimware.");
+        Check(CheatSignatures.MatchKnownBrand("HPP v6.dll")?.Token == "hppv6",
+            "Se detecta HPP v6 con espacios.",
+            "No se detectó HPP v6.");
+        Check(CheatSignatures.MatchKnownBrand("EVOL.exe")?.Token == "evol",
+            "Se detecta EVOL como token exacto.",
+            "No se detectó EVOL.");
+        Check(CheatSignatures.MatchKnownBrand("revolver.dll") is null,
+            "EVOL no matchea palabras como revolver.",
+            "revolver fue detectado por error.");
+        Check(CheatSignatures.MatchKnownBrand("mighost.exe") is null,
+            "mighost.exe no se detecta como cheat.",
+            "mighost.exe fue detectado por error.");
+        Check(CheatSignatures.MatchKnownBrand("ScreenClippingHost.exe") is null,
+            "ScreenClippingHost.exe no se detecta como cheat.",
+            "ScreenClippingHost.exe fue detectado por error.");
+
+        var directory = Path.Combine(Path.GetTempPath(), "ghg-pcscan-" + Guid.NewGuid().ToString("N"));
+        try
+        {            Directory.CreateDirectory(Path.Combine(directory, "ExLoader"));
+            File.WriteAllText(Path.Combine(directory, "Aimware_test.dll"), "x");
+            File.WriteAllText(Path.Combine(directory, "HPP v6.exe"), "x");
+            File.WriteAllText(Path.Combine(directory, "ExLoader", "loader.exe"), "x");
+            File.WriteAllText(Path.Combine(directory, "normal.dll"), "x");
+
+            var findings = new PcCheatScanner().ScanFilesIn(new[] { directory }, CancellationToken.None);
+            Check(findings.Any(f => f.Code.Contains("AIMWARE", StringComparison.OrdinalIgnoreCase)),
+                "Se detecta un archivo Aimware en una carpeta.",
+                "No se detectó el archivo Aimware.");
+            Check(findings.Any(f => f.Code.Contains("HPPV6", StringComparison.OrdinalIgnoreCase)),
+                "Se detecta un archivo HPP v6.",
+                "No se detectó HPP v6.");
+            Check(findings.Any(f => f.Code.Contains("EXLOADER", StringComparison.OrdinalIgnoreCase)),
+                "Se detecta una carpeta llamada ExLoader.",
+                "No se detectó la carpeta ExLoader.");
+            Check(!findings.Any(f => f.Detail.Contains("normal.dll", StringComparison.OrdinalIgnoreCase)),
+                "No se reportan archivos normales.",
+                "Se reportó normal.dll.");
+
+            var registryFindings = new PcCheatScanner().ScanRegistryOnly();
+            Check(registryFindings is not null,
+                "El registro de Windows se pudo revisar.",
+                "Falló el escaneo del registro.");
+        }
+        finally
+        {
+            try { Directory.Delete(directory, true); } catch { /* best effort */ }
+        }
     }
 
     private static void TestSecurityEngine()

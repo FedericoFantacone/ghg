@@ -25,6 +25,31 @@ public static class CheatSignatures
     // Marcas cortas: se comparan como token para no matchear "revolver" con "evol".
     private static readonly string[] ExactBrands = { "evol", "hpp", "ogc", "hvh" };
 
+    public static CheatMatch? MatchKnownBrand(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+
+        var lower = name.ToLowerInvariant();
+        var compact = new string(lower.Where(char.IsLetterOrDigit).ToArray());
+        var tokens = lower.Split(
+            new[] { '.', '_', '-', ' ', '(', ')', '[', ']', '@', '+', ',' },
+            StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (var brand in Brands)
+        {
+            if (compact.Contains(brand, StringComparison.Ordinal))
+                return new CheatMatch(brand, true);
+        }
+
+        foreach (var brand in ExactBrands)
+        {
+            if (tokens.Contains(brand, StringComparer.Ordinal))
+                return new CheatMatch(brand, true);
+        }
+
+        return null;
+    }
+
     public static CheatMatch? Match(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;

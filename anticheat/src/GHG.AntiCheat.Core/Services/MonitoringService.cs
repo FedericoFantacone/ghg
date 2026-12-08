@@ -19,6 +19,10 @@ public sealed class MonitoringService : IDisposable
     private readonly LaunchMonitor _launchMonitor = new();
     private DriverScanResult? _driverResult;
     private List<Finding> _configFindings = new();
+    private readonly PcCheatScanner _pcCheatScanner = new();
+    private List<Finding> _pcCheatFindings = new();
+    private DateTimeOffset _lastPcCheatScan = DateTimeOffset.MinValue;
+    private bool _pcCheatScanRunning;
     private readonly FileIntegrityService _fileIntegrity = new();
     private readonly SecurityEngine _securityEngine = new();
     private readonly InjectionEngine _injectionEngine;
@@ -237,6 +241,7 @@ public sealed class MonitoringService : IDisposable
         {
             var now = DateTimeOffset.Now;
             _lastScan = now;
+            UpdatePcCheatScan(now);
 
             var game = _gameDetector.Detect();
             var previousGame = _lastSnapshot.Game;
@@ -348,6 +353,7 @@ public sealed class MonitoringService : IDisposable
             if (_integrityResult is not null) findings.AddRange(_integrityResult.Findings);
             if (_driverResult is not null) findings.AddRange(_driverResult.Findings);
             findings.AddRange(_configFindings);
+            if (_settings.PcCheatScanEnabled) findings.AddRange(_pcCheatFindings);
 
             if (_settings.LaunchMonitorEnabled)
                 findings.AddRange(_launchMonitor.Scan(game, _settings.AllowedProcesses));
@@ -421,6 +427,41 @@ public sealed class MonitoringService : IDisposable
         {
             _scanLock.Release();
         }
+    }
+
+    private void UpdatePcCheatScan(DateTimeOffset now)
+    {
+        if (!_settings.PcCheatScanEnabled || _pcCheatScanRunning)
+            return;
+
+        var interval = TimeSpan.FromMinutes(_settings.PcCheatScanIntervalMinutes);
+        if (_lastPcCheatScan != DateTimeOffset.MinValue && now - _lastPcCheatScan < interval)
+            return;
+
+        _pcCheatScanRunning = true;
+        _lastPcCheatScan = now;
+        var token = _cts?.Token ?? CancellationToken.None;
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var result = _pcCheatScanner.ScanAll(token);
+                _pcCheatFindings = result;
+            }
+            catch (OperationCanceledException)
+            {
+                // Cierre normal de la app.
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("pc-scan", "Error durante el escaneo del PC", ex);
+            }
+            finally
+            {
+                _pcCheatScanRunning = false;
+            }
+        }, token);
     }
 
     private void TerminateCheatProcesses(IEnumerable<ProcessSnapshot> suspicious)
