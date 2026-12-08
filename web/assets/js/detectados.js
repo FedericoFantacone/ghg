@@ -1,6 +1,7 @@
 /* GHG AntiCheat - panel de detectados (público + modo admin) */
 const API_BASE = "https://api.granhermanogaming.com";
-const STORAGE_KEY = "ghg.admin.key";
+const STORAGE_KEY = "ghg.admin.password";
+const LEGACY_STORAGE_KEY = "ghg.admin.key";
 
 const $ = (selector) => document.querySelector(selector);
 const authWrap = $("#authWrap");
@@ -36,7 +37,10 @@ const formatDate = (value) => {
   });
 };
 
-const getKey = () => sessionStorage.getItem(STORAGE_KEY) || "";
+const getKey = () => {
+  sessionStorage.removeItem(LEGACY_STORAGE_KEY);
+  return sessionStorage.getItem(STORAGE_KEY) || "";
+};
 const headers = () => ({ Accept: "application/json", Authorization: `Bearer ${getKey()}` });
 
 const setAdminChrome = (admin) => {
@@ -162,7 +166,7 @@ const loadAdmin = async () => {
     const response = await fetch(url, { headers: headers(), cache: "no-store" });
     if (response.status === 401) {
       sessionStorage.removeItem(STORAGE_KEY);
-      showAuth("Clave incorrecta o vencida.");
+      showAuth("Contraseña incorrecta.");
       return;
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -179,7 +183,7 @@ authForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const key = keyInput.value.trim();
   if (!key) {
-    authError.textContent = "Ingresá la clave.";
+    authError.textContent = "Ingresá la contraseña.";
     authError.classList.add("visible");
     return;
   }
@@ -227,7 +231,7 @@ rowsEl.addEventListener("click", async (event) => {
     });
     if (response.status === 401) {
       sessionStorage.removeItem(STORAGE_KEY);
-      showAuth("Clave incorrecta o vencida.");
+      showAuth("Contraseña incorrecta.");
       return;
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

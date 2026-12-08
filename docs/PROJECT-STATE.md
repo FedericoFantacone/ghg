@@ -350,8 +350,9 @@ Interfaz 1.0.9: fondo `#08090B`, recuadros oscuros (`#0B0D10`, `#0E1014`, `#1215
 - Tabla D1 `detections` (`report_id` único): fecha, install, machine hash, SteamID, jugador, juego/ruta, versión, status, score, hallazgo principal, `findings_json`, país.
 - `POST /api/v1/reports` guarda una detección cuando el reporte es `DETECTED` o tiene un hallazgo de alta confianza: `MEM_MANUAL_MAP`, `MEM_IAT_HOOK`, `MEM_CODE_PATCH`, `MEM_DEBUGGER`, `MEM_HW_BREAKPOINT`, `MEM_UNBACKED_THREAD` (suspicious).
 - `GET /api/v1/detections` es **público de solo lectura** y devuelve los datos sin `machine_hash`, `install_id` ni `game_path`.
-- `GET /api/v1/admin/detections` y `DELETE /api/v1/admin/detections/:id` requieren `Bearer ADMIN_KEY`.
-- Web: `https://granhermanogaming.com/detectados`. Es pública de solo lectura: jugador, SteamID, hallazgo, score, juego y país. El botón **Modo admin** pide la `ADMIN_KEY`, la guarda solo en `sessionStorage`, muestra máquina/install/ruta completa y permite borrar. `noindex`, sin link público; la clave no se expone en la página.
+- `GET /api/v1/admin/detections` y `DELETE /api/v1/admin/detections/:id` aceptan la contraseña del panel (`DETECTADOS_PASSWORD`, secret de Cloudflare) o `ADMIN_KEY`.
+- Web: `https://granhermanogaming.com/detectados`. Es pública de solo lectura: jugador, SteamID, hallazgo, score, juego y país. El botón **Modo admin** pide la **contraseña de administrador**, la guarda solo en `sessionStorage`, muestra máquina/install/ruta completa y permite borrar. `noindex`, sin link público; la contraseña no se expone en la página.
+- La contraseña del panel se carga con `wrangler secret put DETECTADOS_PASSWORD` y **no va al repo**. Cambiarla con el mismo comando.
 - El nombre se toma del payload (`playerName`, cuando esté) o del `JOIN` con `clients.player_name` (heartbeat).
 - Migración: `backend/migrations/0002_detections.sql`; también está en `schema.sql`.
 
@@ -503,7 +504,7 @@ WHERE id = 5;
 - [ ] `GET /api/v1/download` redirige al asset correcto.
 - [ ] La web carga en `https://granhermanogaming.com`.
 - [ ] El botón de descarga baja el último release.
-- [ ] `/detectados` es público de solo lectura y el modo admin pide `ADMIN_KEY` para borrar.
+- [ ] `/detectados` es público de solo lectura y el modo admin pide la contraseña para ver todo/borrar.
 - [ ] `/api/v1/servers` muestra los 3 servidores y el score acumulado.
 - [ ] `/api/v1/mixes?limit=10&offset=0` devuelve `totalPages`.
 - [ ] La tarjeta de mix muestra CT/TT, stats y Left (si hay).

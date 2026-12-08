@@ -144,7 +144,15 @@ async function route(request, env) {
   }
 
   if (path.startsWith("/api/v1/admin/")) {
-    requireAdmin(request, env);
+    const isDetections =
+      path === "/api/v1/admin/detections" ||
+      path.startsWith("/api/v1/admin/detections/");
+
+    if (isDetections) {
+      requireDetectionsAdmin(request, env);
+    } else {
+      requireAdmin(request, env);
+    }
 
     if (method === "GET" && path === "/api/v1/admin/overview") {
       return adminOverview(env);
@@ -1471,6 +1479,25 @@ function requireKey(request, env) {
   if (!env.API_KEY) throw httpError(503, "api_key_not_configured");
   const provided = request.headers.get("X-GHG-Key") ?? "";
   if (!safeEqual(provided, env.API_KEY)) throw httpError(401, "unauthorized");
+}
+
+function requireDetectionsAdmin(request, env) {
+  const provided = (request.headers.get("Authorization") ?? "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+
+  const adminKey = env.ADMIN_KEY ?? "";
+  const pagePassword = env.DETECTADOS_PASSWORD ?? "";
+
+  if (!adminKey && !pagePassword) {
+    throw httpError(503, "admin_key_not_configured");
+  }
+
+  const valid =
+    (adminKey && safeEqual(provided, adminKey)) ||
+    (pagePassword && safeEqual(provided, pagePassword));
+
+  if (!valid) throw httpError(401, "unauthorized");
 }
 
 function requireAdmin(request, env) {
