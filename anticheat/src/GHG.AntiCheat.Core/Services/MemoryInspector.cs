@@ -603,8 +603,17 @@ public sealed class MemoryInspector
                         break;
                     }
 
+                    if (target == 0 || target == uint.MaxValue) continue;
+
                     var inside = ranges.Any(range => target >= range.Start && target < range.End);
                     if (inside) continue;
+
+                    // Algunos thunks legítimos (por ejemplo las importaciones de
+                    // OPENGL32.dll en hw.dll) pueden no aparecer en la lista de
+                    // módulos por diferencias de enumeración. Si la dirección
+                    // pertenece a una imagen mapeada, no es un hook a memoria
+                    // privada y no debe reportarse.
+                    if (IsImageBacked(process, target)) continue;
 
                     result.IatHooks++;
                     if (result.IatHookDetails.Count < 8)
@@ -617,6 +626,13 @@ public sealed class MemoryInspector
                 if (stop) break;
             }
         }
+    }
+
+    private static bool IsImageBacked(IntPtr process, uint address)
+    {
+        var size = new IntPtr(Marshal.SizeOf<NativeMethods.MEMORY_BASIC_INFORMATION>());
+        var queried = NativeMethods.VirtualQueryEx(process, new IntPtr(address), out var info, size);
+        return queried != IntPtr.Zero && info.Type == NativeMethods.MEM_IMAGE;
     }
 
     private static string? ReadAscii(IntPtr process, long address, int maxLength)

@@ -633,6 +633,7 @@ internal static class Program
                     "El inspector de memoria lanzó una excepción.");
                 Console.WriteLine($"  Hilos:          {memory.ThreadCount} ({memory.UnbackedThreadCount} sin respaldo, {memory.ThreadsReadable} legibles)");
                 Console.WriteLine($"  Regiones RWX:   {memory.PrivateExecutableRegions}");
+                Console.WriteLine($"  IAT hooks:      {memory.IatHooks}");
                 if (memory.AccessDenied)
                     Console.WriteLine("  ! Memoria:      acceso limitado (juego elevado).");
             }
