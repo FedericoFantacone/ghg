@@ -1,8 +1,8 @@
 {
-    "version": "1.0.28",
-    "publishedAt": "2026-12-08T21:08:52.997Z",
-    "sha256": "49e76c5ccae2ea2a42eb21b3bceed11a4de4b9a75f2a72d2d1f5924c3303dcd2",
-    "notes": "Cliente 1.0.28: RESTART REQUIRED al cerrar CS, sin contador de hallazgos en el panel y sonido ON más suave.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.28/GHG-AntiCheat.exe",
-    "size": 61701179
+    "version": "1.0.29",
+    "publishedAt": "2026-12-08T21:20:32.603Z",
+    "sha256": "9ad8c4ed5da799c47e932e1ae96f50fb85ee063ac6a740ccbc9a4c02fd6847c4",
+    "notes": "Cliente 1.0.29: bloque de estado centrado, CLEAN más cerca del puntaje de seguridad y tarjeta Estado: Online.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.29/GHG-AntiCheat.exe",
+    "size": 61701164
 }

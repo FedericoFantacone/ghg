@@ -1118,7 +1118,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         BackendState = snapshot.BackendState;
         BackendStateText = snapshot.BackendState switch
         {
-            BackendState.Online => "Conectado",
+            BackendState.Online => "Online",
             BackendState.Connecting => "Conectando",
             BackendState.Error => "Error",
             BackendState.Disabled => "Desactivado",

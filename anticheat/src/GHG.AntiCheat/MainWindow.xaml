@@ -478,12 +478,13 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
 
-                  <StackPanel>
+                  <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding SecuritySummary}" FontSize="11" Foreground="{StaticResource Text2Brush}"
-                               Margin="0,0,0,10" />
+                               Margin="0,0,0,8" />
 
                     <TextBlock Text="ESTADO DE SEGURIDAD" Style="{StaticResource SectionLabel}" />
-                    <TextBlock FontFamily="Bahnschrift" FontSize="34" FontWeight="SemiBold" Margin="0,2,0,0">
+                    <TextBlock FontFamily="Bahnschrift" FontSize="34" FontWeight="SemiBold" Margin="0,2,0,0"
+                               LineHeight="40" LineStackingStrategy="BlockLineHeight">
                       <TextBlock.Style>
                         <Style TargetType="TextBlock">
                           <Setter Property="Text" Value="{Binding SecurityLevelText}" />
@@ -499,7 +500,7 @@
                       </TextBlock.Style>
                     </TextBlock>
 
-                    <Grid Width="340" HorizontalAlignment="Left" Margin="0,14,0,0">
+                    <Grid Width="340" HorizontalAlignment="Left" Margin="0,4,0,0">
                       <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -545,7 +546,7 @@
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                          <TextBlock Text="BACKEND" Style="{StaticResource SectionLabel}" />
+                          <TextBlock Text="ESTADO" Style="{StaticResource SectionLabel}" />
                           <TextBlock Text="{Binding BackendStateText}" FontSize="12" FontWeight="SemiBold"
                                      Foreground="{Binding BackendState, Converter={StaticResource BackendBrush}}" />
                         </StackPanel>
