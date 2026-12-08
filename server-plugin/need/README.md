@@ -8,6 +8,8 @@ Un jugador escribe `/ghgneed` y el aviso aparece en los otros dos servidores:
 [GHG-NEED] [MIX 2 - NO RECOIL] FALTAN 3 JUGADORES PARA EMPEZAR EL MIX (7/10) ENVIADO POR: "PLAYER"
 ```
 
+El aviso se muestra **3 veces seguidas** y el prefijo `[GHG-NEED] [MIX N - NOMBRE]` se ve en verde.
+
 ## CÃƒÆ’Ã‚Â³mo funciona
 
 1. El plugin cuenta **CT, TT y SPEC** (los que esperan en spec tambiÃƒÆ’Ã‚Â©n suman).
@@ -41,7 +43,7 @@ No tocar las lÃƒÆ’Ã‚Â­neas de `ghg_anticheat.amxx` ni `ghg_live_player
 3. Cambiar de mapa o reiniciar. En consola debe aparecer:
 
 ```text
-[GHG-NEED] BUILD 1.0.4 | Servidor: 45.235.99.18:27016 | Cola cada 5s
+[GHG-NEED] BUILD 1.0.5 | Servidor: 45.235.99.18:27016 | Cola cada 5s
 ```
 
 ## Cvars

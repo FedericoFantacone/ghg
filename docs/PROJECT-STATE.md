@@ -192,14 +192,13 @@ Competitive_Maker reinicia el score del juego al cambiar de lado. El acumulado r
 
 - `POST /api/v1/need` guarda el pedido para los otros dos servidores.
 - `GET /api/v1/need/poll` devuelve líneas de texto plano y marca los mensajes como entregados.
-- El mensaje **no lleva** `^4`/`^1`: el plugin lo imprime con `client_print_color(0, ..., "%s", line)`, y los códigos dentro de `%s` no se interpretan.
+- El mensaje del backend **no lleva** `^4`/`^1`: el plugin Need 1.0.5 separa el prefijo `[GHG-NEED] [MIX N - NOMBRE]` y lo imprime en verde con códigos literales en el formato de `client_print_color`; el resto va en color normal. Cada línea se muestra **3 veces seguidas** en el chat.
 - Formato actual:
 
 ```text
 [GHG-NEED] [MIX 2 - NO RECOIL] FALTAN 9 JUGADORES PARA EMPEZAR EL MIX (1/10) ENVIADO POR: "jugador"
 ```
 
-- Este cambio es solo backend. No hace falta recompilar el plugin Need.
 - Los mensajes Need se limpian a las 24 h.
 
 ### 6.5 D1: tablas y migraciones
@@ -257,12 +256,12 @@ MIX 2  7.420  3B856350C4CF4A42B91651624D11239D1AEF4DC5D364771746AE839852550069
 MIX 3  7.421  C2604E87493F3674D2C4092F97D89A8E75CCC937322CA503B868BA1BE7C0ACD8
 ```
 
-### 7.3 Need 1.0.4
+### 7.3 Need 1.0.5
 
 - Paquete: `C:\Users\fede2\Desktop\GHG-Need\`.
 - Comando `/ghgneed`; cuenta CT/TT/SPEC y avisa a los otros servidores.
 - Tiene `plugin_cfg` para Pause Plugins.
-- El mensaje entre servidores se arregló en el backend (texto plano); el plugin no se recompiló.
+- 1.0.5: muestra el servidor de origen (`[MIX N - NOMBRE]`), repite el aviso 3 veces y colorea en verde `[GHG-NEED]` + servidor. El backend sigue mandando texto plano.
 - Los `.amxx` de cada MIX llevan IP/key embebidas.
 
 ### 7.4 Mix Log 1.0.4
@@ -499,7 +498,7 @@ WHERE id = 5;
 4. **Claves**: no commitear `API_KEY`, `ADMIN_KEY`, tokens de GitHub ni el `.txt` de llaves.
 5. **Plugins en caliente**: subir el `.amxx` no alcanza; cambiar de mapa/reiniciar.
 6. **Score**: no usar el score del juego en el cambio de lado; usar el acumulado del hostname.
-7. **Need**: no meter códigos `^4`/`^1` en el texto que se pasa como `%s` a `client_print_color`; se ven crudos.
+7. **Need**: no meter códigos `^4`/`^1` en el texto que llega del backend y se pasa como `%s`; se ven crudos. El color va en el formato literal del plugin (Need 1.0.5).
 8. **Mixes viejos**: no asumir que tienen Left/últimas rondas; fueron grabados con 1.0.2 o anterior.
 9. **Cache de previews**: WhatsApp/Telegram cachean; usar `?v=N` para forzar.
 10. **Docs viejas**: `DEPLOYMENT.md`/`API.md` son históricas; este documento manda.
@@ -516,9 +515,9 @@ WHERE id = 5;
 - [ ] La tarjeta de mix muestra CT/TT, stats y Left (si hay).
 - [ ] El MVP aparece como `★ MVP nombre` entre servidor y mapa, y su fila/stats se ven violeta.
 - [ ] K/D: verde desde 2.10, rojo debajo de 1.00, blanco en el medio.
-- [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.4`, `GHG Mix Log 1.0.4`.
+- [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.5`, `GHG Mix Log 1.0.4`.
 - [ ] El anticheat 1.0.1 está cargado y muestra Steam/No-Steam + ON/OFF en el aviso de ingreso.
-- [ ] `/ghgneed` llega como texto plano, sin `^4`/`^1`.
+- [ ] `/ghgneed` muestra el servidor de origen, se repite 3 veces y el prefijo se ve en verde.
 - [ ] Si se publicó un `.exe`: GitHub release + D1 + hash/tamaño correctos.
 
 ## 15. Changelog reciente
@@ -528,6 +527,7 @@ WHERE id = 5;
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
+- Need 1.0.5: incluye el servidor de origen, repite el aviso 3 veces y colorea el prefijo en verde.
 - Mix Log 1.0.3 / 1.0.4:
   - Overtime a 17 después de 15-15.
   - Score desde hostname; no se corta en el cambio de lado.

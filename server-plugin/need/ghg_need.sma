@@ -69,7 +69,7 @@ new g_chunk[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Need", "1.0.4", "Gran Hermano Gaming")
+    register_plugin("GHG Need", "1.0.5", "Gran Hermano Gaming")
 
     register_cvar("ghg_need_target", "10")
     register_cvar("ghg_need_cooldown", "60")
@@ -95,9 +95,9 @@ public plugin_init()
         get_cvar_string("ghg_need_key", g_key, charsmax(g_key))
 
     if (g_address[0])
-        server_print("[GHG-NEED] BUILD 1.0.4 | Servidor: %s | Cola cada 5s", g_address)
+        server_print("[GHG-NEED] BUILD 1.0.5 | Servidor: %s | Cola cada 5s", g_address)
     else
-        server_print("[GHG-NEED] BUILD 1.0.4 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-NEED] BUILD 1.0.5 | Servidor: SIN CONFIGURAR")
 }
 
 public plugin_cfg()
@@ -228,15 +228,21 @@ public cmdNeed(id)
 
     new missing = target - count
 
-    // Confirmacion para todo el servidor que lo envia.
+    // Confirmacion para todo el servidor que lo envia (3 veces, igual que el aviso).
     if (missing == 1)
-        client_print_color(0, print_team_default,
-            "^4[GHG-NEED]^1 ^4^"%s^"^1 PIDIO JUGADORES A LOS OTROS SERVIDORES. FALTA ^4 1^1 PARA EL MIX ^4(%d/%d)^1.",
-            name, count, target)
+    {
+        for (new repeat = 0; repeat < 3; repeat++)
+            client_print_color(0, print_team_default,
+                "^4[GHG-NEED]^1 ^4^"%s^"^1 PIDIO JUGADORES A LOS OTROS SERVIDORES. FALTA ^4 1^1 PARA EL MIX ^4(%d/%d)^1.",
+                name, count, target)
+    }
     else
-        client_print_color(0, print_team_default,
-            "^4[GHG-NEED]^1 ^4^"%s^"^1 PIDIO JUGADORES A LOS OTROS SERVIDORES. FALTAN ^4 %d^1 PARA EL MIX ^4(%d/%d)^1.",
-            name, missing, count, target)
+    {
+        for (new repeat = 0; repeat < 3; repeat++)
+            client_print_color(0, print_team_default,
+                "^4[GHG-NEED]^1 ^4^"%s^"^1 PIDIO JUGADORES A LOS OTROS SERVIDORES. FALTAN ^4 %d^1 PARA EL MIX ^4(%d/%d)^1.",
+                name, missing, count, target)
+    }
 
     return PLUGIN_HANDLED
 }
@@ -424,9 +430,61 @@ stock HandleResponse()
 
         if (line[0])
         {
-            client_print_color(0, print_team_default, "%s", line)
+            ShowNeedLine(line)
             server_print("[GHG-NEED] Recibido: %s", line)
         }
+    }
+}
+
+stock ShowNeedLine(const line[])
+{
+    new tagStart = -1
+    new tagEnd = -1
+    new seenClose = 0
+
+    for (new i = 0; line[i] != 0; i++)
+    {
+        if (line[i] == ']')
+        {
+            seenClose++
+            if (seenClose == 2)
+            {
+                tagEnd = i
+                break
+            }
+        }
+        else if (line[i] == '[' && seenClose == 1 && tagStart == -1)
+        {
+            tagStart = i
+        }
+    }
+
+    new tag[64]
+    new rest[192]
+
+    if (tagStart > 0 && tagEnd > tagStart)
+    {
+        new j
+        for (new i = tagStart; i <= tagEnd && j < charsmax(tag) - 1; i++)
+            tag[j++] = line[i]
+        tag[j] = 0
+
+        new k
+        for (new i = tagEnd + 1; line[i] != 0 && k < charsmax(rest) - 1; i++)
+            rest[k++] = line[i]
+        rest[k] = 0
+
+        new p = 0
+        while (rest[p] == ' ')
+            p++
+
+        for (new repeat = 0; repeat < 3; repeat++)
+            client_print_color(0, print_team_default, "^4[GHG-NEED]^1 ^4%s^1 %s", tag, rest[p])
+    }
+    else
+    {
+        for (new repeat = 0; repeat < 3; repeat++)
+            client_print_color(0, print_team_default, "%s", line)
     }
 }
 
