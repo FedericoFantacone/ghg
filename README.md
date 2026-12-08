@@ -2,7 +2,7 @@
 
 Sitio web oficial, cliente de escritorio y backend de protección para los servidores de **Counter-Strike 1.6** de Gran Hermano Gaming.
 
-> **Aviso importante:** inyectar una DLL en `hl.exe` de Steam puede ser considerado una modificación del juego y exponer la cuenta a un baneo de VAC. El cliente desactiva la inyección para instalaciones Steam por defecto (`allowSteamInjection: false`). Usalo bajo tu responsabilidad. Este proyecto no está afiliado a Valve Corporation.
+> **Aviso:** este proyecto usa herramientas de terceros sobre Counter-Strike 1.6. Usalo únicamente en servidores propios y bajo tu responsabilidad. No está afiliado a Valve Corporation.
 
 ---
 
@@ -23,8 +23,9 @@ Sitio web oficial, cliente de escritorio y backend de protección para los servi
 | `web/` | Landing page estática lista para Cloudflare Pages: servidores, características, descarga y FAQ. |
 | `anticheat/` | Cliente WPF (.NET 8, x86) + núcleo de detección + módulo nativo `GHGClient.dll`. |
 | `backend/` | Cloudflare Worker + D1 + R2: versiones, reportes, heartbeat, descarga y endpoints de administración. |
-| `server-plugin/` | Plugin AMXX `ghg_anticheat.amxx` con verificación de presencia y comando `/obligar`. |
-| `docs/` | Arquitectura, API, despliegue y guía del anticheat. |
+| `server-plugin/` | Plugins AMXX: AntiCheat, Live Players, Mix Log y Need. |
+| `backups/` | Copias de fuentes y binarios de los plugins. |
+| `docs/` | Arquitectura, API, despliegue, guía general y anticheat. |
 
 ---
 
@@ -101,6 +102,8 @@ ghg_download_url "https://ghg.liminal-code.com/#descargar"
 
 Detalle completo en [`server-plugin/README.md`](server-plugin/README.md).
 
+Plugins incluidos: **AntiCheat**, **Live Players**, **Mix Log** y **Need**. Las copias de seguridad de los `.sma` y `.amxx` están en [`backups/server-plugins/2026-12-08/`](backups/server-plugins/2026-12-08/).
+
 ---
 
 ## Cómo funciona
@@ -166,6 +169,7 @@ El autotest cubre entorno x86, motor de clasificación, integridad de archivos c
 
 ## Documentación
 
+- [`docs/GUIA-GENERAL.md`](docs/GUIA-GENERAL.md) — **guía general: cómo funciona todo, componentes, flujos y backups.**
 - [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md) — **estado actual de producción, versiones, despliegue y cuidados. Empezar por acá.**
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — diseño y flujo de datos.
 - [`docs/API.md`](docs/API.md) — endpoints, autenticación y ejemplos.
@@ -181,7 +185,7 @@ El autotest cubre entorno x86, motor de clasificación, integridad de archivos c
 - La verificación del plugin AMXX es de **presencia**, no una atestación criptográfica: un cliente modificado podría simularla. El análisis real ocurre en el cliente de escritorio y se reporta al backend.
 - Sin driver de kernel no es posible detectar todas las técnicas de cheat; el cliente prioriza evidencia externa y de espacio de usuario.
 - La línea base de archivos se crea en el primer escaneo limpio. Una instalación ya modificada antes del primer uso puede quedar registrada como referencia.
-- La detección de `hl.exe` se validó con una instalación real de Steam (proceso, PID, ruta, versión y SteamID). La lectura de módulos y memoria queda limitada si el juego corre elevado y el cliente no; ejecutá GHG AntiCheat como administrador para el análisis completo. La inyección no se probó contra el juego real.
+- La detección de `hl.exe` se validó con una instalación real de Steam (proceso, PID, ruta, versión y SteamID). La lectura de módulos y memoria queda limitada si el juego corre elevado y el cliente no; ejecutá GHG AntiCheat como administrador para el análisis completo.
 - `web/downloads/` contiene el ejecutable compilado y el manifiesto de respaldo. Está excluido de Cloudflare Pages mediante `web/.assetsignore`; para producción subilo a R2.
 
 ---
