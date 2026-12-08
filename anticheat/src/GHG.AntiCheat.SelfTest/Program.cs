@@ -567,12 +567,27 @@ internal static class Program
             "GuidedHacking se detecta como marca, no como el fragmento genérico hack.",
             "GuidedHacking no se clasificó como marca.");
 
-        foreach (var name in new[] { "revolver.dll", "evolution.dll", "client.dll", "next_engine_mini.dll", "steam_api.dll" })
+        foreach (var name in new[]
+                 {
+                     "revolver.dll", "evolution.dll", "client.dll", "next_engine_mini.dll", "steam_api.dll",
+                     "WCChromeNativeMessagingHost.exe", "ScreenClippingHost.exe", "mighost.exe"
+                 })
         {
             Check(CheatSignatures.Match(name) is null,
                 $"{name} no se marca como cheat.",
                 $"{name} se marcó como cheat por error.");
         }
+
+        Check(CheatSignatures.Match("ghost.dll")?.Token == "ghost",
+            "ghost.dll se sigue detectando como cheat.",
+            "ghost.dll ya no se detecta.");
+
+        Check(ModuleInspector.IsTrustedVendorPath(@"C:\Program Files\AVG\Antivirus\x86\ashook.dll"),
+            "ashook.dll dentro de AVG se reconoce como componente de seguridad.",
+            "ashook.dll de AVG no se reconoce.");
+        Check(!ModuleInspector.IsTrustedVendorPath(@"C:\Users\Public\ashook.dll"),
+            "Una DLL fuera de Program Files no se reconoce como antivirus.",
+            "Se confió en una ruta no válida.");
     }
 
     private static void TestLiveSystem()    {

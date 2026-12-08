@@ -25,6 +25,14 @@ public static class CheatSignatures
     // Marcas cortas: se comparan como token para no matchear "revolver" con "evol".
     private static readonly string[] ExactBrands = { "evol", "hpp", "ogc", "hvh" };
 
+    // Fragmentos demasiado genéricos para buscar en cualquier posición: "ghost"
+    // aparece dentro de "messaginghost" y generaba falsos positivos en procesos
+    // legítimos de Chrome. Solo se aceptan como palabra completa o delimitada.
+    private static readonly HashSet<string> DelimitedFragments = new(StringComparer.Ordinal)
+    {
+        "ghost"
+    };
+
     public static CheatMatch? MatchKnownBrand(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
@@ -76,11 +84,34 @@ public static class CheatSignatures
 
         foreach (var fragment in Fragments)
         {
+            if (DelimitedFragments.Contains(fragment))
+            {
+                if (ContainsDelimited(lower, fragment))
+                    return new CheatMatch(fragment, false);
+                continue;
+            }
+
             if (lower.Contains(fragment, StringComparison.Ordinal))
                 return new CheatMatch(fragment, false);
         }
 
         return null;
+    }
+
+    private static bool ContainsDelimited(string value, string fragment)
+    {
+        var index = 0;
+        while ((index = value.IndexOf(fragment, index, StringComparison.Ordinal)) >= 0)
+        {
+            var startsWord = index == 0 || !char.IsLetterOrDigit(value[index - 1]);
+            var end = index + fragment.Length;
+            var endsWord = end >= value.Length || !char.IsLetterOrDigit(value[end]);
+
+            if (startsWord && endsWord) return true;
+            index++;
+        }
+
+        return false;
     }
 
     public static bool Matches(string name) => Match(name) is not null;

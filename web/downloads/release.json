@@ -1,8 +1,8 @@
 {
-    "version": "1.0.30",
-    "publishedAt": "2026-12-08T21:26:14.255Z",
-    "sha256": "1c517668153d2565ae0c57de2a04b21505159553a8940a83d00773fa97db724e",
-    "notes": "Cliente 1.0.30: bloque de estado alineado arriba, CLEAN más cerca del puntaje y tarjeta Estado: Online.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.30/GHG-AntiCheat.exe",
-    "size": 61701165
+    "version": "1.0.31",
+    "publishedAt": "2026-12-08T22:46:11.549Z",
+    "sha256": "460566f58eae1307cfe9f278ffea7ffe0367b5461301b3b2c5e210c61c83922b",
+    "notes": "Cliente 1.0.31: corrige falsos positivos de antivirus AVG y de Chrome, y deja los módulos firmados desconocidos como advertencia interna.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.31/GHG-AntiCheat.exe",
+    "size": 61701851
 }

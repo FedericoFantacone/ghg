@@ -57,9 +57,22 @@ public sealed class ModuleInspector
         "Intel", "OBS", "Overwolf", "RivaTuner", "Unwinder", "MSI", "Medal",
         "Easy Anti-Cheat", "BattlEye", "Malwarebytes", "Avast", "AVG", "ESET",
         "Kaspersky", "Bitdefender", "Norton", "McAfee", "CrowdStrike", "SentinelOne",
+        "Gen Digital", "NortonLifeLock", "Avast Software", "Avira", "G Data",
+        "Trend Micro", "Sophos", "F-Secure", "Panda Security", "Webroot", "Comodo",
+        "Qihoo", "360 Security",
         "Logitech", "Razer", "Corsair", "SteelSeries", "Streamlabs", "Twitch",
         "TeamViewer", "AnyDesk", "Nahimic", "A-Volute", "Elgato", "Voicemod",
         "Waves", "Realtek", "Dolby", "DTS", "Sonic", "GoXLR", "FACEIT", "ESEA", "ESL"
+    };
+
+    // Carpetas de antivirus conocidos. Los hooks de seguridad (por ejemplo
+    // ashook.dll de AVG) se inyectan legítimamente en todos los procesos.
+    private static readonly string[] SecurityVendorFolders =
+    {
+        @"\avg\", @"\avast\", @"\avira\", @"\bitdefender\", @"\eset\", @"\kaspersky",
+        @"\malwarebytes\", @"\mcafee\", @"\norton\", @"\symantec\", @"\sophos\",
+        @"\trend micro\", @"\g data\", @"\f-secure\", @"\crowdstrike\", @"\sentinelone\",
+        @"\panda security\", @"\webroot\", @"\comodo\"
     };
 
     public ModuleScanResult Scan(GameInfo game)
@@ -268,11 +281,44 @@ public sealed class ModuleInspector
             return module;
         }
 
-        module.Level = SecurityLevel.Suspicious;
+        if (module.IsSigned && IsTrustedVendorPath(path!))
+        {
+            module.Level = SecurityLevel.Clean;
+            module.Reason = "Componente de seguridad reconocido";
+            return module;
+        }
+
+        // Una DLL firmada por un editor desconocido no confirma un cheat: puede
+        // ser un overlay, un hook de antivirus o una herramienta de accesibilidad.
+        // Queda como advertencia interna en lugar de DETECTED.
+        module.Level = module.IsSigned ? SecurityLevel.Warning : SecurityLevel.Suspicious;
         module.Reason = module.IsSigned
             ? "Módulo externo firmado por un editor no reconocido"
             : "DLL externa cargada en el juego sin ser componente del juego";
         return module;
+    }
+
+    /// <summary>
+    /// Comprueba si el archivo está dentro de la carpeta de un antivirus conocido.
+    /// El llamador debe verificar además que el archivo esté firmado.
+    /// </summary>
+    public static bool IsTrustedVendorPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+
+        var lower = path.ToLowerInvariant();
+        if (!IsUnderProgramFiles(lower)) return false;
+
+        return SecurityVendorFolders.Any(folder =>
+            lower.Contains(folder, StringComparison.Ordinal));
+    }
+
+    private static bool IsUnderProgramFiles(string lowerPath)
+    {
+        // Se comparan ambas variantes como texto porque el proceso es de 32 bits
+        // y la redirección de WOW64 puede devolver solo "Program Files (x86)".
+        return lowerPath.Contains(@"\program files\", StringComparison.Ordinal) ||
+               lowerPath.Contains(@"\program files (x86)\", StringComparison.Ordinal);
     }
 
     private static bool IsValveSigned(string path)
