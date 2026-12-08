@@ -11,7 +11,7 @@
         MinWidth="1020" MinHeight="700"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
-        Background="{StaticResource WindowBrush}"
+        Background="{StaticResource AppBackgroundBrush}"
         FontFamily="Segoe UI"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
@@ -45,11 +45,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bg" Property="Background" Value="#0E1014" />
+                <Setter TargetName="bg" Property="Background" Value="#0D0F13" />
                 <Setter Property="Foreground" Value="{StaticResource Text2Brush}" />
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="bg" Property="Background" Value="#12151A" />
+                <Setter TargetName="bg" Property="Background" Value="#101318" />
                 <Setter TargetName="indicator" Property="Background" Value="{StaticResource VioletBrush}" />
                 <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
               </Trigger>
@@ -101,7 +101,7 @@
 
     <!-- ============================ Finding template ============================ -->
     <DataTemplate x:Key="FindingTemplate">
-      <Border Background="#0B0D10" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
+      <Border Background="#0A0C10" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
               CornerRadius="0" Padding="11,9" Margin="0,0,0,6">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -125,7 +125,7 @@
 
     <!-- ============================ Module template ============================ -->
     <DataTemplate x:Key="ModuleTemplate">
-      <Border Background="#0B0D10" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
+      <Border Background="#0A0C10" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
               CornerRadius="0" Padding="11,9" Margin="0,0,0,6">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -185,7 +185,7 @@
     </Style>
   </Window.Resources>
 
-  <Border BorderBrush="#23262C" BorderThickness="1" Background="{StaticResource WindowBrush}">
+  <Border BorderBrush="#23262C" BorderThickness="1" Background="Transparent">
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="46" />
@@ -193,7 +193,7 @@
       </Grid.RowDefinitions>
 
       <!-- ============================ Title bar ============================ -->
-      <Grid Grid.Row="0" Background="#08090B" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+      <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
@@ -310,7 +310,7 @@
             </StackPanel>
 
             <StackPanel Grid.Row="4">
-              <Border Background="#090B0E" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
+              <Border Background="#080A0D" BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
                       CornerRadius="0" Padding="11,9" Margin="0,0,0,10">
                 <Grid>
                   <Grid.RowDefinitions>
@@ -474,7 +474,7 @@
                   </StackPanel>
 
                   <StackPanel Grid.Column="1" Width="238" Margin="26,0,0,0" VerticalAlignment="Center">
-                    <Border Background="#0E1014" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
+                    <Border Background="#0D0F13" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
                             CornerRadius="0" Padding="12,10" Margin="0,0,0,7">
                       <Grid>
                         <Grid.ColumnDefinitions>
@@ -492,7 +492,7 @@
                       </Grid>
                     </Border>
 
-                    <Border Background="#0E1014" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
+                    <Border Background="#0D0F13" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
                             CornerRadius="0" Padding="12,10" Margin="0,0,0,7">
                       <Grid>
                         <Grid.ColumnDefinitions>
@@ -507,7 +507,7 @@
                       </Grid>
                     </Border>
 
-                    <Border Background="#0E1014" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
+                    <Border Background="#0D0F13" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
                             CornerRadius="0" Padding="12,10">
                       <Grid>
                         <Grid.ColumnDefinitions>
@@ -524,7 +524,7 @@
                       </Grid>
                     </Border>
 
-                    <Border Background="#0E1014" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
+                    <Border Background="#0D0F13" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1"
                             CornerRadius="0" Padding="12,10" Margin="0,7,0,0">
                       <StackPanel>
                         <TextBlock Text="JUGADOR" Style="{StaticResource SectionLabel}" />
@@ -573,7 +573,7 @@
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal">
-                      <Border Width="34" Height="34" CornerRadius="0" Background="#0E1014" Margin="0,0,10,0">
+                      <Border Width="34" Height="34" CornerRadius="0" Background="#0D0F13" Margin="0,0,10,0">
                         <TextBlock Text="✛" FontSize="15" Foreground="{StaticResource Violet2Brush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Border>
@@ -709,7 +709,7 @@
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="Eventos" Style="{StaticResource CardTitle}" />
-                      <Border Grid.Column="1" Background="#0E1014" Style="{StaticResource PillBorder}">
+                      <Border Grid.Column="1" Background="#0D0F13" Style="{StaticResource PillBorder}">
                         <TextBlock Text="{Binding EventCountText}" FontSize="9.5" Foreground="{StaticResource Text2Brush}" />
                       </Border>
                     </Grid>
@@ -731,7 +731,7 @@
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Hallazgos" Style="{StaticResource CardTitle}" />
-                        <Border Grid.Column="1" Background="#0E1014" Style="{StaticResource PillBorder}">
+                        <Border Grid.Column="1" Background="#0D0F13" Style="{StaticResource PillBorder}">
                           <TextBlock Text="{Binding FindingCountText}" FontSize="9.5" Foreground="{StaticResource Text2Brush}" />
                         </Border>
                       </Grid>
@@ -750,7 +750,7 @@
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Módulos sospechosos" Style="{StaticResource CardTitle}" />
-                        <Border Grid.Column="1" Background="#0E1014" Style="{StaticResource PillBorder}">
+                        <Border Grid.Column="1" Background="#0D0F13" Style="{StaticResource PillBorder}">
                           <TextBlock Text="{Binding SuspiciousModules.Count}" FontSize="9.5" Foreground="{StaticResource Text2Brush}" />
                         </Border>
                       </Grid>

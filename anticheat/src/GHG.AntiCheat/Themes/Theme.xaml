@@ -3,12 +3,15 @@
 
   <!-- ============================ Palette ============================ -->
   <SolidColorBrush x:Key="WindowBrush" Color="#08090B" />
-  <SolidColorBrush x:Key="SidebarBrush" Color="#090B0E" />
-  <SolidColorBrush x:Key="SurfaceBrush" Color="#0B0D10" />
-  <SolidColorBrush x:Key="Surface2Brush" Color="#0E1014" />
-  <SolidColorBrush x:Key="Surface3Brush" Color="#12151A" />
+  <ImageBrush x:Key="AppBackgroundBrush"
+              ImageSource="pack://application:,,,/Assets/app-background.png"
+              Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center" />
+  <SolidColorBrush x:Key="SidebarBrush" Color="#080A0D" />
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#0A0C10" />
+  <SolidColorBrush x:Key="Surface2Brush" Color="#0D0F13" />
+  <SolidColorBrush x:Key="Surface3Brush" Color="#101318" />
   <SolidColorBrush x:Key="StrokeBrush" Color="#23262C" />
-  <SolidColorBrush x:Key="StrokeSoftBrush" Color="#12151A" />
+  <SolidColorBrush x:Key="StrokeSoftBrush" Color="#101318" />
   <SolidColorBrush x:Key="TextBrush" Color="#F1F2F4" />
   <SolidColorBrush x:Key="Text2Brush" Color="#A6AAB2" />
   <SolidColorBrush x:Key="MutedBrush" Color="#70757E" />
@@ -86,7 +89,7 @@
   </Style>
 
   <Style x:Key="InsetBorder" TargetType="Border">
-    <Setter Property="Background" Value="#090B0E" />
+    <Setter Property="Background" Value="#080A0D" />
     <Setter Property="BorderBrush" Value="{StaticResource StrokeSoftBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="0" />
@@ -153,7 +156,7 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="border" Property="Background" Value="#12151A" />
+              <Setter TargetName="border" Property="Background" Value="#101318" />
               <Setter TargetName="border" Property="BorderBrush" Value="#34383F" />
               <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
             </Trigger>
@@ -194,7 +197,7 @@
               <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="border" Property="Background" Value="#0B0D10" />
+              <Setter TargetName="border" Property="Background" Value="#0A0C10" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -242,7 +245,7 @@
   <Style x:Key="ScoreProgress" TargetType="ProgressBar">
     <Setter Property="Height" Value="6" />
     <Setter Property="Maximum" Value="100" />
-    <Setter Property="Background" Value="#090B0E" />
+    <Setter Property="Background" Value="#080A0D" />
     <Setter Property="Foreground" Value="{StaticResource GreenBrush}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Template">
@@ -291,7 +294,7 @@
   </Style>
 
   <Style TargetType="ToolTip">
-    <Setter Property="Background" Value="#0E1014" />
+    <Setter Property="Background" Value="#0D0F13" />
     <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     <Setter Property="BorderBrush" Value="#34383F" />
     <Setter Property="BorderThickness" Value="1" />
