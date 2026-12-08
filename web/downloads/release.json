@@ -1,8 +1,8 @@
 {
-    "version": "1.0.15",
-    "publishedAt": "2026-12-08T02:10:51.616Z",
-    "sha256": "d4f638784b8a5e2691dd6a7e460cf31eae2eb49a343a29e47fff60258f58c08a",
-    "notes": "Cliente 1.0.15: iconos alineados, menos verde y CLEAN duplicado eliminado.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.15/GHG-AntiCheat.exe",
-    "size": 61486508
+    "version": "1.0.16",
+    "publishedAt": "2026-12-08T02:18:23.281Z",
+    "sha256": "139de809bb06cf5299f97baba3571012e36eae16f22dd614b120438c5c2afd36",
+    "notes": "Cliente 1.0.16: CLEAN y Conectado en verde; un solo punto de estado en ANTICHEAT.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.16/GHG-AntiCheat.exe",
+    "size": 61485486
 }

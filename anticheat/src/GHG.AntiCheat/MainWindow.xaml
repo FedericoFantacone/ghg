@@ -321,12 +321,8 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="7" Height="7" Fill="{Binding MonitorState, Converter={StaticResource MonitorBrush}}"
-                             VerticalAlignment="Center" Margin="0,0,7,0" />
-                    <TextBlock Text="{Binding MonitorStateText}" FontSize="11" FontWeight="SemiBold"
-                               Foreground="{StaticResource Text2Brush}" />
-                  </StackPanel>
+                  <TextBlock Text="{Binding MonitorStateText}" FontSize="11" FontWeight="SemiBold"
+                             Foreground="{StaticResource Text2Brush}" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="1" Text="{Binding UptimeText}" FontSize="10"
                              Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
                   <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding MonitorDetail}" FontSize="10"
@@ -472,7 +468,7 @@
                                  FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Text2Brush}" />
                       <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource ScoreProgress}"
                                    Value="{Binding SecurityScore, Mode=OneWay}"
-                                   Foreground="{Binding SecurityLevel, Converter={StaticResource SecurityBrush}}"
+                                   Foreground="{StaticResource Violet2Brush}"
                                    Margin="0,6,0,0" />
                     </Grid>
                   </StackPanel>

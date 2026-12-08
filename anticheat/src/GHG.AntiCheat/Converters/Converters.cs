@@ -57,7 +57,7 @@ public sealed class SecurityLevelToSoftBrushConverter : IValueConverter
         return value is SecurityLevel level
             ? level switch
             {
-                SecurityLevel.Clean => Palette.VioletSoft,
+                SecurityLevel.Clean => Palette.GreenSoft,
                 SecurityLevel.Info => Palette.BlueSoft,
                 SecurityLevel.Warning => Palette.AmberSoft,
                 SecurityLevel.Suspicious => Palette.OrangeSoft,
@@ -99,7 +99,7 @@ public sealed class SecurityLevelToBrushConverter : IValueConverter
         return value is SecurityLevel level
             ? level switch
             {
-                SecurityLevel.Clean => Palette.Violet,
+                SecurityLevel.Clean => Palette.Green,
                 SecurityLevel.Info => Palette.Blue,
                 SecurityLevel.Warning => Palette.Amber,
                 SecurityLevel.Suspicious => Palette.Orange,
@@ -139,8 +139,8 @@ public sealed class BackendStateToBrushConverter : IValueConverter
         return value is BackendState state
             ? state switch
             {
-                BackendState.Online => Palette.Violet,
-                BackendState.Local => Palette.Violet,
+                BackendState.Online => Palette.Green,
+                BackendState.Local => Palette.Green,
                 BackendState.Connecting => Palette.Amber,
                 BackendState.Error => Palette.Red,
                 _ => Palette.Muted

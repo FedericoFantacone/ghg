@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.15` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.15, 61.486.508 bytes |
-| SHA-256 cliente 1.0.15 | `D4F638784B8A5E2691DD6A7E460CF31EAE2EB49A343A29E47FFF60258F58C08A` |
+| Release actual | `v1.0.16` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.16, 61.485.486 bytes |
+| SHA-256 cliente 1.0.16 | `139DE809BB06CF5299F97BABA3571012E36EAE16F22DD614B120438C5C2AFD36` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -319,12 +319,12 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.15.0
-61.486.508 bytes
-SHA-256 D4F638784B8A5E2691DD6A7E460CF31EAE2EB49A343A29E47FFF60258F58C08A
+versión 1.0.16.0
+61.485.486 bytes
+SHA-256 139DE809BB06CF5299F97BABA3571012E36EAE16F22DD614B120438C5C2AFD36
 ```
 
-Publicado en GitHub (`v1.0.15`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.15.
+Publicado en GitHub (`v1.0.16`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.16.
 
 Al salir, el cliente cierra **cualquier** proceso de CS 1.6 (`hl`, `cstrike`, `cs`, `counter-strike`), no solo el `hl.exe` de Steam. Para `cs` exige una ruta que parezca una instalación de CS, así no mata procesos homónimos.
 
@@ -334,7 +334,7 @@ Al salir, el cliente cierra **cualquier** proceso de CS 1.6 (`hl`, `cstrike`, `c
 
 Interfaz 1.0.9: fondo `#08090B`, recuadros oscuros (`#0B0D10`, `#0E1014`, `#12151A`), bordes neutros `#23262C`/`#34383F` y violeta `#8B5CF6` como acento. El recuadro principal usa borde neutro; el **separador largo de la sidebar** es violeta (`#3A2460`). Quedan recuadros violetas (`#4C2E7A`) en la tarjeta de marca, la tarjeta de versión y el aviso de actualización. Tarjetas, paneles, badges y navegación con esquinas **rectas**; solo los botones de acción conservan 3 px de redondeo. Cuando hay una versión nueva, el **Panel general** muestra un aviso con botón **Actualizar ahora** (y progreso de descarga), sin necesidad de entrar a Ajustes.
 
-Interfaz 1.0.15: iconos de navegación/acciones con **Segoe MDL2 Assets** y ancho fijo para que queden alineados; se eliminó el `CLEAN` chico duplicado (queda solo el grande); `CLEAN`, puntaje, estados `Protección activa`/`Conectado` y las líneas/badges `INFO` de actividad pasaron a **violeta**; la notificación de conexión pasó a superficie neutra con acento violeta. El verde queda solo en el punto ONLINE.
+Interfaz 1.0.16: iconos de navegación/acciones con **Segoe MDL2 Assets** y ancho fijo para que queden alineados; se eliminó el `CLEAN` chico duplicado (queda solo el grande). `CLEAN` y `Conectado` vuelven a **verde**; el puntaje sigue violeta. El estado `Protección activa` del card ANTICHEAT queda violeta con su punto; se quitó el punto del card inferior de `Protección activa` (queda solo el de ANTICHEAT). Las líneas/badges `INFO` de actividad y la notificación de conexión quedan en violeta/neutro.
 
 `anticheat/publish` puede quedar bloqueado si la app está abierta; este build se generó en `anticheat/publish-next`.
 
@@ -362,9 +362,9 @@ Interfaz 1.0.15: iconos de navegación/acciones con **Segoe MDL2 Assets** y anch
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.15; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.16; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
-- Release en GitHub: `v1.0.15` con asset `GHG-AntiCheat.exe` (61.486.508 bytes).
+- Release en GitHub: `v1.0.16` con asset `GHG-AntiCheat.exe` (61.485.486 bytes).
 - Script de publicación: `scripts/release.ps1`.
 - Guía corta: `docs/RELEASE.md`.
 - **Importante:** el `.exe` de release se compila con la `backendApiKey` real en `appsettings.json` (sin commitearla) y después se revierte el archivo. Sin esa clave, `/reports` y `/heartbeat` devuelven **401** y el panel no recibe datos.
@@ -375,7 +375,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.15 `
+  -Version 1.0.16 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -521,7 +521,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.15 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.16 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -556,6 +556,7 @@ WHERE id = 5;
 - Cliente 1.0.13: firmas de CS 1.6 (AimWarik, Aimware, Dopamine, EVOL, HPP v4/v6, Oxware, Interium, ExLoader, GuidedHacking, OGC, HvH) para DLL/EXE y archivos en la carpeta del juego. Se agregó la vista `/detectados` con la tabla `detections` y el endpoint admin.
 - Cliente 1.0.14: detección de procesos abiertos activada por defecto; los `PROC_*` sospechosos se cargan en `/detectados` y se deduplican 6 h. Se excluye el propio GHG AntiCheat.
 - Cliente 1.0.15: iconos MDL2 alineados, `CLEAN` duplicado eliminado, verde reducido (CLEAN/puntaje/estados/actividad en violeta) y banner de conexión neutro con acento violeta.
+- Cliente 1.0.16: `CLEAN` y `Conectado` vuelven a verde; se quita el punto del card inferior de `Protección activa` y queda solo el de ANTICHEAT. Puntaje y actividad siguen violeta.
 
 ## 16. Documentos relacionados
 
