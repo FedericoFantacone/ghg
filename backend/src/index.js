@@ -1199,7 +1199,6 @@ async function receiveReport(request, env) {
   const highConfidenceCodes = new Set([
     "MEM_MANUAL_MAP",
     "MEM_IAT_HOOK",
-    "MEM_CODE_PATCH",
     "MEM_DEBUGGER",
     "MEM_HW_BREAKPOINT",
     "MEM_UNBACKED_THREAD",

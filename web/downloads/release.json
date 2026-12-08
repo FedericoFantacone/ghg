@@ -1,8 +1,8 @@
 {
-    "version": "1.0.20",
-    "publishedAt": "2026-12-08T16:38:40.618Z",
-    "sha256": "40fcc515c7defca0c4d943900992f8f99b11bcdeb9fd024834b65989d302d7a5",
-    "notes": "Cliente 1.0.20: detección Steam/No-Steam por ruta de instalación.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.20/GHG-AntiCheat.exe",
-    "size": 61691372
+    "version": "1.0.21",
+    "publishedAt": "2026-12-08T16:58:49.120Z",
+    "sha256": "b5801db34e97381e93787219e6613a69cbd2dc13fe92e6eba3de3080d4770e90",
+    "notes": "Cliente 1.0.21: ignora procesos de Windows firmados por Microsoft; el parche de código en memoria pasa a INFO y no se registra en /detectados.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.21/GHG-AntiCheat.exe",
+    "size": 61691412
 }

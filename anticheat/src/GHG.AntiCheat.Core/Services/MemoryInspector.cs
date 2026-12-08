@@ -147,16 +147,11 @@ public sealed class MemoryInspector
 
         if (result.CodeSectionMismatches > 0)
         {
-            var critical = result.PatchedModules.Any(IsCriticalCodeModule);
-
-            if (critical)
-            {
-                result.Findings.Add(new Finding(
-                    "MEM_CODE_PATCH",
-                    "Código del juego modificado en memoria",
-                    SecurityLevel.Suspicious,
-                    $"Se modificó el .text de: {string.Join(", ", result.PatchedModules.Take(5))}"));
-            }
+            result.Findings.Add(new Finding(
+                "MEM_CODE_PATCH",
+                "Código modificado en memoria",
+                SecurityLevel.Info,
+                $"Se modificó el .text de: {string.Join(", ", result.PatchedModules.Take(5))}"));
         }
 
         if (result.ParentUnknown)

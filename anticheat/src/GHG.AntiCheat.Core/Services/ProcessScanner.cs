@@ -106,6 +106,11 @@ public sealed class ProcessScanner
                 if (rule is null) continue;
 
                 var path = NativeMethods.GetProcessPath(process.Id);
+
+                // Componentes propios de Windows (MigHost, ScreenClippingHost, etc.)
+                // pueden contener fragmentos como "ghost" sin ser cheats.
+                if (IsTrustedMicrosoftProcess(path)) continue;
+
                 var snapshot = new ProcessSnapshot
                 {
                     Pid = process.Id,
@@ -173,6 +178,29 @@ public sealed class ProcessScanner
         }
 
         return null;
+    }
+
+    private static bool IsTrustedMicrosoftProcess(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+
+        try
+        {
+            var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            if (string.IsNullOrWhiteSpace(windows)) return false;
+
+            var fullPath = Path.GetFullPath(path!);
+            var windowsRoot = Path.GetFullPath(windows!);
+            if (!fullPath.StartsWith(windowsRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var company = FileVersionInfo.GetVersionInfo(fullPath).CompanyName;
+            return company?.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) == true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static bool IsSuspiciousLocation(string? path)
