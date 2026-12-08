@@ -30,91 +30,120 @@ public sealed class ServerBridgeService
     /// </summary>
     public bool EnsureFromRemembered()
     {
-        var path = ReadRemembered();
+        var paths = ReadRememberedPaths();
 
-        if (path is null || !File.Exists(path))
+        foreach (var candidate in CollectConfigCandidates())
         {
-            path = GuessConfigPath();
-            if (path is null) return false;
+            if (!paths.Contains(candidate, StringComparer.OrdinalIgnoreCase))
+                paths.Add(candidate);
         }
 
-        return WriteSetInfo(path);
+        var wrote = false;
+        foreach (var path in paths)
+        {
+            if (!File.Exists(path)) continue;
+            if (WriteSetInfo(path))
+            {
+                Remember(path);
+                wrote = true;
+            }
+        }
+
+        return wrote;
     }
 
     public string? ReadConfigPlayerName()
     {
-        var path = ReadRemembered();
-        if (path is null || !File.Exists(path)) path = GuessConfigPath();
-        if (path is null) return null;
+        var paths = ReadRememberedPaths();
+        if (paths.Count == 0) paths = CollectConfigCandidates();
 
-        try
+        foreach (var path in paths)
         {
-            foreach (var line in File.ReadLines(path))
-            {
-                var trimmed = line.Trim();
-                if (!trimmed.StartsWith("name ", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!File.Exists(path)) continue;
 
-                var start = trimmed.IndexOf('"');
-                var end = trimmed.LastIndexOf('"');
-                if (start >= 0 && end > start)
+            try
+            {
+                foreach (var line in File.ReadLines(path))
                 {
-                    var value = trimmed[(start + 1)..end].Trim();
-                    if (!string.IsNullOrWhiteSpace(value)) return value;
+                    var trimmed = line.Trim();
+                    if (!trimmed.StartsWith("name ", StringComparison.OrdinalIgnoreCase)) continue;
+
+                    var start = trimmed.IndexOf('"');
+                    var end = trimmed.LastIndexOf('"');
+                    if (start >= 0 && end > start)
+                    {
+                        var value = trimmed[(start + 1)..end].Trim();
+                        if (!string.IsNullOrWhiteSpace(value)) return value;
+                    }
                 }
             }
-        }
-        catch
-        {
-            // Optional value.
+            catch
+            {
+                // Optional value.
+            }
         }
 
         return null;
     }
 
-    private static string? GuessConfigPath()
+    private static List<string> CollectConfigCandidates()
     {
         var candidates = new List<string>();
+
+        void Add(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return;
+            try { candidates.Add(Path.GetFullPath(path)); }
+            catch { /* Ruta invalida. */ }
+        }
 
         var steam = AppPaths.GetSteamInstallPath();
         if (!string.IsNullOrWhiteSpace(steam))
         {
-            candidates.Add(Path.Combine(steam!, "steamapps", "common", "Half-Life", "cstrike", "config.cfg"));
-            candidates.Add(Path.Combine(steam!, "steamapps", "common", "Half-Life", "valve", "config.cfg"));
+            Add(Path.Combine(steam!, "steamapps", "common", "Half-Life", "cstrike", "config.cfg"));
+            Add(Path.Combine(steam!, "steamapps", "common", "Half-Life", "valve", "config.cfg"));
         }
 
         foreach (var drive in new[] { "C", "D", "E", "F" })
         {
-            candidates.Add($@"{drive}:\Program Files (x86)\Steam\steamapps\common\Half-Life\cstrike\config.cfg");
-            candidates.Add($@"{drive}:\Program Files\Steam\steamapps\common\Half-Life\cstrike\config.cfg");
-            candidates.Add($@"{drive}:\Games\Half-Life\cstrike\config.cfg");
-            candidates.Add($@"{drive}:\CS1.6\cstrike\config.cfg");
-            candidates.Add($@"{drive}:\Counter-Strike 1.6\cstrike\config.cfg");
-        }
+            Add($@"{drive}:\Program Files (x86)\Steam\steamapps\common\Half-Life\cstrike\config.cfg");
+            Add($@"{drive}:\Program Files\Steam\steamapps\common\Half-Life\cstrike\config.cfg");
+            Add($@"{drive}:\Games\Half-Life\cstrike\config.cfg");
+            Add($@"{drive}:\CS1.6\cstrike\config.cfg");
+            Add($@"{drive}:\Counter-Strike 1.6\cstrike\config.cfg");
+            Add($@"{drive}:\games\Counter-Strike 1.6\cstrike\config.cfg");
+            Add($@"{drive}:\games\CS1.6\cstrike\config.cfg");
+            Add($@"{drive}:\games\CS 1.6\cstrike\config.cfg");
+            Add($@"{drive}:\games\Counter-Strike\cstrike\config.cfg");
 
-        foreach (var candidate in candidates)
-        {
             try
             {
-                if (File.Exists(candidate))
+                var gamesDir = $@"{drive}:\games";
+                if (Directory.Exists(gamesDir))
                 {
-                    Remember(candidate);
-                    return candidate;
+                    foreach (var sub in Directory.EnumerateDirectories(gamesDir))
+                    {
+                        var cfg = Path.Combine(sub, "cstrike", "config.cfg");
+                        if (File.Exists(cfg)) Add(cfg);
+                    }
                 }
             }
             catch
             {
-                // Ignorar rutas inaccesibles.
+                // Carpeta inaccesible.
             }
         }
 
-        return null;
+        return candidates
+            .Where(File.Exists)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     public void RemoveVerificationFile()
     {
         var paths = new List<string>(WrittenPaths);
-        var remembered = ReadRemembered();
-        if (remembered is not null) paths.Add(remembered);
+        paths.AddRange(ReadRememberedPaths());
 
         foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -258,7 +287,10 @@ public sealed class ServerBridgeService
         try
         {
             Directory.CreateDirectory(AppPaths.Data);
-            File.WriteAllText(RememberFile, path);
+            var paths = ReadRememberedPaths();
+            if (!paths.Contains(path, StringComparer.OrdinalIgnoreCase))
+                paths.Add(path);
+            File.WriteAllLines(RememberFile, paths);
         }
         catch
         {
@@ -266,18 +298,26 @@ public sealed class ServerBridgeService
         }
     }
 
-    private static string? ReadRemembered()
+    private static List<string> ReadRememberedPaths()
     {
+        var paths = new List<string>();
         try
         {
-            if (!File.Exists(RememberFile)) return null;
-            var path = File.ReadAllText(RememberFile).Trim();
-            return string.IsNullOrWhiteSpace(path) ? null : path;
+            if (!File.Exists(RememberFile)) return paths;
+            foreach (var line in File.ReadAllLines(RememberFile))
+            {
+                var path = line.Trim();
+                if (path.Length == 0) continue;
+                if (!paths.Contains(path, StringComparer.OrdinalIgnoreCase))
+                    paths.Add(path);
+            }
         }
         catch
         {
-            return null;
+            // Sin memoria de rutas.
         }
+
+        return paths;
     }
 
     private static string? ResolveConfigPath(string? installDirectory)

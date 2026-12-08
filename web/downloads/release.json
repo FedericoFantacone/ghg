@@ -1,8 +1,8 @@
 {
-    "version": "1.0.9",
-    "publishedAt": "2026-12-07T23:51:36.096Z",
-    "sha256": "561d1136caaf5d5450bf5849cf5cb50042a723113be1e335e89e8976bf59ce38",
-    "notes": "Cliente 1.0.9: al salir cierra cualquier cliente de CS 1.6, no solo hl.exe de Steam.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.9/GHG-AntiCheat.exe",
-    "size": 61479880
+    "version": "1.0.10",
+    "publishedAt": "2026-12-08T00:07:44.734Z",
+    "sha256": "f6870ad22051ea6c0038201a1045e802db792a2bfb0ef9d6c8c4d6d5078da95d",
+    "notes": "Cliente 1.0.10: escribe la setinfo en todas las instalaciones de CS conocidas, Steam y No-Steam.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.10/GHG-AntiCheat.exe",
+    "size": 61480258
 }
