@@ -144,6 +144,7 @@ public sealed class ServerBridgeService
     {
         var paths = new List<string>(WrittenPaths);
         paths.AddRange(ReadRememberedPaths());
+        paths.AddRange(CollectConfigCandidates());
 
         foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
         {

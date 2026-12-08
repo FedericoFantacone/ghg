@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using GHG.AntiCheat.Core.Infrastructure;
 
 namespace GHG.AntiCheat;
@@ -53,6 +54,10 @@ public partial class App : Application
         AppLogger.Initialize();
         NativeBootstrap.EnsureClientModule("GHGClient.dll");
 
+        // Quitar la setinfo si Windows se apaga/cierra sesión o si el proceso termina.
+        SystemEvents.SessionEnding += (_, _) => CleanupVerification();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => CleanupVerification();
+
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         {
             if (args.ExceptionObject is Exception ex)
@@ -72,14 +77,7 @@ public partial class App : Application
         // Solo la instancia dueña limpia. Una segunda instancia rechazada no
         // debe tocar el juego ni el config de la primera.
         if (_ownsInstance)
-        {
-            try
-            {
-                var bridge = new GHG.AntiCheat.Core.Services.ServerBridgeService();
-                bridge.RemoveVerificationFile();
-            }
-            catch { /* best effort */ }
-        }
+            CleanupVerification();
 
         try
         {
@@ -102,6 +100,16 @@ public partial class App : Application
         AppLogger.Error("app", "Excepción no controlada en la interfaz", e.Exception);
         TryShowError(e.Exception.Message);
         e.Handled = true;
+    }
+
+    private static void CleanupVerification()
+    {
+        try
+        {
+            var bridge = new GHG.AntiCheat.Core.Services.ServerBridgeService();
+            bridge.RemoveVerificationFile();
+        }
+        catch { /* best effort */ }
     }
 
     private static void TryShowError(string message)

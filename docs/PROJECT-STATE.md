@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.10` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.10, 61.480.258 bytes |
-| SHA-256 cliente 1.0.10 | `F6870AD22051EA6C0038201A1045E802DB792A2BFB0EF9D6C8C4D6D5078DA95D` |
+| Release actual | `v1.0.11` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.11, 61.480.794 bytes |
+| SHA-256 cliente 1.0.11 | `826BECD09FCCAAE73E3CE76FCAA4D3ECAB6F516CEFCB9645E71304A4E31AC203` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -303,7 +303,7 @@ Normal: 16 (rival <= 14)
 
 El cliente no debe marcar como cheat la simple presencia de archivos del cliente No-Steam.
 
-Reglas actuales (cliente **1.0.10**, publicado el 2026-12-08):
+Reglas actuales (cliente **1.0.11**, publicado el 2026-12-08):
 
 - Los módulos cargados desde la carpeta de instalación del juego se consideran componentes del cliente (`Clean`), salvo que su nombre coincida con firmas de cheat.
 - Los módulos externos **firmados** se consideran confiables; los no firmados quedan como máximo en `Warning`, no `Suspicious`.
@@ -318,16 +318,18 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.10.0
-61.480.258 bytes
-SHA-256 F6870AD22051EA6C0038201A1045E802DB792A2BFB0EF9D6C8C4D6D5078DA95D
+versión 1.0.11.0
+61.480.794 bytes
+SHA-256 826BECD09FCCAAE73E3CE76FCAA4D3ECAB6F516CEFCB9645E71304A4E31AC203
 ```
 
-Publicado en GitHub (`v1.0.10`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.10.
+Publicado en GitHub (`v1.0.11`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.11.
 
 Al salir, el cliente cierra **cualquier** proceso de CS 1.6 (`hl`, `cstrike`, `cs`, `counter-strike`), no solo el `hl.exe` de Steam. Para `cs` exige una ruta que parezca una instalación de CS, así no mata procesos homónimos.
 
 **Setinfo en No-Steam:** la app guarda una lista de configs recordadas (no una sola), escanea `X:\games` al iniciar y escribe `setinfo "ghg" "1"` en **todas** las instalaciones que encuentre antes de que se abra el juego. Esto corrige el caso de alternar Steam/No-Steam: antes recordaba solo la última ruta y el No-Steam arrancaba sin la setinfo (el servidor lo mostraba OFF).
+
+**Limpieza 1.0.11:** la setinfo se borra al cerrar el CS, al cerrar el anticheat (que cierra el CS), al apagar/cerrar sesión de Windows, y al iniciar la app después de un cierre forzado o corte de luz. Si el CS ya estaba abierto al iniciar la app, no se escribe (llega tarde) y se limpia. Al cerrar solo el CS, la próxima partida requiere reiniciar el anticheat para volver a armarla.
 
 Interfaz 1.0.9: fondo `#08090B`, recuadros oscuros (`#0B0D10`, `#0E1014`, `#12151A`), bordes neutros `#23262C`/`#34383F` y violeta `#8B5CF6` como acento. El recuadro principal usa borde neutro; el **separador largo de la sidebar** es violeta (`#3A2460`). Quedan recuadros violetas (`#4C2E7A`) en la tarjeta de marca, la tarjeta de versión y el aviso de actualización. Tarjetas, paneles, badges y navegación con esquinas **rectas**; solo los botones de acción conservan 3 px de redondeo. Cuando hay una versión nueva, el **Panel general** muestra un aviso con botón **Actualizar ahora** (y progreso de descarga), sin necesidad de entrar a Ajustes.
 
@@ -335,9 +337,9 @@ Interfaz 1.0.9: fondo `#08090B`, recuadros oscuros (`#0B0D10`, `#0E1014`, `#1215
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.10; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.11; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
-- Release en GitHub: `v1.0.10` con asset `GHG-AntiCheat.exe` (61.480.258 bytes).
+- Release en GitHub: `v1.0.11` con asset `GHG-AntiCheat.exe` (61.480.794 bytes).
 - Script de publicación: `scripts/release.ps1`.
 - Guía corta: `docs/RELEASE.md`.
 - **Importante:** el `.exe` de release se compila con la `backendApiKey` real en `appsettings.json` (sin commitearla) y después se revierte el archivo. Sin esa clave, `/reports` y `/heartbeat` devuelven **401** y el panel no recibe datos.
@@ -348,7 +350,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.10 `
+  -Version 1.0.11 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -493,7 +495,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.10 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.11 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -521,6 +523,7 @@ WHERE id = 5;
 - Cliente 1.0.8: restaura la línea violeta larga que separa la sidebar del contenido. El recuadro principal sigue neutro.
 - Cliente 1.0.9: al salir cierra cualquier cliente de CS 1.6 (`hl`, `cstrike`, `cs`, `counter-strike`), no solo el `hl.exe` de Steam. Probado con un `cstrike.exe` simulado.
 - Cliente 1.0.10: recuerda varias rutas de config y escribe la setinfo en todas las instalaciones (Steam + No-Steam) al iniciar, con escaneo de `X:\games`. Corrige el OFF del No-Steam al alternar instalaciones.
+- Cliente 1.0.11: borra la setinfo al cerrar el CS, al cerrar el anticheat, al apagar Windows y al iniciar tras un cierre forzado/corte. Si el CS ya estaba abierto al iniciar la app, no escribe para esa sesión.
 
 ## 16. Documentos relacionados
 

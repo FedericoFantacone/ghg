@@ -38,6 +38,7 @@ public sealed class MonitoringService : IDisposable
     private MemoryScanResult? _memoryResult;
     private FileIntegrityResult? _integrityResult;
     private int _deepScanPid;
+    private int _verificationBlockedPid;
     private DateTimeOffset _lastDeepScan = DateTimeOffset.MinValue;
     private DateTimeOffset _lastScan = DateTimeOffset.MinValue;
     private DateTimeOffset _lastHeartbeat = DateTimeOffset.MinValue;
@@ -98,7 +99,21 @@ public sealed class MonitoringService : IDisposable
         SetState(MonitorState.Starting);
 
         if (_settings.ServerPluginIntegrationEnabled)
-            _serverBridge.EnsureFromRemembered();
+        {
+            // Limpiar restos de un cierre forzado o corte de luz antes de armar.
+            _serverBridge.RemoveVerificationFile();
+
+            var initialGame = _gameDetector.Detect();
+            if (initialGame.Found)
+            {
+                // Si el juego ya estaba abierto, la setinfo llega tarde: no se escribe.
+                _verificationBlockedPid = initialGame.Pid;
+            }
+            else
+            {
+                _serverBridge.EnsureFromRemembered();
+            }
+        }
 
         EmitEvent(DetectionEvent.Info("monitor", "GHG AntiCheat inició el monitoreo"));
         _loopTask = Task.Run(() => LoopAsync(_cts.Token));
@@ -226,8 +241,12 @@ public sealed class MonitoringService : IDisposable
             var game = _gameDetector.Detect();
             var previousGame = _lastSnapshot.Game;
 
-            if (_settings.ServerPluginIntegrationEnabled)
+            if (_settings.ServerPluginIntegrationEnabled &&
+                game.Found &&
+                game.Pid != _verificationBlockedPid)
+            {
                 _serverBridge.EnsureVerificationFile(game);
+            }
 
             if (game.Found && (!previousGame.Found || previousGame.Pid != game.Pid))
             {
@@ -241,6 +260,11 @@ public sealed class MonitoringService : IDisposable
             else if (!game.Found && previousGame.Found)
             {
                 EmitEvent(DetectionEvent.Info("game", "Counter-Strike se cerró"));
+                _verificationBlockedPid = 0;
+
+                // Al cerrar el CS, dejar el anticheat en OFF: borrar la setinfo.
+                if (_settings.ServerPluginIntegrationEnabled)
+                    _serverBridge.RemoveVerificationFile();
             }
 
             var processResult = _processScanner.Scan();
