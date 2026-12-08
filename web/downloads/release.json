@@ -1,8 +1,8 @@
 {
-    "version": "1.0.17",
-    "publishedAt": "2026-12-08T02:51:02.965Z",
-    "sha256": "f024538cdf2d8d845514dad4638c46039aa549a9f8596d6dea688bfa6c4a59cf",
-    "notes": "Cliente 1.0.17: fondo con el estilo de la web (degradado oscuro, brillo violeta, grilla y diagonales).",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.17/GHG-AntiCheat.exe",
-    "size": 61723568
+    "version": "1.0.18",
+    "publishedAt": "2026-12-08T02:56:51.356Z",
+    "sha256": "f54a9766dfd25247dc8002f43bd866b7f4f42e1b7e0777f718c9090674c13464",
+    "notes": "Cliente 1.0.18: fondo estilo web sin la linea violeta diagonal.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.18/GHG-AntiCheat.exe",
+    "size": 61691308
 }
