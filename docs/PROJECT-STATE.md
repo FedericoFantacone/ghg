@@ -196,7 +196,7 @@ Competitive_Maker reinicia el score del juego al cambiar de lado. El acumulado r
 - Formato actual:
 
 ```text
-[GHG-NEED] FALTAN 9 JUGADORES PARA EMPEZAR EL MIX (1/10) ENVIADO POR: "jugador"
+[GHG-NEED] [MIX 2 - NO RECOIL] FALTAN 9 JUGADORES PARA EMPEZAR EL MIX (1/10) ENVIADO POR: "jugador"
 ```
 
 - Este cambio es solo backend. No hace falta recompilar el plugin Need.

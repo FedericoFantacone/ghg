@@ -5,7 +5,7 @@ Plugin independiente. No modifica ni depende de `ghg_anticheat.amxx` ni de `ghg_
 Un jugador escribe `/ghgneed` y el aviso aparece en los otros dos servidores:
 
 ```text
-[GHG-NEED] FALTAN 3 JUGADORES PARA EMPEZAR EL MIX (7/10) ENVIADO POR: "PLAYER"
+[GHG-NEED] [MIX 2 - NO RECOIL] FALTAN 3 JUGADORES PARA EMPEZAR EL MIX (7/10) ENVIADO POR: "PLAYER"
 ```
 
 ## CÃƒÆ’Ã‚Â³mo funciona

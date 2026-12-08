@@ -451,7 +451,7 @@ async function pollNeed(request, env) {
 
   const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const result = await env.DB.prepare(
-    `SELECT id, players, target, player_name
+    `SELECT id, from_address, players, target, player_name
        FROM need_messages
       WHERE target_address = ? AND delivered = 0 AND created_at > ?
       ORDER BY id ASC
@@ -474,6 +474,8 @@ async function pollNeed(request, env) {
     const players = Number(row.players ?? 0);
     const target = Number(row.target ?? 0);
     const missing = Math.max(0, target - players);
+    const fromAddress = String(row.from_address ?? "").trim();
+    const fromLabel = (SERVER_LABELS[fromAddress] || fromAddress).replace(/\s*·\s*/g, " - ");
     const player = String(row.player_name ?? "")
       .replace(/[\r\n|^]/g, " ")
       .trim()
@@ -482,7 +484,7 @@ async function pollNeed(request, env) {
     const verb = missing === 1 ? "FALTA" : "FALTAN";
     const noun = missing === 1 ? "JUGADOR" : "JUGADORES";
 
-    return `[GHG-NEED] ${verb} ${missing} ${noun} PARA EMPEZAR EL MIX (${players}/${target}) ENVIADO POR: "${player}"`;
+    return `[GHG-NEED] [${fromLabel}] ${verb} ${missing} ${noun} PARA EMPEZAR EL MIX (${players}/${target}) ENVIADO POR: "${player}"`;
   });
 
   const ids = rows.map((row) => Number(row.id)).filter((id) => Number.isFinite(id));
