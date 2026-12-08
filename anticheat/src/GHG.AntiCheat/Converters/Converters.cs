@@ -41,7 +41,7 @@ public sealed class SeverityToSoftBrushConverter : IValueConverter
                 EventSeverity.Critical => Palette.RedSoft,
                 EventSeverity.Suspicious => Palette.OrangeSoft,
                 EventSeverity.Warning => Palette.AmberSoft,
-                _ => Palette.GreenSoft
+                _ => Palette.VioletSoft
             }
             : Palette.VioletSoft;
     }
@@ -57,7 +57,7 @@ public sealed class SecurityLevelToSoftBrushConverter : IValueConverter
         return value is SecurityLevel level
             ? level switch
             {
-                SecurityLevel.Clean => Palette.GreenSoft,
+                SecurityLevel.Clean => Palette.VioletSoft,
                 SecurityLevel.Info => Palette.BlueSoft,
                 SecurityLevel.Warning => Palette.AmberSoft,
                 SecurityLevel.Suspicious => Palette.OrangeSoft,
@@ -99,7 +99,7 @@ public sealed class SecurityLevelToBrushConverter : IValueConverter
         return value is SecurityLevel level
             ? level switch
             {
-                SecurityLevel.Clean => Palette.Green,
+                SecurityLevel.Clean => Palette.Violet,
                 SecurityLevel.Info => Palette.Blue,
                 SecurityLevel.Warning => Palette.Amber,
                 SecurityLevel.Suspicious => Palette.Orange,
@@ -123,7 +123,7 @@ public sealed class SeverityToBrushConverter : IValueConverter
                 EventSeverity.Critical => Palette.Red,
                 EventSeverity.Suspicious => Palette.Orange,
                 EventSeverity.Warning => Palette.Amber,
-                _ => Palette.Green
+                _ => Palette.Violet
             }
             : Palette.Muted;
     }
@@ -139,8 +139,8 @@ public sealed class BackendStateToBrushConverter : IValueConverter
         return value is BackendState state
             ? state switch
             {
-                BackendState.Online => Palette.Green,
-                BackendState.Local => Palette.Green,
+                BackendState.Online => Palette.Violet,
+                BackendState.Local => Palette.Violet,
                 BackendState.Connecting => Palette.Amber,
                 BackendState.Error => Palette.Red,
                 _ => Palette.Muted
@@ -159,7 +159,7 @@ public sealed class InjectionStateToBrushConverter : IValueConverter
         return value is InjectionState state
             ? state switch
             {
-                InjectionState.Injected => Palette.Green,
+                InjectionState.Injected => Palette.Violet,
                 InjectionState.ExternalOnly => Palette.Violet,
                 InjectionState.WaitingForGame => Palette.Amber,
                 InjectionState.Failed => Palette.Red,
@@ -179,7 +179,7 @@ public sealed class MonitorStateToBrushConverter : IValueConverter
         return value is MonitorState state
             ? state switch
             {
-                MonitorState.Running => Palette.Green,
+                MonitorState.Running => Palette.Violet,
                 MonitorState.Starting => Palette.Amber,
                 MonitorState.Faulted => Palette.Red,
                 MonitorState.Paused => Palette.Amber,
@@ -195,7 +195,7 @@ public sealed class MonitorStateToBrushConverter : IValueConverter
 public sealed class GameFoundToBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is true ? Palette.Green : Palette.Muted;
+        value is true ? Palette.Violet : Palette.Muted;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
         Binding.DoNothing;

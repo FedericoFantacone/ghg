@@ -1,8 +1,8 @@
 {
-    "version": "1.0.14",
-    "publishedAt": "2026-12-08T01:58:57.590Z",
-    "sha256": "0f013b49da979969e6909e3a6ae0400179c90c882a3860d51ee1ba9f1a8d5366",
-    "notes": "Cliente 1.0.14: detección de procesos abiertos y carga automática en /detectados.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.14/GHG-AntiCheat.exe",
-    "size": 61485490
+    "version": "1.0.15",
+    "publishedAt": "2026-12-08T02:10:51.616Z",
+    "sha256": "d4f638784b8a5e2691dd6a7e460cf31eae2eb49a343a29e47fff60258f58c08a",
+    "notes": "Cliente 1.0.15: iconos alineados, menos verde y CLEAN duplicado eliminado.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.15/GHG-AntiCheat.exe",
+    "size": 61486508
 }
