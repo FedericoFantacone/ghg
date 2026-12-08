@@ -18,27 +18,49 @@ public sealed class ModuleInspector
     {
         "client.dll", "server.dll", "mp.dll", "hw.dll", "sw.dll", "d3d.dll",
         "gameui.dll", "vgui.dll", "vgui2.dll", "filesystem_stdio.dll",
+        "filesystem_proxy.dll", "core.dll", "proxy.dll",
         "tier0.dll", "tier0_s.dll", "vstdlib.dll", "vstdlib_s.dll",
         "steamclient.dll", "steam.dll", "steam_api.dll", "steam_api64.dll",
         "openal32.dll", "wrap_oal.dll", "mss32.dll", "a3dapi.dll",
-        "hl.exe", "cstrike.exe"
+        "mssmp3.asi", "mssvoice.asi", "mssmp3asii.dll", "avifil32.dll",
+        "next_engine_mini.dll", "next_lib.dll", "nitro_api2.dll",
+        "chromehtml.dll", "libcef.dll", "sdl2.dll", "demoplayer.dll",
+        "binkawin.asi", "hl.exe", "cstrike.exe", "hltv.exe",
+        "d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d11.dll", "dxgi.dll",
+        "opengl32.dll", "dinput8.dll", "dsound.dll", "winmm.dll",
+        "version.dll", "winhttp.dll", "wininet.dll", "bass.dll", "bass2d.dll", "sdl.dll"
     };
 
     private static readonly HashSet<string> OverlayModules = new(StringComparer.OrdinalIgnoreCase)
     {
         "gameoverlayrenderer.dll", "gameoverlayrenderer64.dll", "discordhook.dll",
-        "discordhook64.dll", "discord_rpc.dll", "rtsshooks64.dll", "nahimic3.dll",
-        "obs-hook64.dll", "obs-hook32.dll", "overlay.dll", "graphics-hook.dll"
+        "discordhook64.dll", "discord_rpc.dll", "discord_game_sdk.dll",
+        "rtsshooks.dll", "rtsshooks64.dll", "rtsscore.dll", "nahimic3.dll", "nahimic2.dll",
+        "obs-hook64.dll", "obs-hook32.dll", "overlay.dll", "graphics-hook.dll",
+        "graphics-hook32.dll", "graphics-hook64.dll", "nvspcap.dll", "nvspcap64.dll",
+        "medal-hook.dll", "medal-hook64.dll", "xboxgamebar.dll"
     };
 
     private static readonly string[] CheatNameFragments =
     {
         "cheat", "hack", "aimbot", "aimware", "wallhack", "triggerbot", "multihack",
-        "bhop", "esp", "inject", "xenos", "sxe", "ghost", "visuals", "chams", "glow"
+        "bhop", "esp", "inject", "xenos", "sxe", "ghost", "visuals", "chams", "glow",
+        "neverlose", "gamesense", "fatality", "onetap", "pandora", "legendware",
+        "nixware", "memesense", "weave", "skeet", "ev0lve", "interwebz", "primordial",
+        "spirthack", "otcv3", "backtrack", "antiaim", "resolver", "nightware",
+        "phantom", "predator", "vape", "sensation", "cheatloader", "cscheat"
     };
 
-    private readonly Dictionary<string, bool> _signatureCache = new(StringComparer.OrdinalIgnoreCase);
-    private readonly object _cacheLock = new();
+    private static readonly string[] TrustedPublishers =
+    {
+        "Microsoft", "Valve", "Discord", "NVIDIA", "AMD", "Advanced Micro Devices",
+        "Intel", "OBS", "Overwolf", "RivaTuner", "Unwinder", "MSI", "Medal",
+        "Easy Anti-Cheat", "BattlEye", "Malwarebytes", "Avast", "AVG", "ESET",
+        "Kaspersky", "Bitdefender", "Norton", "McAfee", "CrowdStrike", "SentinelOne",
+        "Logitech", "Razer", "Corsair", "SteelSeries", "Streamlabs", "Twitch",
+        "TeamViewer", "AnyDesk", "Nahimic", "A-Volute", "Elgato", "Voicemod",
+        "Waves", "Realtek", "Dolby", "DTS", "Sonic", "GoXLR", "FACEIT", "ESEA", "ESL"
+    };
 
     public ModuleScanResult Scan(GameInfo game)
     {
@@ -162,34 +184,28 @@ public sealed class ModuleInspector
 
         if (module.IsGhgModule)
         {
-            module.Level = SecurityLevel.Clean;
-            module.Reason = "Módulo GHG AntiCheat";
+            var expected = Path.Combine(AppPaths.Cache, "native", "GHGClient.dll");
+            var legitimate = !string.IsNullOrWhiteSpace(path) &&
+                             string.Equals(Path.GetFullPath(path!), Path.GetFullPath(expected), StringComparison.OrdinalIgnoreCase);
+
+            module.Level = legitimate ? SecurityLevel.Clean : SecurityLevel.Suspicious;
+            module.Reason = legitimate
+                ? "Módulo GHG AntiCheat"
+                : "Suplantación del módulo GHGClient.dll";
             return module;
         }
 
-        if (isOverlay)
+        if (string.IsNullOrWhiteSpace(path))
         {
-            module.Level = SecurityLevel.Clean;
-            module.Reason = "Overlay conocido";
+            module.Level = SecurityLevel.Suspicious;
+            module.Reason = "Módulo sin archivo de respaldo";
             return module;
         }
 
-        if (module.IsSteamModule && !string.IsNullOrEmpty(path) && IsValveSigned(path!))
+        if (!File.Exists(path))
         {
-            module.Level = SecurityLevel.Clean;
-            module.Reason = "Módulo de Steam firmado por Valve";
-            return module;
-        }
-
-        if (module.IsSystemModule && !isInjectedPath)
-        {
-            module.Level = SecurityLevel.Clean;
-            return module;
-        }
-
-        if (module.IsGameModule && (isKnownGame || module.IsSteamModule))
-        {
-            module.Level = SecurityLevel.Clean;
+            module.Level = SecurityLevel.Suspicious;
+            module.Reason = "El archivo del módulo ya no existe en disco";
             return module;
         }
 
@@ -202,12 +218,37 @@ public sealed class ModuleInspector
             return module;
         }
 
+        if (isOverlay && IsTrustedOverlay(path!))
+        {
+            module.Level = SecurityLevel.Clean;
+            module.Reason = "Overlay conocido";
+            return module;
+        }
+
+        if (module.IsSteamModule && IsValveSigned(path!))
+        {
+            module.Level = SecurityLevel.Clean;
+            module.Reason = "Módulo de Steam firmado por Valve";
+            return module;
+        }
+
+        if (module.IsSystemModule && !isInjectedPath)
+        {
+            module.Level = SecurityLevel.Clean;
+            return module;
+        }
+
         if (module.IsGameModule)
         {
-            // Los clientes No-Steam agregan o reemplazan DLLs dentro de la carpeta.
-            // La presencia en la carpeta no es una inyección por sí sola.
-            module.Level = SecurityLevel.Clean;
-            module.Reason = "Componente del cliente dentro de la carpeta del juego";
+            if (isKnownGame || module.IsSteamModule)
+            {
+                module.Level = SecurityLevel.Clean;
+                module.Reason = "Componente del cliente dentro de la carpeta del juego";
+                return module;
+            }
+
+            module.Level = SecurityLevel.Warning;
+            module.Reason = "DLL dentro de la carpeta del juego no reconocida";
             return module;
         }
 
@@ -218,71 +259,84 @@ public sealed class ModuleInspector
             return module;
         }
 
-        if (!isKnownGame && !string.IsNullOrWhiteSpace(path))
-        {
-            var signed = checkSignature && IsSigned(path!);
-            module.IsSigned = signed;
-            module.IsSignatureChecked = checkSignature;
+        module.IsSignatureChecked = checkSignature;
+        module.IsSigned = checkSignature && IsSigned(path!);
 
-            if (!signed)
-            {
-                module.Level = SecurityLevel.Warning;
-                module.Reason = "DLL externa sin firma digital";
-            }
-            else
-            {
-                module.Level = SecurityLevel.Clean;
-                module.Reason = "Módulo externo firmado";
-            }
+        if (IsTrustedPublisher(path!))
+        {
+            module.Level = SecurityLevel.Clean;
+            module.Reason = "Módulo externo de un editor confiable";
+            return module;
         }
 
+        module.Level = SecurityLevel.Suspicious;
+        module.Reason = module.IsSigned
+            ? "Módulo externo firmado por un editor no reconocido"
+            : "DLL externa cargada en el juego sin ser componente del juego";
         return module;
     }
 
     private static bool IsValveSigned(string path)
     {
+        var publisher = GetPublisher(path);
+        return publisher?.Contains("Valve", StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private static bool IsSigned(string path) => GetPublisher(path) is not null;
+
+    private static bool IsTrustedPublisher(string path)
+    {
+        var publisher = GetPublisher(path);
+        if (publisher is null) return false;
+
+        return TrustedPublishers.Any(name =>
+            publisher.Contains(name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool IsTrustedOverlay(string path)
+    {
+        if (IsTrustedPublisher(path)) return true;
+
+        var lower = path.ToLowerInvariant();
+        var isRivaTuner = lower.Contains(@"\rivatuner") ||
+                          lower.Contains(@"\rtss") ||
+                          lower.Contains(@"\msi afterburner");
+
+        return isRivaTuner && lower.Contains(@"\program files");
+    }
+
+    private static readonly Dictionary<string, string?> _publisherCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly object _publisherLock = new();
+
+    private static string? GetPublisher(string path)
+    {
+        lock (_publisherLock)
+        {
+            if (_publisherCache.TryGetValue(path, out var cached))
+                return cached;
+        }
+
+        string? subject = null;
         try
         {
 #pragma warning disable SYSLIB0057
             using var certificate = X509Certificate.CreateFromSignedFile(path);
 #pragma warning restore SYSLIB0057
             using var certificate2 = new X509Certificate2(certificate);
-            return certificate2.Subject.Contains("Valve", StringComparison.OrdinalIgnoreCase);
+            subject = certificate2.Subject;
         }
         catch
         {
-            return false;
-        }
-    }
-
-    private bool IsSigned(string path)
-    {
-        lock (_cacheLock)
-        {
-            if (_signatureCache.TryGetValue(path, out var cached))
-                return cached;
+            subject = null;
         }
 
-        var signed = false;
-        try
+        lock (_publisherLock)
         {
-#pragma warning disable SYSLIB0057
-            using var certificate = X509Certificate.CreateFromSignedFile(path);
-#pragma warning restore SYSLIB0057
-            signed = certificate is not null;
-        }
-        catch
-        {
-            signed = false;
+            if (_publisherCache.Count > 500) _publisherCache.Clear();
+            _publisherCache[path] = subject;
         }
 
-        lock (_cacheLock)
-        {
-            if (_signatureCache.Count > 500) _signatureCache.Clear();
-            _signatureCache[path] = signed;
-        }
-
-        return signed;
+        return subject;
     }
 
     private static bool IsInsideDirectory(string? path, string? directory)

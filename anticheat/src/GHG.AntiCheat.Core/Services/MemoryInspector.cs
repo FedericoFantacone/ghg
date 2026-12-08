@@ -20,6 +20,8 @@ public sealed class MemoryScanResult
     public bool DebuggerAttached { get; set; }
     public int HardwareBreakpointThreads { get; set; }
     public int ManualMappedImages { get; set; }
+    public int IatHooks { get; set; }
+    public List<string> IatHookDetails { get; } = new();
     public bool ParentUnknown { get; set; }
     public string? ParentName { get; set; }
     public string? ParentPath { get; set; }
@@ -63,6 +65,7 @@ public sealed class MemoryInspector
 
         ScanThreads(game, ranges, result);
         ScanRegions(game, ranges, result);
+        ScanIatHooks(game, modules, ranges, result);
         CheckCodeSections(game, modules, result);
         CheckDebugger(game, result);
         CheckParent(game, result);
@@ -123,6 +126,32 @@ public sealed class MemoryInspector
                 "Imagen PE inyectada en memoria",
                 SecurityLevel.Suspicious,
                 $"{result.ManualMappedImages} imagen(es) PE en memoria privada sin archivo de respaldo: {string.Join(", ", result.ManualMappedBases.Take(3))}"));
+        }
+
+        if (result.IatHooks > 0)
+        {
+            result.Findings.Add(new Finding(
+                "MEM_IAT_HOOK",
+                "Importaciones redirigidas a memoria sin módulo",
+                SecurityLevel.Suspicious,
+                $"{result.IatHooks} entrada(s) de IAT apuntan fuera de los módulos cargados: {string.Join(" · ", result.IatHookDetails.Take(3))}"));
+        }
+
+        if (result.CodeSectionMismatches > 0)
+        {
+            var corePatched = result.PatchedModules
+                .Where(name => CoreModules.Contains(name))
+                .ToList();
+            var critical = corePatched.Any(name =>
+                name.Equals("hl.exe", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("client.dll", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("engine.dll", StringComparison.OrdinalIgnoreCase));
+
+            result.Findings.Add(new Finding(
+                "MEM_CODE_PATCH",
+                critical ? "Código del juego modificado en memoria" : "Módulo con código modificado en memoria",
+                critical ? SecurityLevel.Suspicious : SecurityLevel.Info,
+                $"Se modificó el .text de: {string.Join(", ", result.PatchedModules.Take(5))}"));
         }
 
         if (result.ParentUnknown)
@@ -469,6 +498,135 @@ public sealed class MemoryInspector
         {
             NativeMethods.CloseHandle(process);
         }
+    }
+
+    private static void ScanIatHooks(
+        GameInfo game,
+        IReadOnlyList<ModuleSnapshot> modules,
+        IReadOnlyList<(long Start, long End, string Name)> ranges,
+        MemoryScanResult result)
+    {
+        var candidates = modules
+            .Where(m => m.BaseAddress > 0 && m.Size > 0 && CoreModules.Contains(m.Name))
+            .OrderBy(m => ModulePriority(m.Name))
+            .Take(8)
+            .ToList();
+
+        if (candidates.Count == 0) return;
+
+        var process = NativeMethods.OpenProcess(
+            NativeMethods.PROCESS_QUERY_INFORMATION | NativeMethods.PROCESS_VM_READ,
+            false,
+            game.Pid);
+
+        if (process == IntPtr.Zero) return;
+
+        try
+        {
+            foreach (var module in candidates)
+            {
+                try
+                {
+                    ScanModuleIat(process, module, ranges, result);
+                }
+                catch
+                {
+                    // Módulo no legible: continuar con el resto.
+                }
+            }
+        }
+        finally
+        {
+            NativeMethods.CloseHandle(process);
+        }
+    }
+
+    private static void ScanModuleIat(
+        IntPtr process,
+        ModuleSnapshot module,
+        IReadOnlyList<(long Start, long End, string Name)> ranges,
+        MemoryScanResult result)
+    {
+        var header = ReadMemory(process, new IntPtr(module.BaseAddress), 0x1000);
+        if (header is null || header.Length < 0x200) return;
+        if (header[0] != (byte)'M' || header[1] != (byte)'Z') return;
+
+        var peOffset = BitConverter.ToInt32(header, 0x3C);
+        if (peOffset <= 0 || peOffset + 0x18 > header.Length) return;
+        if (header[peOffset] != (byte)'P' || header[peOffset + 1] != (byte)'E') return;
+
+        var coff = peOffset + 4;
+        if (coff + 20 > header.Length) return;
+
+        var optionalSize = BitConverter.ToUInt16(header, coff + 16);
+        var optional = coff + 20;
+        if (optionalSize < 0x70 || optional + optionalSize > header.Length) return;
+        if (BitConverter.ToUInt16(header, optional) != 0x10B) return; // Solo PE32.
+
+        var dataDirectory = optional + 96;
+        if (dataDirectory + 16 > header.Length) return;
+
+        var importRva = BitConverter.ToUInt32(header, dataDirectory + 8);
+        var importSize = BitConverter.ToUInt32(header, dataDirectory + 12);
+        if (importRva == 0 || importSize == 0) return;
+
+        var descriptorBytes = (int)Math.Min(importSize, 0x4000);
+        var descriptors = ReadMemory(process, new IntPtr(module.BaseAddress + importRva), descriptorBytes);
+        if (descriptors is null) return;
+
+        var scannedEntries = 0;
+
+        for (var offset = 0; offset + 20 <= descriptors.Length; offset += 20)
+        {
+            var originalFirstThunk = BitConverter.ToUInt32(descriptors, offset);
+            var nameRva = BitConverter.ToUInt32(descriptors, offset + 12);
+            var firstThunk = BitConverter.ToUInt32(descriptors, offset + 16);
+            if (originalFirstThunk == 0 && nameRva == 0 && firstThunk == 0) break;
+            if (firstThunk == 0) continue;
+
+            var importedModule = ReadAscii(process, module.BaseAddress + nameRva, 64) ?? "?";
+            var iatAddress = module.BaseAddress + firstThunk;
+
+            for (var index = 0; index < 4096 && scannedEntries < 12000; index += 256)
+            {
+                var chunk = ReadMemory(process, new IntPtr(iatAddress + index * 4), 256 * 4);
+                if (chunk is null || chunk.Length < 4) break;
+
+                var stop = false;
+                for (var i = 0; i + 4 <= chunk.Length; i += 4)
+                {
+                    scannedEntries++;
+                    var target = BitConverter.ToUInt32(chunk, i);
+                    if (target == 0)
+                    {
+                        stop = true;
+                        break;
+                    }
+
+                    var inside = ranges.Any(range => target >= range.Start && target < range.End);
+                    if (inside) continue;
+
+                    result.IatHooks++;
+                    if (result.IatHookDetails.Count < 8)
+                    {
+                        result.IatHookDetails.Add(
+                            $"{module.Name} -> {importedModule} #{index + (i / 4)}: 0x{target:X8}");
+                    }
+                }
+
+                if (stop) break;
+            }
+        }
+    }
+
+    private static string? ReadAscii(IntPtr process, long address, int maxLength)
+    {
+        var bytes = ReadMemory(process, new IntPtr(address), maxLength);
+        if (bytes is null) return null;
+
+        var length = Array.IndexOf(bytes, (byte)0);
+        if (length < 0) length = bytes.Length;
+        return System.Text.Encoding.ASCII.GetString(bytes, 0, length);
     }
 
     private static void CheckCodeSections(

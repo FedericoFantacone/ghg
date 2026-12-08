@@ -1,8 +1,8 @@
 {
-    "version": "1.0.11",
-    "publishedAt": "2026-12-08T00:17:55.332Z",
-    "sha256": "826becd09fccaae73e3ce76fcaa4d3ecab6f516cefcb9645e71304a4e31ac203",
-    "notes": "Cliente 1.0.11: limpia la setinfo al cerrar el CS, el anticheat, Windows o al iniciar tras un cierre forzado.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.11/GHG-AntiCheat.exe",
-    "size": 61480794
+    "version": "1.0.12",
+    "publishedAt": "2026-12-08T00:47:33.586Z",
+    "sha256": "8d637eb0035722fa791f036c671e7c8a107c9585de7c78faf18ac49210d219ce",
+    "notes": "Cliente 1.0.12: detección reforzada de inyección de DLL y hooks en hl.exe.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.12/GHG-AntiCheat.exe",
+    "size": 61484035
 }
