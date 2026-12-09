@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.32` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.32, 61.701.895 bytes |
-| SHA-256 cliente 1.0.32 | `2F95C38008187BD25927B69EC2294FA5914FF0B3EC25567EA6C6F58B7D91220A` |
+| Release actual | `v1.0.33` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.33, 61.701.902 bytes |
+| SHA-256 cliente 1.0.33 | `F03D9AF3FBE9BDB98A8DCC753FB044ECFE3D0F9E206A3138B93F5643F27F22C0` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -335,9 +335,9 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.32.0
-61.701.895 bytes
-SHA-256 2F95C38008187BD25927B69EC2294FA5914FF0B3EC25567EA6C6F58B7D91220A
+versión 1.0.33.0
+61.701.902 bytes
+SHA-256 F03D9AF3FBE9BDB98A8DCC753FB044ECFE3D0F9E206A3138B93F5643F27F22C0
 ```
 
 Publicado en GitHub (`v1.0.19`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.19.
@@ -389,7 +389,7 @@ Interfaz 1.0.17: la ventana usa una **imagen de fondo** con el mismo estilo de l
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.32; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.33; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
 - Release en GitHub: `v1.0.19` con asset `GHG-AntiCheat.exe` (61.691.495 bytes).
 - Script de publicación: `scripts/release.ps1`.
@@ -402,7 +402,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.32 `
+  -Version 1.0.33 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -552,7 +552,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.32 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.33 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -608,6 +608,7 @@ WHERE id = 5;
 - Cliente 1.0.30: el bloque de estado vuelve a alinearse arriba en la tarjeta y CLEAN queda más cerca del puntaje de seguridad, sin el espacio sobrante anterior.
 - Cliente 1.0.31: corrige falsos positivos. Los componentes de antivirus conocidos dentro de Program Files (AVG `ashook.dll`, Avast, ESET, etc.) se consideran limpios si están firmados. El fragmento `ghost` ya no coincide dentro de `messaginghost`, por lo que `WCChromeNativeMessagingHost` deja de marcarse. Los módulos firmados por editores desconocidos quedan como advertencia interna, no como DETECTED.
 - Cliente 1.0.32: corrige el falso positivo de IAT con OpenGL (`hw.dll` -> `OPENGL32.dll`). Antes de reportar un hook, se consulta la región de memoria: si la dirección pertenece a una imagen cargada (MEM_IMAGE), se ignora. Solo se reportan destinos en memoria privada.
+- Cliente 1.0.33: corrige el falso positivo de `rsDNSResolver.exe` (ReasonLabs DNS). Los fragmentos `resolver`, `phantom` y `predator` ahora solo coinciden como palabra completa, no dentro de otro nombre. Se limpiaron de D1 las detecciones históricas falsas (AVG, OpenGL, DDRAW, resolver) y se corrigieron los reportes/clientes afectados a CLEAN.
 
 ## 16. Documentos relacionados
 

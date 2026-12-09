@@ -30,7 +30,7 @@ public static class CheatSignatures
     // legítimos de Chrome. Solo se aceptan como palabra completa o delimitada.
     private static readonly HashSet<string> DelimitedFragments = new(StringComparer.Ordinal)
     {
-        "ghost"
+        "ghost", "resolver", "phantom", "predator"
     };
 
     public static CheatMatch? MatchKnownBrand(string name)

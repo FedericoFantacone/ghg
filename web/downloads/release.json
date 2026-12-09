@@ -1,8 +1,8 @@
 {
-    "version": "1.0.32",
-    "publishedAt": "2026-12-08T23:44:03.277Z",
-    "sha256": "2f95c38008187bd25927b69ec2294fa5914ff0b3ec25567ea6c6f58b7d91220a",
-    "notes": "Cliente 1.0.32: corrige el falso positivo de importaciones IAT con OpenGL. Solo se reportan hooks que apuntan a memoria privada.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.32/GHG-AntiCheat.exe",
-    "size": 61701895
+    "version": "1.0.33",
+    "publishedAt": "2026-12-09T02:41:35.920Z",
+    "sha256": "f03d9af3fbe9bdb98a8dcc753fb044ecfe3d0f9e206a3138b93f5643f27f22c0",
+    "notes": "Cliente 1.0.33: corrige falsos positivos de procesos con 'resolver', 'phantom' o 'predator' dentro del nombre.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.33/GHG-AntiCheat.exe",
+    "size": 61701902
 }

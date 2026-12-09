@@ -570,7 +570,8 @@ internal static class Program
         foreach (var name in new[]
                  {
                      "revolver.dll", "evolution.dll", "client.dll", "next_engine_mini.dll", "steam_api.dll",
-                     "WCChromeNativeMessagingHost.exe", "ScreenClippingHost.exe", "mighost.exe"
+                     "WCChromeNativeMessagingHost.exe", "ScreenClippingHost.exe", "mighost.exe",
+                     "rsDNSResolver.exe", "DNSResolver.exe", "PredatorSense.exe"
                  })
         {
             Check(CheatSignatures.Match(name) is null,
@@ -581,6 +582,9 @@ internal static class Program
         Check(CheatSignatures.Match("ghost.dll")?.Token == "ghost",
             "ghost.dll se sigue detectando como cheat.",
             "ghost.dll ya no se detecta.");
+        Check(CheatSignatures.Match("resolver.dll")?.Token == "resolver",
+            "resolver.dll se sigue detectando como cheat.",
+            "resolver.dll ya no se detecta.");
 
         Check(ModuleInspector.IsTrustedVendorPath(@"C:\Program Files\AVG\Antivirus\x86\ashook.dll"),
             "ashook.dll dentro de AVG se reconoce como componente de seguridad.",
