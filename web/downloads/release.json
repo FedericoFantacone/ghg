@@ -1,8 +1,8 @@
 {
-    "version": "1.0.34",
-    "publishedAt": "2026-12-09T15:46:04.277Z",
-    "sha256": "7b0eba5e81d250874424930e03634600c89928ba2b2bbcef8d7860441aec4d2c",
-    "notes": "Cliente 1.0.34: menos consumo. Escaneo liviano cada 20 s, profundo cada 3 min y escaneo de PC solo sin juego. No reescribe config.cfg y cachea hashes.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.34/GHG-AntiCheat.exe",
-    "size": 61704193
+    "version": "1.0.35",
+    "publishedAt": "2026-12-09T15:53:48.969Z",
+    "sha256": "b4610da229fc02815ddade5a90aeb20baad7143736a53c5e3c11003340fd9393",
+    "notes": "Cliente 1.0.35: bajo consumo con seguridad reforzada. Escaneo liviano cada 15 s, profundo cada 90 s y escaneo profundo inmediato ante hallazgos nuevos.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.35/GHG-AntiCheat.exe",
+    "size": 61704271
 }

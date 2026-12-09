@@ -46,11 +46,12 @@ Web ◄── API ◄─────────────────┘
 
 ### Ritmo de análisis del cliente
 
-- Escaneo liviano: cada 20 s con el juego abierto; cada 60 s si no hay juego.
-- Escaneo profundo (memoria, integridad, drivers): cada 3 min.
+- Escaneo liviano: cada 15 s con el juego abierto; cada 60 s si no hay juego.
+- Escaneo profundo (memoria, integridad, drivers): cada 90 s.
+- Ante un hallazgo nuevo de proceso o módulo, el siguiente escaneo se vuelve profundo de inmediato para confirmarlo.
 - Escaneo de archivos/registro del PC: cada 30 min y solo cuando el juego está cerrado.
 - La verificación de `config.cfg` no se reescribe si ya está presente.
-- Los hashes de archivos se reutilizan si el tamaño y la fecha no cambiaron (rehash completo cada 10 min).
+- Los hashes de archivos se reutilizan si el tamaño y la fecha no cambiaron (rehash completo cada 5 min).
 
 ---
 

@@ -42,6 +42,7 @@ public sealed class MonitoringService : IDisposable
     private MemoryScanResult? _memoryResult;
     private FileIntegrityResult? _integrityResult;
     private int _deepScanPid;
+    private bool _forceDeepNext;
     private int _verificationBlockedPid;
     private DateTimeOffset _lastDeepScan = DateTimeOffset.MinValue;
     private DateTimeOffset _lastScan = DateTimeOffset.MinValue;
@@ -299,11 +300,13 @@ public sealed class MonitoringService : IDisposable
 
             var deepDue = game.Found &&
                           (forceDeep ||
+                           _forceDeepNext ||
                            _deepScanPid != game.Pid ||
                            now - _lastDeepScan >= TimeSpan.FromSeconds(_settings.DeepScanIntervalSeconds));
 
             if (game.Found && deepDue)
             {
+                _forceDeepNext = false;
                 var allowBaseline = processResult.Suspicious.Count == 0 &&
                                     moduleResult.Findings.All(f => f.Level < SecurityLevel.Suspicious);
                 _memoryResult = _memoryInspector.Scan(game, moduleResult.Modules);
@@ -326,6 +329,7 @@ public sealed class MonitoringService : IDisposable
                 _driverResult = null;
                 _configFindings = new List<Finding>();
                 _deepScanPid = 0;
+                _forceDeepNext = false;
             }
 
             var injection = EvaluateInjection(game, moduleResult.GhgModuleLoaded);
@@ -376,7 +380,10 @@ public sealed class MonitoringService : IDisposable
 
             var assessment = _securityEngine.Evaluate(findings);
 
-            EmitFindingEvents(assessment);
+            // Si aparece un hallazgo nuevo, el próximo escaneo liviano se
+            // convierte en profundo para confirmarlo lo antes posible.
+            if (EmitFindingEvents(assessment) && game.Found)
+                _forceDeepNext = true;
 
             var snapshot = new ScanSnapshot
             {
@@ -747,7 +754,7 @@ public sealed class MonitoringService : IDisposable
         };
     }
 
-    private void EmitFindingEvents(SecurityAssessment assessment)
+    private bool EmitFindingEvents(SecurityAssessment assessment)
     {
         var currentKeys = new HashSet<string>(
             assessment.Findings
@@ -755,10 +762,14 @@ public sealed class MonitoringService : IDisposable
                 .Select(f => $"{f.Code}|{f.Detail}"),
             StringComparer.OrdinalIgnoreCase);
 
+        var hasNewFinding = false;
+
         foreach (var finding in assessment.Findings.Where(f => f.Level > SecurityLevel.Clean))
         {
             var key = $"{finding.Code}|{finding.Detail}";
             if (_activeFindingKeys.Contains(key)) continue;
+
+            hasNewFinding = true;
 
             EmitEvent(new DetectionEvent
             {
@@ -777,6 +788,8 @@ public sealed class MonitoringService : IDisposable
 
         _activeFindingKeys.Clear();
         foreach (var key in currentKeys) _activeFindingKeys.Add(key);
+
+        return hasNewFinding;
     }
 
     private List<DetectionEvent> RecentEvents()

@@ -12,8 +12,8 @@ public sealed class AppSettings
     public string UpdateManifestUrl { get; set; } = "https://api.granhermanogaming.com/api/v1/version/latest";
     public string WebsiteUrl { get; set; } = "https://granhermanogaming.com";
     public string DiscordUrl { get; set; } = string.Empty;
-    public int ScanIntervalSeconds { get; set; } = 20;
-    public int DeepScanIntervalSeconds { get; set; } = 180;
+    public int ScanIntervalSeconds { get; set; } = 15;
+    public int DeepScanIntervalSeconds { get; set; } = 90;
     public int HeartbeatIntervalSeconds { get; set; } = 60;
     public bool ReportingEnabled { get; set; } = true;
     public bool InjectionEnabled { get; set; } = true;

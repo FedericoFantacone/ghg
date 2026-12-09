@@ -32,7 +32,7 @@ public sealed class FileIntegrityService
     private static readonly string[] AllowedClientDlls = { "client.dll", "gameui.dll" };
     private static readonly string[] AllowedServerDlls = { "mp.dll" };
 
-    private static readonly TimeSpan FullHashInterval = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan FullHashInterval = TimeSpan.FromMinutes(5);
 
     private readonly object _lock = new();
     private readonly string _baselineFile;
