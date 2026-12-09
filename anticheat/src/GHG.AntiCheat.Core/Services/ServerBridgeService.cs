@@ -264,6 +264,19 @@ public sealed class ServerBridgeService
         {
             var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
 
+            // Si la verificación ya está completa no se reescribe el archivo.
+            // Antes se guardaba config.cfg en cada escaneo (cada 8 s) y eso
+            // generaba I/O innecesario y microtirones durante la partida.
+            var hasMarker = lines.Any(l => l.Contains(Marker, StringComparison.Ordinal));
+            var hasSetInfo = lines.Any(l =>
+                l.Contains("setinfo \"ghg\"", StringComparison.OrdinalIgnoreCase));
+
+            if (hasMarker && hasSetInfo)
+            {
+                if (!WrittenPaths.Contains(path)) WrittenPaths.Add(path);
+                return true;
+            }
+
             lines.RemoveAll(IsOurs);
             lines.Add(Marker);
             lines.Add(ConfigLine);

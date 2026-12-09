@@ -539,6 +539,13 @@ internal static class Program
             "El cfg escribe el cvar de verificacion.",
             "El cfg no escribe el cvar esperado.");
 
+        var lastWrite = File.GetLastWriteTimeUtc(cfgPath);
+        Thread.Sleep(1100);
+        Check(bridge.EnsureVerificationFile(game) &&
+              File.GetLastWriteTimeUtc(cfgPath) == lastWrite,
+            "No se reescribe config.cfg si la verificacion ya esta presente.",
+            "Se reescribio config.cfg sin necesidad.");
+
         bridge.RemoveVerificationFile();
         Check(!File.ReadAllLines(Path.Combine(modDir, "config.cfg")).Any(l => l.Contains("setinfo \"ghg\"")),
             "La app elimina el cfg al cerrar.",

@@ -44,6 +44,14 @@ Web ◄── API ◄─────────────────┘
 5. La web lee la API y muestra todo en vivo.
 6. Al terminar un mix, Mix Log guarda el resultado y abre el resumen en el juego.
 
+### Ritmo de análisis del cliente
+
+- Escaneo liviano: cada 20 s con el juego abierto; cada 60 s si no hay juego.
+- Escaneo profundo (memoria, integridad, drivers): cada 3 min.
+- Escaneo de archivos/registro del PC: cada 30 min y solo cuando el juego está cerrado.
+- La verificación de `config.cfg` no se reescribe si ya está presente.
+- Los hashes de archivos se reutilizan si el tamaño y la fecha no cambiaron (rehash completo cada 10 min).
+
 ---
 
 ## 4. Sitio web

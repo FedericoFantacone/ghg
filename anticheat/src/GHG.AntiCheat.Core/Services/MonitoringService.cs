@@ -45,6 +45,9 @@ public sealed class MonitoringService : IDisposable
     private int _verificationBlockedPid;
     private DateTimeOffset _lastDeepScan = DateTimeOffset.MinValue;
     private DateTimeOffset _lastScan = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastVerificationCheck = DateTimeOffset.MinValue;
+    private int _verificationPid;
+    private DateTimeOffset _monitoringStartedAt = DateTimeOffset.MinValue;
     private DateTimeOffset _lastHeartbeat = DateTimeOffset.MinValue;
     private DateTimeOffset _lastQueueFlush = DateTimeOffset.MinValue;
     private DateTimeOffset _lastUpdateCheck = DateTimeOffset.MinValue;
@@ -100,6 +103,7 @@ public sealed class MonitoringService : IDisposable
         if (_disposed || IsRunning) return;
 
         _cts = new CancellationTokenSource();
+        _monitoringStartedAt = DateTimeOffset.Now;
         SetState(MonitorState.Starting);
 
         if (_settings.ServerPluginIntegrationEnabled)
@@ -199,7 +203,13 @@ public sealed class MonitoringService : IDisposable
             {
                 var now = DateTimeOffset.Now;
 
-                if (now - _lastScan >= scanInterval)
+                // Sin juego abierto no hace falta escanear tan seguido. Con el
+                // juego abierto se mantiene un chequeo liviano más frecuente.
+                var idleInterval = TimeSpan.FromSeconds(
+                    Math.Max(_settings.ScanIntervalSeconds * 2, 45));
+                var effectiveInterval = _lastSnapshot.Game.Found ? scanInterval : idleInterval;
+
+                if (now - _lastScan >= effectiveInterval)
                 {
                     var deep = now - _lastDeepScan >= TimeSpan.FromSeconds(_settings.DeepScanIntervalSeconds);
                     await ScanAsync(deep, token).ConfigureAwait(false);
@@ -241,16 +251,21 @@ public sealed class MonitoringService : IDisposable
         {
             var now = DateTimeOffset.Now;
             _lastScan = now;
-            UpdatePcCheatScan(now);
 
             var game = _gameDetector.Detect();
             var previousGame = _lastSnapshot.Game;
 
+            UpdatePcCheatScan(now, game.Found);
+
             if (_settings.ServerPluginIntegrationEnabled &&
                 game.Found &&
-                game.Pid != _verificationBlockedPid)
+                game.Pid != _verificationBlockedPid &&
+                (game.Pid != _verificationPid ||
+                 now - _lastVerificationCheck >= TimeSpan.FromMinutes(3)))
             {
                 _serverBridge.EnsureVerificationFile(game);
+                _verificationPid = game.Pid;
+                _lastVerificationCheck = now;
             }
 
             if (game.Found && (!previousGame.Found || previousGame.Pid != game.Pid))
@@ -266,6 +281,7 @@ public sealed class MonitoringService : IDisposable
             {
                 EmitEvent(DetectionEvent.Info("game", "Counter-Strike se cerró"));
                 _verificationBlockedPid = 0;
+                _verificationPid = 0;
 
                 // Al cerrar el CS, dejar el anticheat en OFF: borrar la setinfo.
                 if (_settings.ServerPluginIntegrationEnabled)
@@ -420,9 +436,17 @@ public sealed class MonitoringService : IDisposable
         }
     }
 
-    private void UpdatePcCheatScan(DateTimeOffset now)
+    private void UpdatePcCheatScan(DateTimeOffset now, bool gameFound)
     {
         if (!_settings.PcCheatScanEnabled || _pcCheatScanRunning)
+            return;
+
+        // El escaneo de archivos/prefetch/registro es pesado: se posterga
+        // mientras haya una partida abierta y durante los primeros minutos
+        // para no competir con el arranque del juego.
+        if (gameFound) return;
+        if (_monitoringStartedAt != DateTimeOffset.MinValue &&
+            now - _monitoringStartedAt < TimeSpan.FromMinutes(2))
             return;
 
         var interval = TimeSpan.FromMinutes(_settings.PcCheatScanIntervalMinutes);
@@ -607,7 +631,7 @@ public sealed class MonitoringService : IDisposable
         var now = DateTimeOffset.Now;
         var changed = !string.Equals(signature, _lastReportedSignature, StringComparison.Ordinal);
         var due = _lastReportAttempt == DateTimeOffset.MinValue ||
-                  now - _lastReportAttempt >= TimeSpan.FromMinutes(2);
+                  now - _lastReportAttempt >= TimeSpan.FromMinutes(5);
 
         if (!changed && !due) return;
 

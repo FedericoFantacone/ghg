@@ -32,10 +32,15 @@ public sealed class FileIntegrityService
     private static readonly string[] AllowedClientDlls = { "client.dll", "gameui.dll" };
     private static readonly string[] AllowedServerDlls = { "mp.dll" };
 
+    private static readonly TimeSpan FullHashInterval = TimeSpan.FromMinutes(10);
+
     private readonly object _lock = new();
     private readonly string _baselineFile;
+    private readonly Dictionary<string, HashCacheEntry> _hashCache =
+        new(StringComparer.OrdinalIgnoreCase);
     private BaselineFile _baseline = new();
     private bool _loaded;
+    private DateTimeOffset _lastFullHash = DateTimeOffset.MinValue;
 
     public FileIntegrityService(string? baselineFile = null)
     {
@@ -53,6 +58,13 @@ public sealed class FileIntegrityService
 
         EnsureBaselineLoaded();
         var key = NormalizePath(installDirectory);
+
+        // Rehash completo cada 10 minutos; entre medio se reutiliza el hash si
+        // el tamaño y la fecha de modificación no cambiaron. Esto evita leer
+        // decenas de MB del disco en cada escaneo profundo.
+        var fullHashDue = _lastFullHash == DateTimeOffset.MinValue ||
+                          DateTimeOffset.Now - _lastFullHash >= FullHashInterval;
+        if (fullHashDue) _lastFullHash = DateTimeOffset.Now;
 
         Dictionary<string, string>? reference = null;
         var bundled = LoadBundledManifest();
@@ -116,7 +128,7 @@ public sealed class FileIntegrityService
 
             try
             {
-                var hash = ComputeHash(path);
+                var hash = GetHash(path, fullHashDue);
                 result.CheckedFiles++;
 
                 if (!string.Equals(hash, reference[relative], StringComparison.OrdinalIgnoreCase))
@@ -154,7 +166,9 @@ public sealed class FileIntegrityService
 
             try
             {
-                entry.Files[relative.Replace('/', Path.DirectorySeparatorChar)] = ComputeHash(path);
+                var hash = ComputeHash(path);
+                entry.Files[relative.Replace('/', Path.DirectorySeparatorChar)] = hash;
+                CacheHash(path, hash);
             }
             catch (Exception ex)
             {
@@ -240,6 +254,42 @@ public sealed class FileIntegrityService
 
 
 
+    private string GetHash(string path, bool fullHashDue)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (!fullHashDue &&
+                _hashCache.TryGetValue(path, out var cached) &&
+                cached.Length == info.Length &&
+                cached.LastWriteUtc == info.LastWriteTimeUtc)
+            {
+                return cached.Hash;
+            }
+
+            var hash = ComputeHash(path);
+            _hashCache[path] = new HashCacheEntry(info.Length, info.LastWriteTimeUtc, hash);
+            return hash;
+        }
+        catch
+        {
+            return ComputeHash(path);
+        }
+    }
+
+    private void CacheHash(string path, string hash)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            _hashCache[path] = new HashCacheEntry(info.Length, info.LastWriteTimeUtc, hash);
+        }
+        catch
+        {
+            // Sin caché: se recalculará en el próximo escaneo.
+        }
+    }
+
     private static string ComputeHash(string path)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1 << 20);
@@ -321,4 +371,6 @@ public sealed class FileIntegrityService
         public string? Reference { get; set; }
         public Dictionary<string, string> Files { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
+
+    private readonly record struct HashCacheEntry(long Length, DateTime LastWriteUtc, string Hash);
 }

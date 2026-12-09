@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\build-native.ps1
 
 Salida: `src/GHG.AntiCheat/native/GHGClient.dll` (x86).
 
-La DLL no modifica el juego: escribe un latido en `%LOCALAPPDATA%\GHGAntiCheat\data\native-heartbeat.txt` y exporta funciones de diagnóstico. El cliente la extrae desde sus recursos a `cache/native/` la primera vez.
+La DLL no modifica el juego: escribe un latido cada 30 s en `%LOCALAPPDATA%\GHGAntiCheat\data\native-heartbeat.txt` y exporta funciones de diagnóstico. El cliente la extrae desde sus recursos a `cache/native/` la primera vez.
 
 ## Estructura
 

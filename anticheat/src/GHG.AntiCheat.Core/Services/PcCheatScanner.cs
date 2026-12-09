@@ -58,12 +58,39 @@ public sealed class PcCheatScanner
         ScanRegistry(findings, seen);
         token.ThrowIfCancellationRequested();
 
-        var roots = DriveInfo.GetDrives()
-            .Where(drive => drive.DriveType == DriveType.Fixed && drive.IsReady)
-            .Select(drive => drive.RootDirectory.FullName);
-        ScanFiles(roots, findings, seen, token);
+        // Escaneo liviano: solo carpetas donde suelen aparecer los cheats
+        // descargados. Recorrer todas las unidades cada 30 minutos generaba
+        // un pico de CPU y disco innecesario.
+        ScanFiles(GetQuickScanRoots(), findings, seen, token, maxDepth: 4);
 
         return findings;
+    }
+
+    private static IEnumerable<string> GetQuickScanRoots()
+    {
+        var roots = new List<string>();
+        var user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        void Add(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return;
+            try
+            {
+                if (Directory.Exists(path)) roots.Add(Path.GetFullPath(path));
+            }
+            catch
+            {
+                // Ruta inválida o inaccesible.
+            }
+        }
+
+        Add(Path.Combine(user, "Desktop"));
+        Add(Path.Combine(user, "Downloads"));
+        Add(Path.Combine(user, "Documents"));
+        Add(Path.Combine(local, "Temp"));
+
+        return roots.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public List<Finding> ScanRegistryOnly()
@@ -79,7 +106,7 @@ public sealed class PcCheatScanner
     {
         var findings = new List<Finding>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        ScanFiles(roots, findings, seen, token);
+        ScanFiles(roots, findings, seen, token, maxDepth: 8);
         return findings;
     }
 
@@ -314,21 +341,14 @@ public sealed class PcCheatScanner
         IEnumerable<string> roots,
         List<Finding> findings,
         HashSet<string> seen,
-        CancellationToken token)
+        CancellationToken token,
+        int maxDepth)
     {
-        var options = new EnumerationOptions
-        {
-            RecurseSubdirectories = true,
-            IgnoreInaccessible = true,
-            AttributesToSkip = FileAttributes.ReparsePoint,
-            ReturnSpecialDirectories = false,
-        };
-
         foreach (var root in roots)
         {
             try
             {
-                foreach (var file in Directory.EnumerateFiles(root, "*", options))
+                foreach (var file in EnumerateFiles(root, maxDepth))
                 {
                     token.ThrowIfCancellationRequested();
                     if (findings.Count >= MaxFindings) return;
@@ -371,6 +391,44 @@ public sealed class PcCheatScanner
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 AppLogger.Warn("pc-scan", $"No se pudo recorrer {root}", ex);
+            }
+        }
+    }
+
+    private static IEnumerable<string> EnumerateFiles(string root, int maxDepth)
+    {
+        var pending = new Queue<(string Directory, int Depth)>();
+        pending.Enqueue((root, 0));
+
+        while (pending.Count > 0)
+        {
+            var (directory, depth) = pending.Dequeue();
+
+            IEnumerable<string> files;
+            try { files = Directory.EnumerateFiles(directory); }
+            catch { continue; }
+
+            foreach (var file in files) yield return file;
+
+            if (depth >= maxDepth) continue;
+
+            IEnumerable<string> subdirectories;
+            try { subdirectories = Directory.EnumerateDirectories(directory); }
+            catch { continue; }
+
+            foreach (var subdirectory in subdirectories)
+            {
+                try
+                {
+                    if ((File.GetAttributes(subdirectory) & FileAttributes.ReparsePoint) != 0)
+                        continue;
+                }
+                catch
+                {
+                    continue;
+                }
+
+                pending.Enqueue((subdirectory, depth + 1));
             }
         }
     }

@@ -445,8 +445,8 @@ public sealed class MemoryInspector
             var stopwatch = Stopwatch.StartNew();
             var iterations = 0;
 
-            while (address.ToInt64() < MaxUserAddress && iterations++ < 250_000 &&
-                   stopwatch.ElapsedMilliseconds < 2500)
+            while (address.ToInt64() < MaxUserAddress && iterations++ < 150_000 &&
+                   stopwatch.ElapsedMilliseconds < 1500)
             {
                 var querySize = new IntPtr(System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.MEMORY_BASIC_INFORMATION>());
                 var queried = NativeMethods.VirtualQueryEx(process, address, out var info, querySize);
@@ -655,7 +655,7 @@ public sealed class MemoryInspector
                         (m.FilePath!.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
                          m.FilePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
             .Where(m => !m.IsSystemModule && m.Reason != "Overlay conocido")
-            .Where(m => !RuntimePatched.Contains(m.Name))
+            .Where(m => !m.IsGhgModule && !RuntimePatched.Contains(m.Name))
             // Solo el núcleo del juego y módulos externos. Los componentes
             // No-Steam/NextClient se parchean solos y no son señal.
             .Where(m => IsCriticalCodeModule(m.Name) || (!m.IsGameModule && !m.IsSteamModule))

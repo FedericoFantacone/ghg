@@ -14,7 +14,7 @@
 #include <stdio.h>
 
 #define GHG_VERSION "1.0.0"
-#define HEARTBEAT_INTERVAL_MS 5000
+#define HEARTBEAT_INTERVAL_MS 30000
 
 static volatile LONG g_pings = 0;
 static HMODULE g_self = NULL;

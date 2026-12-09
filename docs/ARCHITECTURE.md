@@ -105,7 +105,7 @@ Un solo hallazgo `DETECTED` alcanza para que el veredicto global sea `DETECTED`,
 `GHGClient.dll` (compilada con Zig, x86):
 
 - no modifica el juego;
-- crea un hilo que escribe `%LOCALAPPDATA%\GHGAntiCheat\data\native-heartbeat.txt` cada 5 s;
+- crea un hilo que escribe `%LOCALAPPDATA%\GHGAntiCheat\data\native-heartbeat.txt` cada 30 s;
 - exporta `GHG_GetVersion`, `GHG_IsLoaded`, `GHG_Ping` y `GHG_GameBase`.
 
 `ModuleInspector` considera cargado el módulo si aparece `GHGClient.dll` entre los módulos de `hl.exe`. La inyección está desactivada por defecto para Steam (`allowSteamInjection: false`) por el riesgo de VAC.

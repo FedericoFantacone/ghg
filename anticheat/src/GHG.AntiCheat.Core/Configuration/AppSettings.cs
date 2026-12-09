@@ -12,9 +12,9 @@ public sealed class AppSettings
     public string UpdateManifestUrl { get; set; } = "https://api.granhermanogaming.com/api/v1/version/latest";
     public string WebsiteUrl { get; set; } = "https://granhermanogaming.com";
     public string DiscordUrl { get; set; } = string.Empty;
-    public int ScanIntervalSeconds { get; set; } = 8;
-    public int DeepScanIntervalSeconds { get; set; } = 60;
-    public int HeartbeatIntervalSeconds { get; set; } = 30;
+    public int ScanIntervalSeconds { get; set; } = 20;
+    public int DeepScanIntervalSeconds { get; set; } = 180;
+    public int HeartbeatIntervalSeconds { get; set; } = 60;
     public bool ReportingEnabled { get; set; } = true;
     public bool InjectionEnabled { get; set; } = true;
     public bool AllowSteamInjection { get; set; } = false;
@@ -24,7 +24,7 @@ public sealed class AppSettings
     public bool ServerPluginIntegrationEnabled { get; set; } = true;
     public bool ProcessDetectionEnabled { get; set; } = true;
     public bool PcCheatScanEnabled { get; set; } = true;
-    public int PcCheatScanIntervalMinutes { get; set; } = 10;
+    public int PcCheatScanIntervalMinutes { get; set; } = 30;
     public bool LaunchMonitorEnabled { get; set; } = false;
     public bool TerminateCheatProcesses { get; set; } = false;
     public string[] AllowedProcesses { get; set; } =
@@ -57,11 +57,11 @@ public sealed class AppSettings
             // Invalid or missing configuration falls back to safe defaults.
         }
 
-        settings.ScanIntervalSeconds = Math.Clamp(settings.ScanIntervalSeconds, 3, 300);
-        settings.DeepScanIntervalSeconds = Math.Clamp(settings.DeepScanIntervalSeconds, 15, 3600);
-        settings.HeartbeatIntervalSeconds = Math.Clamp(settings.HeartbeatIntervalSeconds, 10, 600);
+        settings.ScanIntervalSeconds = Math.Clamp(settings.ScanIntervalSeconds, 5, 300);
+        settings.DeepScanIntervalSeconds = Math.Clamp(settings.DeepScanIntervalSeconds, 30, 3600);
+        settings.HeartbeatIntervalSeconds = Math.Clamp(settings.HeartbeatIntervalSeconds, 15, 600);
         settings.MaxEvents = Math.Clamp(settings.MaxEvents, 20, 1000);
-        settings.PcCheatScanIntervalMinutes = Math.Clamp(settings.PcCheatScanIntervalMinutes, 1, 1440);
+        settings.PcCheatScanIntervalMinutes = Math.Clamp(settings.PcCheatScanIntervalMinutes, 5, 1440);
 
         if (string.IsNullOrWhiteSpace(settings.NativeDllName))
             settings.NativeDllName = "GHGClient.dll";

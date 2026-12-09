@@ -20,23 +20,56 @@ public static class NativeBootstrap
                 var directory = Path.Combine(AppPaths.Cache, "native");
                 var destination = Path.Combine(directory, fileName);
 
-                if (File.Exists(destination) && new FileInfo(destination).Length > 0)
-                    return destination;
-
                 using var stream = EmbeddedAssets.Open(fileName);
-                if (stream is null) return null;
+                if (stream is null)
+                {
+                    return File.Exists(destination) && new FileInfo(destination).Length > 0
+                        ? destination
+                        : null;
+                }
+
+                using var buffer = new MemoryStream();
+                stream.CopyTo(buffer);
+                var embedded = buffer.ToArray();
+
+                if (File.Exists(destination))
+                {
+                    try
+                    {
+                        var existing = File.ReadAllBytes(destination);
+                        if (existing.AsSpan().SequenceEqual(embedded))
+                            return destination;
+                    }
+                    catch
+                    {
+                        // Si no se puede leer, se intenta reemplazar igual.
+                    }
+                }
 
                 Directory.CreateDirectory(directory);
                 var temp = destination + ".tmp";
 
                 using (var target = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
-                    stream.CopyTo(target);
+                    target.Write(embedded, 0, embedded.Length);
                 }
 
-                File.Move(temp, destination, true);
-                AppLogger.Info("native", $"Módulo nativo extraído en {destination}");
-                return destination;
+                try
+                {
+                    File.Move(temp, destination, true);
+                    AppLogger.Info("native", $"Módulo nativo actualizado en {destination}");
+                    return destination;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // La DLL puede estar cargada por el juego en este momento.
+                    // Se conserva la existente y se reintenta en el próximo inicio.
+                    try { File.Delete(temp); } catch { /* best effort */ }
+                    AppLogger.Warn("native", "No se pudo actualizar el módulo nativo (¿juego abierto?)", ex);
+                    return File.Exists(destination) && new FileInfo(destination).Length > 0
+                        ? destination
+                        : null;
+                }
             }
             catch (Exception ex)
             {
