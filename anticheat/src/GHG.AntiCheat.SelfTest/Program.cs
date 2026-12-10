@@ -546,6 +546,25 @@ internal static class Program
             "No se reescribe config.cfg si la verificacion ya esta presente.",
             "Se reescribio config.cfg sin necesidad.");
 
+        File.SetAttributes(cfgPath, File.GetAttributes(cfgPath) | FileAttributes.ReadOnly);
+        Check(bridge.EnsureVerificationFile(game),
+            "Se puede escribir la verificacion aunque config.cfg sea de solo lectura.",
+            "No se pudo escribir con config.cfg de solo lectura.");
+        Check((File.GetAttributes(cfgPath) & FileAttributes.ReadOnly) == 0,
+            "Se quita el modo lectura mientras el anticheat esta activo.",
+            "El modo lectura sigue activo.");
+
+        bridge.RemoveVerificationFile();
+        Check((File.GetAttributes(cfgPath) & FileAttributes.ReadOnly) != 0,
+            "Al cerrar, se restaura el modo lectura de config.cfg.",
+            "No se restauro el modo lectura.");
+        Check(!File.ReadAllText(cfgPath).Contains("setinfo \"ghg\""),
+            "La verificacion se elimina aunque el archivo fuera de solo lectura.",
+            "La verificacion quedo en config.cfg.");
+
+        // Limpiar el atributo para poder borrar la carpeta temporal.
+        File.SetAttributes(cfgPath, File.GetAttributes(cfgPath) & ~FileAttributes.ReadOnly);
+
         bridge.RemoveVerificationFile();
         Check(!File.ReadAllLines(Path.Combine(modDir, "config.cfg")).Any(l => l.Contains("setinfo \"ghg\"")),
             "La app elimina el cfg al cerrar.",

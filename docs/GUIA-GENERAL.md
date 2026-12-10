@@ -51,6 +51,7 @@ Web ◄── API ◄─────────────────┘
 - Ante un hallazgo nuevo de proceso o módulo, el siguiente escaneo se vuelve profundo de inmediato para confirmarlo.
 - Escaneo de archivos/registro del PC: cada 30 min y solo cuando el juego está cerrado.
 - La verificación de `config.cfg` no se reescribe si ya está presente.
+- Si `config.cfg` está en modo lectura, el cliente lo quita temporalmente para escribir la verificación y lo restaura al cerrar.
 - Los hashes de archivos se reutilizan si el tamaño y la fecha no cambiaron (rehash completo cada 5 min).
 
 ---

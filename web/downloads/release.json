@@ -1,8 +1,8 @@
 {
-    "version": "1.0.35",
-    "publishedAt": "2026-12-09T15:53:48.969Z",
-    "sha256": "b4610da229fc02815ddade5a90aeb20baad7143736a53c5e3c11003340fd9393",
-    "notes": "Cliente 1.0.35: bajo consumo con seguridad reforzada. Escaneo liviano cada 15 s, profundo cada 90 s y escaneo profundo inmediato ante hallazgos nuevos.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.35/GHG-AntiCheat.exe",
-    "size": 61704271
+    "version": "1.0.36",
+    "publishedAt": "2026-12-10T16:36:08.312Z",
+    "sha256": "4c9b584ac6d2ee41353d3374b255eec87b2faff91ef9acf196c89cbfa62a5a9b",
+    "notes": "Cliente 1.0.36: quita temporalmente el modo lectura de config.cfg para escribir la verificación y lo restaura al cerrar el anticheat.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.36/GHG-AntiCheat.exe",
+    "size": 61704530
 }

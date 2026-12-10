@@ -10,6 +10,7 @@ public sealed class ServerBridgeService
     public const string Marker = "// GHG AntiCheat - verificacion de presencia";
 
     private static readonly List<string> WrittenPaths = new();
+    private static readonly HashSet<string> ReadOnlyPaths = new(StringComparer.OrdinalIgnoreCase);
     private static readonly string RememberFile = Path.Combine(AppPaths.Data, "server-bridge.path");
 
     public bool EnsureVerificationFile(GameInfo game)
@@ -151,6 +152,11 @@ public sealed class ServerBridgeService
             try
             {
                 if (!File.Exists(path)) continue;
+
+                // Si el archivo volvió a quedar en modo lectura, se habilita
+                // solo para poder quitar la verificación; al final se restaura.
+                EnsureWritable(path);
+
                 var lines = File.ReadAllLines(path).ToList();
                 if (!lines.Any(IsOurs)) continue;
 
@@ -165,6 +171,7 @@ public sealed class ServerBridgeService
         }
 
         WrittenPaths.Clear();
+        RestoreReadOnly();
     }
 
     public void CloseGame()
@@ -262,6 +269,9 @@ public sealed class ServerBridgeService
     {
         try
         {
+            if (File.Exists(path))
+                EnsureWritable(path);
+
             var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
 
             // Si la verificación ya está completa no se reescribe el archivo.
@@ -295,6 +305,58 @@ public sealed class ServerBridgeService
 
     private static bool IsOurs(string line) =>
         line.Contains(Marker) || line.Contains("setinfo \"ghg\"", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Quita temporalmente el atributo de solo lectura para poder escribir la
+    /// verificación. El estado original se restaura al cerrar el anticheat.
+    /// </summary>
+    private static void EnsureWritable(string path)
+    {
+        try
+        {
+            var attributes = File.GetAttributes(path);
+            if ((attributes & FileAttributes.ReadOnly) == 0)
+                return;
+
+            File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+            ReadOnlyPaths.Add(path);
+            AppLogger.Info("server-plugin", $"Modo lectura quitado temporalmente: {path}");
+        }
+        catch (Exception ex)
+        {
+            AppLogger.Warn("server-plugin", $"No se pudo quitar el modo lectura de {path}", ex);
+        }
+    }
+
+    private static void RestoreReadOnly()
+    {
+        if (ReadOnlyPaths.Count == 0) return;
+
+        foreach (var path in ReadOnlyPaths.ToList())
+        {
+            try
+            {
+                if (!File.Exists(path))
+                {
+                    ReadOnlyPaths.Remove(path);
+                    continue;
+                }
+
+                var attributes = File.GetAttributes(path);
+                if ((attributes & FileAttributes.ReadOnly) == 0)
+                {
+                    File.SetAttributes(path, attributes | FileAttributes.ReadOnly);
+                    AppLogger.Info("server-plugin", $"Modo lectura restaurado: {path}");
+                }
+
+                ReadOnlyPaths.Remove(path);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("server-plugin", $"No se pudo restaurar el modo lectura de {path}", ex);
+            }
+        }
+    }
 
     private static void Remember(string path)
     {
