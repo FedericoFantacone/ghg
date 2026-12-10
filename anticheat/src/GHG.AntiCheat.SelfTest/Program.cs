@@ -539,10 +539,10 @@ internal static class Program
             "El cfg escribe el cvar de verificacion.",
             "El cfg no escribe el cvar esperado.");
 
-        var lastWrite = File.GetLastWriteTimeUtc(cfgPath);
-        Thread.Sleep(1100);
+        var knownWrite = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(cfgPath, knownWrite);
         Check(bridge.EnsureVerificationFile(game) &&
-              File.GetLastWriteTimeUtc(cfgPath) == lastWrite,
+              File.GetLastWriteTimeUtc(cfgPath) == knownWrite,
             "No se reescribe config.cfg si la verificacion ya esta presente.",
             "Se reescribio config.cfg sin necesidad.");
 
@@ -629,6 +629,11 @@ internal static class Program
             Check(true, "El detector de Counter-Strike se ejecutó correctamente.",
                 "El detector lanzó una excepción.");
             Console.WriteLine($"  Juego:          {(game.Found ? $"{game.ProcessName}.exe (PID {game.Pid})" : "no detectado")}");
+
+            var fastGame = GameDetector.DetectProcessFast();
+            Check(fastGame.Found == game.Found && (!game.Found || fastGame.Pid == game.Pid),
+                "El detector rápido coincide con el detector completo.",
+                $"Rápido: {fastGame.Found}/{fastGame.Pid} · completo: {game.Found}/{game.Pid}.");
             if (game.Found)
             {
                 Console.WriteLine($"  Instalación:    {game.InstallationText}");

@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.36` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.36, 61.704.530 bytes |
-| SHA-256 cliente 1.0.36 | `4C9B584AC6D2EE41353D3374B255EEC87B2FAFF91EF9ACF196C89CBFA62A5A9B` |
+| Release actual | `v1.0.37` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.37, 61.704.991 bytes |
+| SHA-256 cliente 1.0.37 | `5E84781993F8B7DD9FCC4A6473CE8CC2141E9EF12DFA0283C243B636781425D9` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -335,9 +335,9 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.36.0
-61.704.530 bytes
-SHA-256 4C9B584AC6D2EE41353D3374B255EEC87B2FAFF91EF9ACF196C89CBFA62A5A9B
+versión 1.0.37.0
+61.704.991 bytes
+SHA-256 5E84781993F8B7DD9FCC4A6473CE8CC2141E9EF12DFA0283C243B636781425D9
 ```
 
 Publicado en GitHub (`v1.0.19`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.19.
@@ -389,7 +389,7 @@ Interfaz 1.0.17: la ventana usa una **imagen de fondo** con el mismo estilo de l
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.36; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.37; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
 - Release en GitHub: `v1.0.19` con asset `GHG-AntiCheat.exe` (61.691.495 bytes).
 - Script de publicación: `scripts/release.ps1`.
@@ -402,7 +402,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.36 `
+  -Version 1.0.37 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -552,7 +552,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.36 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.37 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -613,6 +613,7 @@ WHERE id = 5;
 - Cliente 1.0.35: mantiene el bajo consumo y refuerza la seguridad en partida. Escaneo liviano cada 15 s con juego abierto (60 s inactivo), escaneo profundo cada 90 s y **escaneo profundo inmediato ante cualquier hallazgo nuevo** de proceso o módulo. Rehash completo de integridad cada 5 min; entre medio se usa el hash si tamaño y fecha no cambiaron. En pruebas: ~1,8 % de CPU con el juego abierto.
 - Backend (2026-12-10): filtra en la ingesta los falsos positivos que aún envían clientes viejos. Los módulos firmados dentro de carpetas de antivirus (`Program Files`/`ProgramData`), el IAT de OpenGL/DDRAW en clientes anteriores a 1.0.32 y `rsDNSResolver` en clientes anteriores a 1.0.33 se ignoran: el reporte queda CLEAN y no se crea detección. Se eliminó la detección falsa de `aswhook.dll` (AVG) reportada por un cliente 1.0.30.
 - Cliente 1.0.36: si `config.cfg` está en modo lectura, se quita el atributo temporalmente para escribir la verificación y se restaura automáticamente al cerrar el anticheat o al cerrar CS.
+- Cliente 1.0.37: vigilante liviano con Toolhelp que revisa cada 1 s si el proceso del juego apareció o desapareció. Al abrir CS dispara un escaneo profundo inmediato (aviso ON + minimizado en ~1-2 s); al cerrarlo dispara un escaneo liviano inmediato y muestra RESTART REQUIRED sin esperar al intervalo normal.
 
 ## 16. Documentos relacionados
 

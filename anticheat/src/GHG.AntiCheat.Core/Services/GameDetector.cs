@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using GHG.AntiCheat.Core.Infrastructure;
 using GHG.AntiCheat.Core.Models;
 
@@ -68,6 +69,60 @@ public sealed class GameDetector
         }
 
         return new GameInfo { Found = false, DetectedAt = DateTimeOffset.Now };
+    }
+
+    /// <summary>
+    /// Chequeo liviano para el vigilante: usa una sola instantánea de procesos
+    /// (Toolhelp) y devuelve si hay un proceso del juego y su PID. No resuelve
+    /// ruta, versión ni instalación; eso lo hace Detect() en el escaneo real.
+    /// </summary>
+    public static (bool Found, int Pid, string Name) DetectProcessFast()
+    {
+        var snapshot = NativeMethods.CreateToolhelp32Snapshot(
+            NativeMethods.TH32CS_SNAPPROCESS, 0);
+
+        if (snapshot == IntPtr.Zero || snapshot == new IntPtr(-1))
+            return (false, 0, string.Empty);
+
+        try
+        {
+            var entry = new NativeMethods.PROCESSENTRY32
+            {
+                dwSize = (uint)Marshal.SizeOf<NativeMethods.PROCESSENTRY32>()
+            };
+
+            if (!NativeMethods.Process32First(snapshot, ref entry))
+                return (false, 0, string.Empty);
+
+            var bestRank = int.MaxValue;
+            var bestPid = 0;
+            var bestName = string.Empty;
+
+            do
+            {
+                var name = Path.GetFileNameWithoutExtension(entry.szExeFile);
+                if (string.IsNullOrWhiteSpace(name)) continue;
+
+                var rank = Array.FindIndex(
+                    GameProcessNames,
+                    candidate => string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase));
+
+                if (rank < 0 || rank >= bestRank) continue;
+
+                bestRank = rank;
+                bestPid = (int)entry.th32ProcessID;
+                bestName = name;
+            }
+            while (NativeMethods.Process32Next(snapshot, ref entry));
+
+            return bestPid > 0
+                ? (true, bestPid, bestName)
+                : (false, 0, string.Empty);
+        }
+        finally
+        {
+            NativeMethods.CloseHandle(snapshot);
+        }
     }
 
     private static GameInfo BuildGameInfo(int pid, string processName, string executablePath)

@@ -46,6 +46,7 @@ Web ◄── API ◄─────────────────┘
 
 ### Ritmo de análisis del cliente
 
+- Detección de apertura/cierre de CS: vigilante liviano cada 1 s; al abrir se dispara un escaneo profundo inmediato y al cerrar uno liviano inmediato.
 - Escaneo liviano: cada 15 s con el juego abierto; cada 60 s si no hay juego.
 - Escaneo profundo (memoria, integridad, drivers): cada 90 s.
 - Ante un hallazgo nuevo de proceso o módulo, el siguiente escaneo se vuelve profundo de inmediato para confirmarlo.

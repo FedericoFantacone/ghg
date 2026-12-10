@@ -46,6 +46,8 @@ public sealed class MonitoringService : IDisposable
     private int _verificationBlockedPid;
     private DateTimeOffset _lastDeepScan = DateTimeOffset.MinValue;
     private DateTimeOffset _lastScan = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastGameWatch = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastGameChangeScan = DateTimeOffset.MinValue;
     private DateTimeOffset _lastVerificationCheck = DateTimeOffset.MinValue;
     private int _verificationPid;
     private DateTimeOffset _monitoringStartedAt = DateTimeOffset.MinValue;
@@ -214,6 +216,32 @@ public sealed class MonitoringService : IDisposable
                 {
                     var deep = now - _lastDeepScan >= TimeSpan.FromSeconds(_settings.DeepScanIntervalSeconds);
                     await ScanAsync(deep, token).ConfigureAwait(false);
+                }
+
+                // Vigilante liviano: abre/cierra CS y reacciona en ~1 s sin
+                // esperar al intervalo normal de escaneo.
+                var watchNow = DateTimeOffset.Now;
+                if (watchNow - _lastGameWatch >= TimeSpan.FromSeconds(1))
+                {
+                    _lastGameWatch = watchNow;
+
+                    var fast = GameDetector.DetectProcessFast();
+                    var lastGame = _lastSnapshot.Game;
+                    var changed = fast.Found != lastGame.Found ||
+                                  (fast.Found && lastGame.Found && fast.Pid != lastGame.Pid);
+
+                    if (changed && watchNow - _lastGameChangeScan >= TimeSpan.FromSeconds(3))
+                    {
+                        _lastGameChangeScan = watchNow;
+
+                        if (fast.Found)
+                        {
+                            _lastDeepScan = DateTimeOffset.MinValue;
+                            _forceDeepNext = true;
+                        }
+
+                        await ScanAsync(forceDeep: fast.Found, token).ConfigureAwait(false);
+                    }
                 }
 
                 if (now - _lastHeartbeat >= heartbeatInterval)

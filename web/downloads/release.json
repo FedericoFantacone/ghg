@@ -1,8 +1,8 @@
 {
-    "version": "1.0.36",
-    "publishedAt": "2026-12-10T16:36:08.312Z",
-    "sha256": "4c9b584ac6d2ee41353d3374b255eec87b2faff91ef9acf196c89cbfa62a5a9b",
-    "notes": "Cliente 1.0.36: quita temporalmente el modo lectura de config.cfg para escribir la verificación y lo restaura al cerrar el anticheat.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.36/GHG-AntiCheat.exe",
-    "size": 61704530
+    "version": "1.0.37",
+    "publishedAt": "2026-12-10T16:59:12.604Z",
+    "sha256": "5e84781993f8b7dd9fcc4a6473ce8cc2141e9ef12dfa0283c243b636781425d9",
+    "notes": "Cliente 1.0.37: detecta apertura y cierre de CS en ~1 segundo con un vigilante liviano. El aviso ON y el RESTART REQUIRED aparecen mucho más rápido.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.37/GHG-AntiCheat.exe",
+    "size": 61704991
 }
