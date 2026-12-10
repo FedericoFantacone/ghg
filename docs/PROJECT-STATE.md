@@ -611,6 +611,7 @@ WHERE id = 5;
 - Cliente 1.0.33: corrige el falso positivo de `rsDNSResolver.exe` (ReasonLabs DNS). Los fragmentos `resolver`, `phantom` y `predator` ahora solo coinciden como palabra completa, no dentro de otro nombre. Se limpiaron de D1 las detecciones históricas falsas (AVG, OpenGL, DDRAW, resolver) y se corrigieron los reportes/clientes afectados a CLEAN.
 - Cliente 1.0.34: reduce el consumo. `config.cfg` no se reescribe si la verificación ya está, los hashes se cachean por tamaño/fecha, el escaneo de memoria tiene un tope de 1,5 s, el escaneo de PC corre cada 30 min y solo sin juego, y el latido de la DLL nativa pasa de 5 s a 30 s.
 - Cliente 1.0.35: mantiene el bajo consumo y refuerza la seguridad en partida. Escaneo liviano cada 15 s con juego abierto (60 s inactivo), escaneo profundo cada 90 s y **escaneo profundo inmediato ante cualquier hallazgo nuevo** de proceso o módulo. Rehash completo de integridad cada 5 min; entre medio se usa el hash si tamaño y fecha no cambiaron. En pruebas: ~1,8 % de CPU con el juego abierto.
+- Backend (2026-12-10): filtra en la ingesta los falsos positivos que aún envían clientes viejos. Los módulos firmados dentro de carpetas de antivirus (`Program Files`/`ProgramData`), el IAT de OpenGL/DDRAW en clientes anteriores a 1.0.32 y `rsDNSResolver` en clientes anteriores a 1.0.33 se ignoran: el reporte queda CLEAN y no se crea detección. Se eliminó la detección falsa de `aswhook.dll` (AVG) reportada por un cliente 1.0.30.
 
 ## 16. Documentos relacionados
 

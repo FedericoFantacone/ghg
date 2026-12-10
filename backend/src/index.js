@@ -27,6 +27,15 @@ const MAX_EVENTS = 80;
 const LEVELS = new Set(["CLEAN", "WARNING", "SUSPICIOUS", "DETECTED"]);
 const SEVERITIES = new Set(["INFO", "WARNING", "SUSPICIOUS", "CRITICAL"]);
 
+// Hooks firmados de antivirus que se inyectan legítimamente en todos los
+// procesos. Clientes viejos (anteriores a 1.0.31) los reportaban como cheat.
+const AV_PATH_FRAGMENTS = [
+  "\\avg\\", "\\avast\\", "\\avast software\\", "\\avira\\", "\\bitdefender\\",
+  "\\eset\\", "\\kaspersky", "\\malwarebytes\\", "\\mcafee\\", "\\norton\\",
+  "\\symantec\\", "\\sophos\\", "\\trend micro\\", "\\g data\\", "\\f-secure\\",
+  "\\crowdstrike\\", "\\sentinelone\\", "\\panda security\\", "\\webroot\\", "\\comodo\\",
+];
+
 const SERVER_LABELS = {
   "45.235.98.64:27015": "MIX 1 · RECOIL",
   "45.235.99.18:27043": "MIX 2 · NO RECOIL",
@@ -1177,6 +1186,41 @@ async function receiveReport(request, env) {
   const now = new Date().toISOString();
   const country = request.cf?.country ? String(request.cf.country).slice(0, 2) : null;
 
+  const highConfidenceCodes = new Set([
+    "MEM_MANUAL_MAP",
+    "MEM_IAT_HOOK",
+    "MEM_DEBUGGER",
+    "MEM_HW_BREAKPOINT",
+    "MEM_UNBACKED_THREAD",
+  ]);
+
+  // Clientes viejos pueden seguir enviando falsos positivos que ya fueron
+  // corregidos en versiones nuevas (antivirus, IAT de OpenGL, resolver).
+  // Se descartan antes de clasificar el reporte para no ensuciar DETECTADOS.
+  const filteredFindings = report.findings.filter(
+    (finding) => !isKnownFalsePositive(finding, report.clientVersion)
+  );
+
+  const processFinding =
+    filteredFindings.find(
+      (finding) => finding.code.startsWith("PROC_") && finding.level !== "INFO"
+    ) ?? null;
+
+  const detectedFinding =
+    filteredFindings.find((finding) => finding.level === "DETECTED") ??
+    filteredFindings.find(
+      (finding) => finding.level === "SUSPICIOUS" && highConfidenceCodes.has(finding.code)
+    ) ??
+    processFinding ??
+    null;
+
+  const effectiveStatus =
+    report.status === "DETECTED" && detectedFinding === null ? "CLEAN" : report.status;
+  const effectiveScore =
+    effectiveStatus === "CLEAN" && report.status === "DETECTED" ? 100 : report.score;
+  const effectiveSummary =
+    effectiveStatus !== report.status ? "Falso positivo ignorado" : report.summary;
+
   const inserted = await env.DB.prepare(
     `INSERT INTO reports (
         install_id, machine_hash, steam_id, received_at, client_version,
@@ -1190,9 +1234,9 @@ async function receiveReport(request, env) {
       report.steamId,
       now,
       report.clientVersion,
-      report.status,
-      report.score,
-      report.summary,
+      effectiveStatus,
+      effectiveScore,
+      effectiveSummary,
       report.game.found ? 1 : 0,
       report.game.pid,
       report.game.process,
@@ -1208,29 +1252,8 @@ async function receiveReport(request, env) {
   const reportId = inserted.meta.last_row_id;
   const statements = [];
 
-  const highConfidenceCodes = new Set([
-    "MEM_MANUAL_MAP",
-    "MEM_IAT_HOOK",
-    "MEM_DEBUGGER",
-    "MEM_HW_BREAKPOINT",
-    "MEM_UNBACKED_THREAD",
-  ]);
-
-  const processFinding =
-    report.findings.find(
-      (finding) => finding.code.startsWith("PROC_") && finding.level !== "INFO"
-    ) ?? null;
-
-  const detectedFinding =
-    report.findings.find((finding) => finding.level === "DETECTED") ??
-    report.findings.find(
-      (finding) => finding.level === "SUSPICIOUS" && highConfidenceCodes.has(finding.code)
-    ) ??
-    processFinding ??
-    null;
-
-  if (report.status === "DETECTED" || detectedFinding) {
-    const primary = detectedFinding ?? report.findings[0] ?? null;
+  if (effectiveStatus === "DETECTED" || detectedFinding) {
+    const primary = detectedFinding ?? filteredFindings[0] ?? null;
     const dedupeCode = primary?.code ?? "__unknown__";
     const dedupeWindowStart = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
 
@@ -1261,13 +1284,13 @@ async function receiveReport(request, env) {
           report.game.path,
           report.game.installation,
           report.clientVersion,
-          report.status,
-          report.score,
-          report.summary,
+          effectiveStatus,
+          effectiveScore,
+          effectiveSummary,
           primary?.code ?? null,
           primary?.title ?? null,
           primary?.detail ?? null,
-          JSON.stringify(report.findings).slice(0, 8000),
+          JSON.stringify(filteredFindings).slice(0, 8000),
           country
         )
       );
@@ -1817,6 +1840,65 @@ function normalizeLevel(value, fallback = "CLEAN") {
   if (typeof value !== "string") return fallback;
   const level = value.toUpperCase();
   return LEVELS.has(level) ? level : fallback;
+}
+
+function isKnownFalsePositive(finding, clientVersion) {
+  const code = String(finding?.code ?? "").toUpperCase();
+  const detail = String(finding?.detail ?? "").toLowerCase();
+
+  // Módulos de antivirus dentro de Program Files / ProgramData.
+  if (code.startsWith("MODULE_")) {
+    const inSystemFolder =
+      detail.includes("\\program files") || detail.includes("\\programdata\\");
+    if (inSystemFolder && AV_PATH_FRAGMENTS.some((fragment) => detail.includes(fragment))) {
+      return true;
+    }
+  }
+
+  // OpenGL/DDRAW: falso positivo corregido en el cliente 1.0.32.
+  if (code === "MEM_IAT_HOOK" && versionLessThan(clientVersion, "1.0.32")) {
+    if (
+      detail.includes("hw.dll -> opengl32.dll") ||
+      detail.includes("sw.dll -> ddraw.dll")
+    ) {
+      return true;
+    }
+  }
+
+  // rsDNSResolver: falso positivo corregido en el cliente 1.0.33.
+  if (code.startsWith("PROC_") && versionLessThan(clientVersion, "1.0.33")) {
+    if (
+      detail.includes("rsdnsresolver.exe") ||
+      detail.includes("\\reasonlabs\\dns\\")
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function versionLessThan(version, target) {
+  const left = String(version ?? "")
+    .split(/[^0-9]+/)
+    .filter(Boolean)
+    .map(Number);
+  const right = String(target ?? "")
+    .split(/[^0-9]+/)
+    .filter(Boolean)
+    .map(Number);
+
+  if (left.length === 0) return false;
+
+  const length = Math.max(left.length, right.length);
+  for (let index = 0; index < length; index += 1) {
+    const a = left[index] ?? 0;
+    const b = right[index] ?? 0;
+    if (a < b) return true;
+    if (a > b) return false;
+  }
+
+  return false;
 }
 
 function normalizeSeverity(value) {
