@@ -56,6 +56,8 @@ Web ◄── API ◄─────────────────┘
 - Los hashes de archivos se reutilizan si el tamaño y la fecha no cambiaron (rehash completo cada 5 min).
 - Un `OPENGL32.dll` cargado desde la carpeta del juego se marca como proxy/hack OpenGL (patrón conocido de cheats CS 1.6), exista o no el archivo en disco.
 - Se ignora el IAT de `vgui.dll` hacia `Steam.dll` de los emuladores No-Steam (falso positivo conocido); el resto de hooks IAT se siguen reportando.
+- Las instalaciones de CS/No-Steam en ubicaciones arbitrarias se detectan al iniciar (registro, historial de ejecución, bibliotecas Steam y recorrido acotado de carpetas comunes) para escribir el `setinfo` antes de abrir el juego.
+- Si hay una versión nueva del anticheat y el estado sería CLEAN, el panel muestra **UPDATE REQUIRED** en ámbar con la versión disponible en lugar de CLEAN.
 
 ---
 

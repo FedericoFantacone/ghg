@@ -30,6 +30,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private SecurityLevel _securityLevel;
     private string _securityLevelText = "—";
+    private string _assessmentLevelText = "—";
+    private string _baseSecuritySummary = "Esperando el primer escaneo";
     private int _securityScore;
     private string _securitySummary = "Esperando el primer escaneo";
     private string _lastScanText = "—";
@@ -83,6 +85,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private double _downloadProgress;
 
     private bool _updateAvailable;
+    private bool _updateRequired;
     private string _updateVersionText = "—";
     private string _updateStatusText = "Buscando actualizaciones…";
     private string? _updateNotes;
@@ -517,6 +520,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (SetProperty(ref _updateAvailable, value))
                 (InstallUpdateCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         }
+    }
+
+    public bool UpdateRequired
+    {
+        get => _updateRequired;
+        private set => SetProperty(ref _updateRequired, value);
     }
 
     public string UpdateVersionText
@@ -1042,6 +1051,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void ApplySnapshot(ScanSnapshot snapshot)
     {
         SecurityLevel = snapshot.Assessment.Level;
+        _assessmentLevelText = snapshot.Assessment.LevelText;
+        _baseSecuritySummary = snapshot.Assessment.Summary;
         SecurityLevelText = snapshot.Assessment.LevelText;
         SecurityScore = snapshot.Assessment.Score;
         SecuritySummary = snapshot.Assessment.Summary;
@@ -1078,9 +1089,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnlineStatusText = SessionEnded
             ? "REINICIAR ANTICHEAT"
             : IsGameOnline ? "ONLINE" : "ESPERANDO CS 1.6";
-        SecuritySummary = SessionEnded
-            ? "Sesión finalizada · reiniciá el anticheat"
-            : snapshot.Assessment.Summary;
 
         PlayerNameText = snapshot.Game.Found
             ? (string.IsNullOrWhiteSpace(snapshot.Game.PlayerName) ? "—" : snapshot.Game.PlayerName!)
@@ -1158,8 +1166,37 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             UpdateStatusText = $"Nueva versión v{snapshot.UpdateVersion} disponible";
         }
 
+        UpdateSecurityPresentation();
+
         if (snapshot.Timestamp == default)
             StatusMessage = "Esperando datos del motor de escaneo";
+    }
+
+    private void UpdateSecurityPresentation()
+    {
+        if (SessionEnded)
+        {
+            UpdateRequired = false;
+            SecuritySummary = "Sesión finalizada · reiniciá el anticheat";
+            return;
+        }
+
+        var updateRequired = UpdateAvailable && SecurityLevel == SecurityLevel.Clean;
+        UpdateRequired = updateRequired;
+
+        if (updateRequired)
+        {
+            SecurityLevelText = "UPDATE REQUIRED";
+            var version = string.IsNullOrWhiteSpace(UpdateVersionText) || UpdateVersionText == "—"
+                ? string.Empty
+                : $" {UpdateVersionText}";
+            SecuritySummary = $"Actualización necesaria · nueva versión{version} disponible";
+        }
+        else
+        {
+            SecurityLevelText = _assessmentLevelText;
+            SecuritySummary = _baseSecuritySummary;
+        }
     }
 
     private void ApplyUpdateResult(UpdateCheckResult result)
@@ -1181,6 +1218,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             UpdateNotes = null;
         }
 
+        UpdateSecurityPresentation();
         (InstallUpdateCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
     }
 

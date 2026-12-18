@@ -253,7 +253,7 @@ public sealed class MonitoringService : IDisposable
                     await _reportClient.FlushQueueAsync(token).ConfigureAwait(false);
                 }
 
-                if (DateTimeOffset.Now - _lastUpdateCheck >= TimeSpan.FromHours(6))
+                if (DateTimeOffset.Now - _lastUpdateCheck >= TimeSpan.FromHours(1))
                     await CheckForUpdatesAsync().ConfigureAwait(false);
 
                 await Task.Delay(1000, token).ConfigureAwait(false);

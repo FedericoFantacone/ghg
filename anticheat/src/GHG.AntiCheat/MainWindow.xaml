@@ -490,6 +490,11 @@
                           <Setter Property="Text" Value="{Binding SecurityLevelText}" />
                           <Setter Property="Foreground" Value="{Binding SecurityLevel, Converter={StaticResource SecurityBrush}}" />
                           <Style.Triggers>
+                            <DataTrigger Binding="{Binding UpdateRequired}" Value="True">
+                              <Setter Property="Text" Value="UPDATE REQUIRED" />
+                              <Setter Property="FontSize" Value="26" />
+                              <Setter Property="Foreground" Value="{StaticResource AmberBrush}" />
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding SessionEnded}" Value="True">
                               <Setter Property="Text" Value="RESTART REQUIRED" />
                               <Setter Property="FontSize" Value="26" />
