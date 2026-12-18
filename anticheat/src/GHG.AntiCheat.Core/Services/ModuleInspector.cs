@@ -25,7 +25,7 @@ public sealed class ModuleInspector
         "mssmp3.asi", "mssvoice.asi", "mssmp3asii.dll", "avifil32.dll",
         "next_engine_mini.dll", "next_lib.dll", "nitro_api2.dll",
         "chromehtml.dll", "libcef.dll", "sdl2.dll", "demoplayer.dll",
-        "binkawin.asi", "hl.exe", "cstrike.exe", "hltv.exe",
+        "binkawin.asi", "hl.exe", "cstrike.exe", "hltv.exe", "cs.exe",
         "d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d11.dll", "dxgi.dll",
         "opengl32.dll", "dinput8.dll", "dsound.dll", "winmm.dll",
         "version.dll", "winhttp.dll", "wininet.dll", "bass.dll", "bass2d.dll", "sdl.dll",
@@ -252,6 +252,15 @@ public sealed class ModuleInspector
 
         if (module.IsGameModule)
         {
+            // Un opengl32.dll en la raíz del juego no es el de Windows: es el
+            // patrón clásico de proxy/hack OpenGL para CS 1.6 (wallhack/ESP).
+            if (IsLocalOpenGlProxy(entry.szModule))
+            {
+                module.Level = SecurityLevel.Suspicious;
+                module.Reason = "OPENGL32.dll cargada desde la carpeta del juego (posible proxy/hack OpenGL)";
+                return module;
+            }
+
             if (isKnownGame || module.IsSteamModule)
             {
                 module.Level = SecurityLevel.Clean;
@@ -297,6 +306,9 @@ public sealed class ModuleInspector
             : "DLL externa cargada en el juego sin ser componente del juego";
         return module;
     }
+
+    public static bool IsLocalOpenGlProxy(string name) =>
+        string.Equals(name, "opengl32.dll", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Comprueba si el archivo está dentro de la carpeta de un antivirus conocido.

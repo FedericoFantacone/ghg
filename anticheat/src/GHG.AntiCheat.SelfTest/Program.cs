@@ -618,6 +618,13 @@ internal static class Program
         Check(!ModuleInspector.IsTrustedVendorPath(@"C:\Users\Public\ashook.dll"),
             "Una DLL fuera de Program Files no se reconoce como antivirus.",
             "Se confió en una ruta no válida.");
+
+        Check(ModuleInspector.IsLocalOpenGlProxy("OPENGL32.dll"),
+            "Un opengl32.dll local en el juego se reconoce como posible proxy OpenGL.",
+            "No se reconoció el opengl32.dll local.");
+        Check(!ModuleInspector.IsLocalOpenGlProxy("client.dll"),
+            "client.dll no se confunde con un proxy OpenGL.",
+            "client.dll se marcó como proxy OpenGL.");
     }
 
     private static void TestLiveSystem()    {
