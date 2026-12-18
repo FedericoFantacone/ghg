@@ -55,6 +55,7 @@ Web ◄── API ◄─────────────────┘
 - Si `config.cfg` está en modo lectura, el cliente lo quita temporalmente para escribir la verificación y lo restaura al cerrar.
 - Los hashes de archivos se reutilizan si el tamaño y la fecha no cambiaron (rehash completo cada 5 min).
 - Un `OPENGL32.dll` cargado desde la carpeta del juego se marca como proxy/hack OpenGL (patrón conocido de cheats CS 1.6), exista o no el archivo en disco.
+- Se ignora el IAT de `vgui.dll` hacia `Steam.dll` de los emuladores No-Steam (falso positivo conocido); el resto de hooks IAT se siguen reportando.
 
 ---
 

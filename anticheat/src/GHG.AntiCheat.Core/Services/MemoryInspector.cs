@@ -61,6 +61,10 @@ public sealed class MemoryInspector
         "gameui.dll", "mp.dll", "vgui.dll", "vgui2.dll"
     };
 
+    public static bool IsKnownSteamEmulatorIat(string moduleName, string importedModule) =>
+        string.Equals(moduleName, "vgui.dll", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(importedModule, "Steam.dll", StringComparison.OrdinalIgnoreCase);
+
     public MemoryScanResult Scan(GameInfo game, IReadOnlyList<ModuleSnapshot> modules)
     {
         var result = new MemoryScanResult();
@@ -585,6 +589,13 @@ public sealed class MemoryInspector
             if (firstThunk == 0) continue;
 
             var importedModule = ReadAscii(process, module.BaseAddress + nameRva, 64) ?? "?";
+
+            // En clientes No-Steam, vgui.dll suele importar una tabla completa
+            // de stubs de un emulador Steam.dll (direcciones bajas y contiguas
+            // que no pertenecen a un módulo PE normal). No es un cheat.
+            if (IsKnownSteamEmulatorIat(module.Name, importedModule))
+                continue;
+
             var iatAddress = module.BaseAddress + firstThunk;
 
             for (var index = 0; index < 4096 && scannedEntries < 12000; index += 256)

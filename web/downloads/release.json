@@ -1,8 +1,8 @@
 {
-    "version": "1.0.38",
-    "publishedAt": "2026-12-18T00:03:07.095Z",
-    "sha256": "05956dd97567bce107afe274a25e4419f7b87d353cf7601e29158cd356e77c2a",
-    "notes": "Cliente 1.0.38: detecta OPENGL32.dll local en la carpeta del juego aunque el archivo exista (proxy/hack OpenGL) y reconoce cs.exe como ejecutable del juego.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.38/GHG-AntiCheat.exe",
-    "size": 61705058
+    "version": "1.0.39",
+    "publishedAt": "2026-12-18T00:19:51.921Z",
+    "sha256": "7d924b898644b76c328321ebfed912dbe3748b3d6cfd6d90653289133f98bc3c",
+    "notes": "Cliente 1.0.39: ignora el IAT de vgui.dll hacia Steam.dll de emuladores No-Steam (falso positivo) y limpia esa detección.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.39/GHG-AntiCheat.exe",
+    "size": 61705171
 }

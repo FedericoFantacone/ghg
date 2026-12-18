@@ -625,6 +625,14 @@ internal static class Program
         Check(!ModuleInspector.IsLocalOpenGlProxy("client.dll"),
             "client.dll no se confunde con un proxy OpenGL.",
             "client.dll se marcó como proxy OpenGL.");
+
+        Check(MemoryInspector.IsKnownSteamEmulatorIat("vgui.dll", "Steam.dll"),
+            "El IAT de vgui.dll hacia Steam.dll en No-Steam se reconoce como emulador.",
+            "No se reconoció el IAT de vgui.dll hacia Steam.dll.");
+        Check(!MemoryInspector.IsKnownSteamEmulatorIat("client.dll", "Steam.dll") &&
+              !MemoryInspector.IsKnownSteamEmulatorIat("vgui.dll", "kernel32.dll"),
+            "Otros IAT no se confunden con el emulador Steam de No-Steam.",
+            "Se ignoró un IAT no relacionado con el emulador Steam.");
     }
 
     private static void TestLiveSystem()    {

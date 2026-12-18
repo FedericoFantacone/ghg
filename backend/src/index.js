@@ -1855,6 +1855,14 @@ function isKnownFalsePositive(finding, clientVersion) {
     }
   }
 
+  // No-Steam: vgui.dll importa la tabla completa de stubs del emulador
+  // Steam.dll. Si todas las entradas son de ese tipo, no es un hook de cheat.
+  if (code === "MEM_IAT_HOOK") {
+    const arrows = (detail.match(/ -> /g) ?? []).length;
+    const steamStubs = (detail.match(/vgui\.dll -> steam\.dll/g) ?? []).length;
+    if (arrows > 0 && arrows === steamStubs) return true;
+  }
+
   // OpenGL/DDRAW: falso positivo corregido en el cliente 1.0.32.
   if (code === "MEM_IAT_HOOK" && versionLessThan(clientVersion, "1.0.32")) {
     if (
