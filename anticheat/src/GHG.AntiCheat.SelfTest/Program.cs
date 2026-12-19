@@ -26,6 +26,7 @@ internal static class Program
 
         TestEnvironment();
         TestInstallationDetection();
+        TestGsClientCompatibility();
         TestPcCheatScanner();
         TestUpdaterCleanup();
         TestSecurityEngine();
@@ -96,6 +97,60 @@ internal static class Program
         Check(library == InstallationKind.Steam,
             "Una biblioteca de Steam en otra unidad se detecta como Steam.",
             $"Se detectó: {library}.");
+    }
+
+    private static void TestGsClientCompatibility()
+    {
+        Section("Compatibilidad GSClient 1.6");
+
+        var root = Path.Combine(Path.GetTempPath(), "ghg-gsclient-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "cstrike"));
+        File.WriteAllText(Path.Combine(root, "cstrike", "config.cfg"), "hud_fastswitch \"1\"\n");
+        foreach (var file in new[] { "appcore.dll", "apprun.dll", "client_s.dll", "engine.dll", "hl.exe" })
+            File.WriteAllBytes(Path.Combine(root, file), Array.Empty<byte>());
+
+        Check(GameDetector.IsGsClientInstall(root),
+            "La carpeta con appcore/apprun se reconoce como GSClient 1.6.",
+            "No se reconoció la instalación GSClient.");
+
+        var normal = Path.Combine(root, "normal");
+        Directory.CreateDirectory(normal);
+        File.WriteAllBytes(Path.Combine(normal, "hl.exe"), Array.Empty<byte>());
+        Check(!GameDetector.IsGsClientInstall(normal) && !GameDetector.IsGsClientInstall(null),
+            "Una carpeta sin marcadores GSClient no se confunde con GSClient.",
+            "Se marcó una carpeta común como GSClient.");
+
+        Check(ModuleInspector.IsGsClientComponent("client_s.dll") &&
+              ModuleInspector.IsGsClientComponent("libavcodec-57.dll") &&
+              !ModuleInspector.IsGsClientComponent("opengl32.dll") &&
+              !ModuleInspector.IsGsClientComponent("cheat.dll"),
+            "Solo las DLLs propias de GSClient se reconocen como componentes GSClient.",
+            "La lista de componentes GSClient no coincide.");
+        Check(ModuleInspector.IsLocalOpenGlProxy("OPENGL32.dll"),
+            "El proxy OpenGL local sigue sujeto a revisión incluso en GSClient.",
+            "El proxy OpenGL local dejó de marcarse.");
+
+        Check(ServerBridgeService.LooksLikeGamePath(@"C:\Games\GSClient 1.6\cs.exe"),
+            "La ruta de GSClient se reconoce como instalación de CS.",
+            "La ruta de GSClient no se reconoce como juego.");
+        Check(ServerBridgeService.LooksLikeGamePath(@"C:\Games\Counter-Strike 1.6\cstrike.exe"),
+            "Las rutas clásicas siguen reconociéndose como CS.",
+            "Se perdió el reconocimiento de rutas clásicas.");
+
+        var bridge = new ServerBridgeService();
+        var game = new GameInfo { Found = true, InstallDirectory = root, ProcessName = "hl", IsGsClient = true };
+        var cfg = Path.Combine(root, "cstrike", "config.cfg");
+        Check(bridge.EnsureVerificationFile(game) &&
+              File.ReadAllText(cfg).Contains("setinfo \"ghg\" \"1\""),
+            "El setinfo de verificación se escribe en el config.cfg de GSClient.",
+            "No se escribió el setinfo en el config.cfg de GSClient.");
+
+        bridge.RemoveVerificationFile();
+        Check(!File.ReadAllText(cfg).Contains("setinfo \"ghg\""),
+            "El setinfo se limpia del config.cfg de GSClient al cerrar.",
+            "Quedó el setinfo en el config.cfg de GSClient.");
+
+        try { Directory.Delete(root, true); } catch { /* best effort */ }
     }
 
     private static void TestPcCheatScanner()

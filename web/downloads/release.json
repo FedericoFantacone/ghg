@@ -1,8 +1,8 @@
 {
-    "version": "1.0.41",
-    "publishedAt": "2026-12-19T05:10:12.164Z",
-    "sha256": "70dc58f0758e4c66045485130b6bc3fab85b6d03d30dda5e667b413c448d78c2",
-    "notes": "Cliente 1.0.41: excepción puntual para el proceso EasyCheatDetector (solo ese nombre exacto). Ya no se marca como cheat; el backend también ignora ese falso positivo de clientes viejos.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.41/GHG-AntiCheat.exe",
-    "size": 61708300
+    "version": "1.0.42",
+    "publishedAt": "2026-12-19T23:29:35.504Z",
+    "sha256": "93dc493e446b59297cedfb4b3ce38bc89ff37690a3c66773414e1df21178cb06",
+    "notes": "Cliente 1.0.42: compatibilidad con GSClient 1.6. Se reconocen las DLLs propias de GSClient (AppCore/AppRun, client_s.dll, engine.dll, video.dll, crashhandler, codecs y runtime) como componentes legitimas del cliente cuando la instalacion se identifica como GSClient; ya no generan avisos internos. Se mantiene la deteccion del proxy OPENGL32.dll local y de DLLs desconocidas. La inyeccion nativa de GHGClient.dll y el setinfo del servidor fueron verificados en GSClient 1.6; se amplia la deteccion de rutas GSClient para el puente del servidor.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.42/GHG-AntiCheat.exe",
+    "size": 61708926
 }

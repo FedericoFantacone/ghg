@@ -150,6 +150,7 @@ public sealed class GameDetector
 
         info.InstallDirectory = ResolveInstallDirectory(executablePath);
         info.InstallationKind = DetectInstallation(executablePath);
+        info.IsGsClient = IsGsClientInstall(info.InstallDirectory);
         info.PlayerName = ReadPlayerName(info.InstallDirectory);
 
         if (info.InstallationKind == InstallationKind.Steam)
@@ -205,6 +206,58 @@ public sealed class GameDetector
             return Directory.GetParent(directory)?.FullName ?? directory;
 
         return directory;
+    }
+
+    /// <summary>
+    /// GSClient 1.6 es un cliente No-Steam que conserva el hl.exe de Valve pero
+    /// reemplaza el motor y el cliente por DLLs propias (AppCore/AppRun, client_s.dll,
+    /// engine.dll, video.dll, etc.) y trae su propio actualizador.
+    /// </summary>
+    internal static bool IsGsClientInstall(string? installDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(installDirectory)) return false;
+
+        try
+        {
+            var directory = installDirectory!;
+            var appcore = Path.Combine(directory, "appcore.dll");
+            var apprun = Path.Combine(directory, "apprun.dll");
+            var clientS = Path.Combine(directory, "client_s.dll");
+            var engine = Path.Combine(directory, "engine.dll");
+
+            if (!File.Exists(appcore))
+            {
+                // Algunas variantes solo dejan AppRun en la raíz.
+                return File.Exists(apprun) && HasGsClientVersionInfo(apprun);
+            }
+
+            if (HasGsClientVersionInfo(appcore)) return true;
+            if (File.Exists(apprun) && HasGsClientVersionInfo(apprun)) return true;
+
+            // Respaldo si el archivo perdió sus recursos de versión: la firma
+            // de nombres que trae GSClient (appcore + apprun o client_s + engine).
+            return File.Exists(apprun) || (File.Exists(clientS) && File.Exists(engine));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool HasGsClientVersionInfo(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return false;
+            var info = FileVersionInfo.GetVersionInfo(path);
+            return (info.ProductName?.Contains("GSCLIENT", StringComparison.OrdinalIgnoreCase) == true) ||
+                   (info.CompanyName?.Contains("GSCLIENT", StringComparison.OrdinalIgnoreCase) == true) ||
+                   (info.FileDescription?.Contains("AppCore", StringComparison.OrdinalIgnoreCase) == true);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public static InstallationKind DetectInstallation(string executablePath)

@@ -11,6 +11,7 @@ public sealed class GameInfo
     public string? ProductVersion { get; set; }
     public string? CompanyName { get; set; }
     public InstallationKind InstallationKind { get; set; } = InstallationKind.Unknown;
+    public bool IsGsClient { get; set; }
     public string? SteamId64 { get; set; }
     public string? SteamAccountId { get; set; }
     public string? PlayerName { get; set; }

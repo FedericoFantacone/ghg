@@ -301,7 +301,7 @@ public sealed class MonitoringService : IDisposable
             {
                 EmitEvent(DetectionEvent.Info("game",
                     $"Counter-Strike detectado: {game.ProcessName}.exe (PID {game.Pid})",
-                    $"{game.InstallationText} · {game.ExecutablePath}"));
+                    $"{(game.IsGsClient ? "No-Steam (GSClient 1.6)" : game.InstallationText)} · {game.ExecutablePath}"));
                 _lastDeepScan = DateTimeOffset.MinValue;
                 _lastInjectionPid = 0;
                 _lastInjectionAttempt = DateTimeOffset.MinValue;

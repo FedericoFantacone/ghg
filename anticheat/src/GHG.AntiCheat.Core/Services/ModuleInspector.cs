@@ -39,6 +39,17 @@ public sealed class ModuleInspector
         "voice_miles.dll", "voice_speex.dll"
     };
 
+    // Componentes propios de GSClient 1.6. Solo se aceptan cuando la carpeta
+    // fue identificada como una instalación GSClient; si faltan los marcadores,
+    // siguen siendo DLLs desconocidas para no ocultar cheats.
+    private static readonly HashSet<string> GsClientModules = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "appcore.dll", "apprun.dll", "engine.dll", "client_s.dll",
+        "video.dll", "crashhandler.dll", "tier0_d.dll", "vstdlib_d.dll",
+        "libcurl.dll", "libavcodec-57.dll", "libavformat-57.dll",
+        "libavutil-55.dll", "libswscale-4.dll", "libavresample-3.dll"
+    };
+
     private static readonly HashSet<string> OverlayModules = new(StringComparer.OrdinalIgnoreCase)
     {
         "gameoverlayrenderer.dll", "gameoverlayrenderer64.dll", "discordhook.dll",
@@ -190,6 +201,7 @@ public sealed class ModuleInspector
 
         var lowerName = entry.szModule.ToLowerInvariant();
         var isKnownGame = KnownGameModules.Contains(entry.szModule);
+        var isGsClientComponent = game.IsGsClient && GsClientModules.Contains(entry.szModule);
         var isOverlay = OverlayModules.Contains(entry.szModule);
         var isInjectedPath = IsInjectedLocation(path);
         var cheat = CheatSignatures.Match(lowerName);
@@ -261,10 +273,12 @@ public sealed class ModuleInspector
                 return module;
             }
 
-            if (isKnownGame || module.IsSteamModule)
+            if (isKnownGame || module.IsSteamModule || isGsClientComponent)
             {
                 module.Level = SecurityLevel.Clean;
-                module.Reason = "Componente del cliente dentro de la carpeta del juego";
+                module.Reason = isGsClientComponent && !isKnownGame && !module.IsSteamModule
+                    ? "Componente de GSClient 1.6 dentro de la carpeta del juego"
+                    : "Componente del cliente dentro de la carpeta del juego";
                 return module;
             }
 
@@ -309,6 +323,9 @@ public sealed class ModuleInspector
 
     public static bool IsLocalOpenGlProxy(string name) =>
         string.Equals(name, "opengl32.dll", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsGsClientComponent(string name) =>
+        GsClientModules.Contains(name);
 
     /// <summary>
     /// Comprueba si el archivo está dentro de la carpeta de un antivirus conocido.

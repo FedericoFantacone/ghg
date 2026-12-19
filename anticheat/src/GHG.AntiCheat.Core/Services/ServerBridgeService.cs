@@ -290,7 +290,8 @@ public sealed class ServerBridgeService
                name.Contains("Half-Life", StringComparison.OrdinalIgnoreCase) ||
                name.Contains("Half Life", StringComparison.OrdinalIgnoreCase) ||
                name.Contains("CS 1.6", StringComparison.OrdinalIgnoreCase) ||
-               name.Contains("CS1.6", StringComparison.OrdinalIgnoreCase);
+               name.Contains("CS1.6", StringComparison.OrdinalIgnoreCase) ||
+               name.Contains("GSClient", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? ExtractDirectoryFromCommand(string? command)
@@ -607,7 +608,7 @@ public sealed class ServerBridgeService
         return true;
     }
 
-    private static bool LooksLikeGamePath(string path)
+    internal static bool LooksLikeGamePath(string path)
     {
         return path.Contains("cstrike", StringComparison.OrdinalIgnoreCase)
             || path.Contains("counter-strike", StringComparison.OrdinalIgnoreCase)
@@ -615,7 +616,8 @@ public sealed class ServerBridgeService
             || path.Contains("half-life", StringComparison.OrdinalIgnoreCase)
             || path.Contains("half life", StringComparison.OrdinalIgnoreCase)
             || path.Contains("cs 1.6", StringComparison.OrdinalIgnoreCase)
-            || path.Contains("cs1.6", StringComparison.OrdinalIgnoreCase);
+            || path.Contains("cs1.6", StringComparison.OrdinalIgnoreCase)
+            || path.Contains("gsclient", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
