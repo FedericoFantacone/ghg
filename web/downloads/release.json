@@ -1,8 +1,8 @@
 {
-    "version": "1.0.40",
-    "publishedAt": "2026-12-18T00:33:29.432Z",
-    "sha256": "7494fcf7bad78d8a171ba59e8711d0e3b45dcb97499b61dd772d8974e54238d4",
-    "notes": "Cliente 1.0.40: detecta instalaciones de CS/No-Steam en ubicaciones arbitrarias para escribir el setinfo antes de abrir el juego, y muestra UPDATE REQUIRED con la nueva versión cuando hay una actualización pendiente.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.40/GHG-AntiCheat.exe",
-    "size": 61708239
+    "version": "1.0.41",
+    "publishedAt": "2026-12-19T05:10:12.164Z",
+    "sha256": "70dc58f0758e4c66045485130b6bc3fab85b6d03d30dda5e667b413c448d78c2",
+    "notes": "Cliente 1.0.41: excepción puntual para el proceso EasyCheatDetector (solo ese nombre exacto). Ya no se marca como cheat; el backend también ignora ese falso positivo de clientes viejos.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.41/GHG-AntiCheat.exe",
+    "size": 61708300
 }

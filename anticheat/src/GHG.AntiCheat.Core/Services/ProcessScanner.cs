@@ -100,7 +100,7 @@ public sealed class ProcessScanner
                 if (process.Id == ownPid) continue;
 
                 var name = process.ProcessName;
-                if (IsOwnProduct(name)) continue;
+                if (IsOwnProduct(name) || IsIgnoredProcessName(name)) continue;
 
                 var rule = Match(name);
                 if (rule is null) continue;
@@ -155,6 +155,20 @@ public sealed class ProcessScanner
         return normalized.StartsWith("GHG-AntiCheat", StringComparison.OrdinalIgnoreCase) ||
                normalized.StartsWith("GHG.AntiCheat", StringComparison.OrdinalIgnoreCase) ||
                normalized.Equals("GHGClient", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Excepción puntual por nombre exacto: EasyCheatDetector contiene "cheat"
+    /// en el nombre y se marcaba como proceso de cheat sin serlo.
+    /// </summary>
+    public static bool IsIgnoredProcessName(string? processName)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return false;
+        var normalized = processName.Trim();
+        if (normalized.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            normalized = normalized[..^4];
+
+        return normalized.Equals("EasyCheatDetector", StringComparison.OrdinalIgnoreCase);
     }
 
     private static Rule? Match(string processName)

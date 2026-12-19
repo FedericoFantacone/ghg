@@ -626,6 +626,15 @@ internal static class Program
             "client.dll no se confunde con un proxy OpenGL.",
             "client.dll se marcó como proxy OpenGL.");
 
+        Check(ProcessScanner.IsIgnoredProcessName("EasyCheatDetector") &&
+              ProcessScanner.IsIgnoredProcessName("easycheatdetector.exe"),
+            "EasyCheatDetector se ignora como proceso aunque contenga 'cheat'.",
+            "EasyCheatDetector se sigue marcando como cheat.");
+        Check(!ProcessScanner.IsIgnoredProcessName("EasyCheatDetectorX") &&
+              !ProcessScanner.IsIgnoredProcessName("CheatEngine"),
+            "La excepción no alcanza a otros nombres con 'cheat'.",
+            "La excepción de EasyCheatDetector es demasiado amplia.");
+
         Check(MemoryInspector.IsKnownSteamEmulatorIat("vgui.dll", "Steam.dll"),
             "El IAT de vgui.dll hacia Steam.dll en No-Steam se reconoce como emulador.",
             "No se reconoció el IAT de vgui.dll hacia Steam.dll.");

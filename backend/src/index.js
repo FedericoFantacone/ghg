@@ -1855,6 +1855,17 @@ function isKnownFalsePositive(finding, clientVersion) {
     }
   }
 
+  // Excepción puntual: EasyCheatDetector contiene "cheat" en el nombre pero
+  // es una herramienta legítima. Solo ese nombre exacto.
+  if (code.startsWith("PROC_")) {
+    if (
+      detail.startsWith("easycheatdetector.exe") ||
+      detail.includes("\\easycheatdetector.exe")
+    ) {
+      return true;
+    }
+  }
+
   // No-Steam: vgui.dll importa la tabla completa de stubs del emulador
   // Steam.dll. Si todas las entradas son de ese tipo, no es un hook de cheat.
   if (code === "MEM_IAT_HOOK") {

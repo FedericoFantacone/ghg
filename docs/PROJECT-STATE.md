@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.40` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.40, 61.708.239 bytes |
-| SHA-256 cliente 1.0.40 | `7494FCF7BAD78D8A171BA59E8711D0E3B45DCB97499B61DD772D8974E54238D4` |
+| Release actual | `v1.0.41` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.41, 61.708.300 bytes |
+| SHA-256 cliente 1.0.41 | `70DC58F0758E4C66045485130B6BC3FAB85B6D03D30DDA5E667B413C448D78C2` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -335,9 +335,9 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.40.0
-61.708.239 bytes
-SHA-256 7494FCF7BAD78D8A171BA59E8711D0E3B45DCB97499B61DD772D8974E54238D4
+versión 1.0.41.0
+61.708.300 bytes
+SHA-256 70DC58F0758E4C66045485130B6BC3FAB85B6D03D30DDA5E667B413C448D78C2
 ```
 
 Publicado en GitHub (`v1.0.19`) y activo en D1/API. El botón de descarga y el updater ya entregan 1.0.19.
@@ -389,7 +389,7 @@ Interfaz 1.0.17: la ventana usa una **imagen de fondo** con el mismo estilo de l
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.40; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.41; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
 - Release en GitHub: `v1.0.19` con asset `GHG-AntiCheat.exe` (61.691.495 bytes).
 - Script de publicación: `scripts/release.ps1`.
@@ -402,7 +402,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.40 `
+  -Version 1.0.41 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -552,7 +552,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.40 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.41 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -617,6 +617,7 @@ WHERE id = 5;
 - Cliente 1.0.38: un `OPENGL32.dll` cargado desde la carpeta del juego ahora se marca **Detected** aunque el archivo siga existiendo (antes, si estaba en la lista de módulos conocidos, podía pasar como limpio y solo se detectaba si faltaba en disco). Es el patrón del hack OpenGL para CS 1.6 (panzerGL/OpenGL wrapper: `opengl32.dll` + `oglconf.cfg` en la raíz del juego). También se agregó `cs.exe` a los ejecutables reconocidos para evitar el WARNING adicional `MODULE_csexe` en clientes No-Steam.
 - Cliente 1.0.39: ignora el IAT de `vgui.dll` hacia `Steam.dll` en clientes No-Steam (131 stubs de un emulador Steam en memoria privada). Era un falso positivo de `MEM_IAT_HOOK`; solo se ignoran las entradas de `vgui.dll -> Steam.dll`, no otros hooks. Backend filtra también ese patrón para clientes viejos y se eliminó la detección falsa #13/reporte 1814, corrigiendo el reporte a CLEAN.
 - Cliente 1.0.40: descubre instalaciones de CS/No-Steam en ubicaciones arbitrarias al iniciar (candidatos comunes ampliados, registro de Valve/desinstalación, historial de ejecución MuiCache/AppCompat, bibliotecas de Steam, y recorrido acotado de Desktop/Descargas/Documentos/Program Files/discos) y escribe el `setinfo` antes de que el juego abra, para que el servidor muestre ON. Si hay una actualización disponible y el estado sería CLEAN, el estado grande muestra **UPDATE REQUIRED** en ámbar con "Actualización necesaria · nueva versión vX disponible" y el botón Actualizar ahora; si hay DETECTED o RESTART REQUIRED, esos tienen prioridad. La comprobación de actualizaciones en segundo plano pasa de 6 h a 1 h.
+- Cliente 1.0.41: excepción puntual **solo** para el proceso `EasyCheatDetector` (nombre exacto, con o sin `.exe`) que contiene "cheat" y se marcaba por el fragmento genérico. Backend filtra también ese patrón para clientes viejos; se eliminó la detección falsa #14 (reporte 6178) y se corrigieron sus reportes/cliente a CLEAN. Otros nombres con "cheat" siguen detectándose.
 
 ## 16. Documentos relacionados
 
