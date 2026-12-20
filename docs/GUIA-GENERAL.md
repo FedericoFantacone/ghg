@@ -232,7 +232,7 @@ Los hallazgos internos `WARNING`/`SUSPICIOUS` no se muestran al jugador, pero se
 
 La verificación es de presencia, no criptográfica. El análisis real lo hace el cliente de escritorio.
 
-### 7.2 GHG Live Players · 1.1.2
+### 7.2 GHG Live Players · 1.1.3
 
 - Reporta estado del servidor, mapa, jugadores, capacidad y score.
 - Parsea el score acumulado del hostname para no perderlo en el cambio de lado.

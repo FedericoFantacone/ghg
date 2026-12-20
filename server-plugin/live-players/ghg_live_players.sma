@@ -64,7 +64,7 @@ new g_response[512]
 
 public plugin_init()
 {
-    register_plugin("GHG Live Players", "1.1.2", "Gran Hermano Gaming")
+    register_plugin("GHG Live Players", "1.1.3", "Gran Hermano Gaming")
 
     register_cvar("ghg_live_enabled", "1")
     register_cvar("ghg_live_host", "api.granhermanogaming.com")
@@ -84,9 +84,9 @@ public plugin_init()
         get_cvar_string("ghg_live_address", address, charsmax(address))
 
     if (address[0])
-        server_print("[GHG-LIVE] BUILD 1.1.2 | Servidor: %s | HTTP no bloqueante", address)
+        server_print("[GHG-LIVE] BUILD 1.1.3 | Servidor: %s | HTTP no bloqueante", address)
     else
-        server_print("[GHG-LIVE] BUILD 1.1.2 | Servidor: SIN CONFIGURAR")
+        server_print("[GHG-LIVE] BUILD 1.1.3 | Servidor: SIN CONFIGURAR")
 
     new embeddedKey[96] = GHG_API_KEY
     if (embeddedKey[0])
@@ -351,13 +351,17 @@ stock BuildReportBody(body[], len, const address[])
         "{^"address^":^"%s^",^"hostname^":^"%s^",^"map^":^"%s^",^"maxPlayers^":%d,^"scoreCT^":%d,^"scoreTT^":%d,^"players^":[",
         address, safeHost, safeMap, get_maxplayers(), scoreCT, scoreTT)
 
-    new players[32], count
-    get_players(players, count, "ch")
-
+    // Recorrer los slots directamente. En algunos hostings get_players()
+    // devolvio 0 aunque hubiera jugadores reales conectados; esta misma
+    // forma de recorrer ya funciona en Mix Log.
     new total
-    for (new i = 0; i < count && total < MAX_REPORT_PLAYERS; i++)
+    new maxSlots = get_maxplayers()
+    if (maxSlots <= 0) maxSlots = 32
+
+    for (new id = 1; id <= maxSlots && total < MAX_REPORT_PLAYERS; id++)
     {
-        new id = players[i]
+        if (!is_user_connected(id))
+            continue
         if (is_user_bot(id) || is_user_hltv(id))
             continue
 

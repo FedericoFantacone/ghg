@@ -254,19 +254,20 @@ ALTER TABLE mix_players ADD COLUMN is_left INTEGER NOT NULL DEFAULT 0;
 - No tiene `plugin_cfg` ni registro en Pause Plugins; el plugin separado que se agregó se eliminó.
 - Paquete: `C:\Users\fede2\Desktop\GHG-Plugin-Servidores\` (MIX 1/2/3).
 
-### 7.2 Live Players 1.1.2
+### 7.2 Live Players 1.1.3
 
-- Paquete: `C:\Users\fede2\Desktop\GHG-Live-Players\`.
+- Paquete: `C:\Users\fede2\Desktop\GHG PLUGINS\GHG-Live-Players\`.
 - Cada MIX lleva IP y key embebidas. Incluye `.sma`.
 - Parsea el acumulado `[TT x - y CT]` del hostname y lo reporta.
 - Reporta al entrar/salir, cada 45 s y al terminar cada ronda.
 - Tiene `plugin_cfg` para registrarse en Pause Plugins.
+- **1.1.3:** recorre los slots directamente (`is_user_connected`) en lugar de `get_players()`, que en los servidores devolvía 0 jugadores y enviaba `players: []`; esto hacía que la web mostrara 0 jugadores. No fue causado por el límite de D1.
 - Tamaños/hashes de referencia:
 
 ```text
-MIX 1  7.421  C068D88E4D83A1D8B4B91FFA50968A745DBAF640E5D693A5A2BF706C31460F99
-MIX 2  7.420  3B856350C4CF4A42B91651624D11239D1AEF4DC5D364771746AE839852550069
-MIX 3  7.421  C2604E87493F3674D2C4092F97D89A8E75CCC937322CA503B868BA1BE7C0ACD8
+MIX 1  7.427  E20DF7C27326F364246D0336994CE0F7366B280788F2C46E62013FA6DA8E8837
+MIX 2  7.427  CDF3BE3EFE499CAEA6FC58505F4F8FEFEF23D4F4547246B7F6190629149F58E5
+MIX 3  7.427  3D55E43F0624F1BC87F95705CE6AB32DD902A1533C0DDDA0C93DE3B3B99854A1
 ```
 
 ### 7.3 Need 1.0.5
@@ -544,7 +545,7 @@ WHERE id = 5;
 - [ ] K/D: verde desde 2.10, rojo debajo de 1.00, blanco en el medio.
 - [ ] Historial filtrable por Todos/MIX 1/MIX 2/MIX 3, fecha y MIX DE HOY.
 - [ ] La app busca marcas fuertes de cheats en todo el PC (archivos, registro y Prefetch) y muestra la fecha del hallazgo.
-- [ ] En los servidores: `GHG Live Players 1.1.2`, `GHG Need 1.0.5`, `GHG Mix Log 1.0.6`.
+- [ ] En los servidores: `GHG Live Players 1.1.3`, `GHG Need 1.0.5`, `GHG Mix Log 1.0.6`.
 - [ ] Al terminar un mix (16/17/10-0/surrender) se abre el MOTD de resultados en todos los jugadores.
 - [ ] El anticheat 1.0.1 está cargado y muestra Steam/No-Steam + ON/OFF en el aviso de ingreso.
 - [ ] `/ghgneed` muestra el servidor de origen, se repite 3 veces y el prefijo se ve en verde.
@@ -555,7 +556,7 @@ WHERE id = 5;
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
 - App 1.0.43 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
-- Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
+- Live Players 1.1.3: recorre los slots directamente para enviar la lista de jugadores; corrige el `players: []` que dejaba la web en 0 jugadores.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
 - Need 1.0.5: incluye el servidor de origen, repite el aviso 3 veces y colorea el prefijo en verde.
 - Mix Log 1.0.3 / 1.0.4 / 1.0.5 / 1.0.6:
