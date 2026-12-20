@@ -56,6 +56,7 @@ public sealed class MonitoringService : IDisposable
     private DateTimeOffset _lastUpdateCheck = DateTimeOffset.MinValue;
     private DateTimeOffset _lastReportAttempt = DateTimeOffset.MinValue;
     private string _lastReportedSignature = string.Empty;
+    private bool _forceHeartbeat;
     private int _lastInjectionPid;
     private DateTimeOffset _lastInjectionAttempt = DateTimeOffset.MinValue;
     private BackendState _backendState = BackendState.Connecting;
@@ -244,8 +245,11 @@ public sealed class MonitoringService : IDisposable
                     }
                 }
 
-                if (now - _lastHeartbeat >= heartbeatInterval)
+                if (_forceHeartbeat || now - _lastHeartbeat >= heartbeatInterval)
+                {
+                    _forceHeartbeat = false;
                     await SendHeartbeatAsync(token).ConfigureAwait(false);
+                }
 
                 if (DateTimeOffset.Now - _lastQueueFlush >= TimeSpan.FromMinutes(2))
                 {
@@ -305,12 +309,14 @@ public sealed class MonitoringService : IDisposable
                 _lastDeepScan = DateTimeOffset.MinValue;
                 _lastInjectionPid = 0;
                 _lastInjectionAttempt = DateTimeOffset.MinValue;
+                _forceHeartbeat = true;
             }
             else if (!game.Found && previousGame.Found)
             {
                 EmitEvent(DetectionEvent.Info("game", "Counter-Strike se cerró"));
                 _verificationBlockedPid = 0;
                 _verificationPid = 0;
+                _forceHeartbeat = true;
 
                 // Al cerrar el CS, dejar el anticheat en OFF: borrar la setinfo.
                 if (_settings.ServerPluginIntegrationEnabled)
@@ -665,8 +671,10 @@ public sealed class MonitoringService : IDisposable
 
         var now = DateTimeOffset.Now;
         var changed = !string.Equals(signature, _lastReportedSignature, StringComparison.Ordinal);
+        // Los cambios de estado se reportan al instante. Un CLEAN sin cambios
+        // solo refresca cada 30 min para no gastar rows_written de D1.
         var due = _lastReportAttempt == DateTimeOffset.MinValue ||
-                  now - _lastReportAttempt >= TimeSpan.FromMinutes(5);
+                  now - _lastReportAttempt >= TimeSpan.FromMinutes(30);
 
         if (!changed && !due) return;
 

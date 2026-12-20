@@ -59,6 +59,8 @@ Web ◄── API ◄─────────────────┘
 - Se ignora el IAT de `vgui.dll` hacia `Steam.dll` de los emuladores No-Steam (falso positivo conocido); el resto de hooks IAT se siguen reportando.
 - Las instalaciones de CS/No-Steam en ubicaciones arbitrarias se detectan al iniciar (registro, historial de ejecución, bibliotecas Steam y recorrido acotado de carpetas comunes) para escribir el `setinfo` antes de abrir el juego.
 - Si hay una versión nueva del anticheat y el estado sería CLEAN, el panel muestra **UPDATE REQUIRED** en ámbar con la versión disponible en lugar de CLEAN.
+- Heartbeat del cliente cada 180 s (con envío inmediato al abrir/cerrar CS); el backend evita escrituras repetidas si no cambió nada y considera online una ventana de 240 s. Reportes CLEAN sin cambios cada 30 min; cambios de estado se reportan al instante.
+- El backend no guarda filas en `events` para reportes CLEAN (el payload completo queda en `reports`); en reportes con hallazgos guarda hasta 20 eventos no INFO. Así se mantiene el consumo de D1 muy por debajo del límite diario gratuito.
 
 ---
 

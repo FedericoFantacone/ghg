@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.42` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.42, 61.708.926 bytes |
-| SHA-256 cliente 1.0.42 | `93DC493E446B59297CEDFB4B3CE38BC89FF37690A3C66773414E1DF21178CB06` |
+| Release actual | `v1.0.43` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.43, 61.708.933 bytes |
+| SHA-256 cliente 1.0.43 | `7BD21AFA435CFAD178350EECDB826782170CCE0A94747026B5321D1A5526E1D6` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -336,12 +336,12 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.42.0
-61.708.926 bytes
-SHA-256 93DC493E446B59297CEDFB4B3CE38BC89FF37690A3C66773414E1DF21178CB06
+versión 1.0.43.0
+61.708.933 bytes
+SHA-256 7BD21AFA435CFAD178350EECDB826782170CCE0A94747026B5321D1A5526E1D6
 ```
 
-Publicado en GitHub (`v1.0.42`) y activo en D1/API. El botón de descarga y el updater ya entregan la versión actual.
+Publicado en GitHub (`v1.0.43`) y activo en D1/API. El botón de descarga y el updater ya entregan la versión actual.
 
 Al salir, el cliente cierra **cualquier** proceso de CS 1.6 (`hl`, `cstrike`, `cs`, `counter-strike`), no solo el `hl.exe` de Steam. Para `cs` exige una ruta que parezca una instalación de CS, así no mata procesos homónimos.
 
@@ -390,9 +390,9 @@ Interfaz 1.0.17: la ventana usa una **imagen de fondo** con el mismo estilo de l
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.42; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.43; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
-- Release en GitHub: `v1.0.42` con asset `GHG-AntiCheat.exe` (61.708.926 bytes).
+- Release en GitHub: `v1.0.43` con asset `GHG-AntiCheat.exe` (61.708.933 bytes).
 - Script de publicación: `scripts/release.ps1`.
 - Guía corta: `docs/RELEASE.md`.
 - **Importante:** el `.exe` de release se compila con la `backendApiKey` real en `appsettings.json` (sin commitearla) y después se revierte el archivo. Sin esa clave, `/reports` y `/heartbeat` devuelven **401** y el panel no recibe datos.
@@ -403,7 +403,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.42 `
+  -Version 1.0.43 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -553,7 +553,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.42 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.43 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.2: score acumulado del hostname y refresco por ronda.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -620,6 +620,7 @@ WHERE id = 5;
 - Cliente 1.0.40: descubre instalaciones de CS/No-Steam en ubicaciones arbitrarias al iniciar (candidatos comunes ampliados, registro de Valve/desinstalación, historial de ejecución MuiCache/AppCompat, bibliotecas de Steam, y recorrido acotado de Desktop/Descargas/Documentos/Program Files/discos) y escribe el `setinfo` antes de que el juego abra, para que el servidor muestre ON. Si hay una actualización disponible y el estado sería CLEAN, el estado grande muestra **UPDATE REQUIRED** en ámbar con "Actualización necesaria · nueva versión vX disponible" y el botón Actualizar ahora; si hay DETECTED o RESTART REQUIRED, esos tienen prioridad. La comprobación de actualizaciones en segundo plano pasa de 6 h a 1 h.
 - Cliente 1.0.41: excepción puntual **solo** para el proceso `EasyCheatDetector` (nombre exacto, con o sin `.exe`) que contiene "cheat" y se marcaba por el fragmento genérico. Backend filtra también ese patrón para clientes viejos; se eliminó la detección falsa #14 (reporte 6178) y se corrigieron sus reportes/cliente a CLEAN. Otros nombres con "cheat" siguen detectándose.
 - Cliente 1.0.42: compatibilidad con GSClient 1.6. Se detecta la variante GSClient por AppCore/AppRun/client_s/engine y se reconocen sus DLLs propias (appcore, apprun, engine, client_s, video, crashhandler, tier0_d, vstdlib_d, libcurl y codecs libav) como componentes legítimos sin avisos internos. Se amplían las rutas GSClient en el puente del servidor (`setinfo`). La inyección nativa de `GHGClient.dll` y el `setinfo` ya funcionaban en GSClient 1.6 (confirmado en reportes prod); no se requirió cambiar el inyector.
+- Cliente 1.0.43 + backend: reduce el consumo de `rows_written` de D1. El cliente manda heartbeat cada 180 s (antes 60 s) con envío inmediato al abrir/cerrar CS para conservar la presencia; los reportes CLEAN sin cambios pasan a cada 30 min (antes 5 min). El backend omite guardar eventos de reportes CLEAN y solo guarda hasta 20 eventos no INFO en reportes con hallazgos (el payload completo sigue en `reports`), evita el UPSERT de `clients` si el heartbeat no cambió nada y el último registro es reciente, y amplía la ventana online a 240 s. No se tocó `web_visits`.
 
 ## 16. Documentos relacionados
 

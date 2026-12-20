@@ -78,7 +78,7 @@ Plugin AMXX que pide al cliente una respuesta de presencia mediante `client_cmd(
    - comparación de secciones `.text` contra el archivo en disco cuando la base coincide con `ImageBase`.
 6. `FileIntegrityService` calcula SHA-256 de `hl.exe`, `hw.dll`, `sw.dll`, `d3d.dll`, `client.dll`, `GameUI.dll`, `mp.dll` y `liblist.gam`; compara con el manifiesto embebido o con `baseline.json`, y detecta DLLs extra en `cstrike/cl_dlls` y `cstrike/dlls`.
 7. `SecurityEngine` deduplica hallazgos, calcula el nivel global y el puntaje.
-8. `MonitoringService` publica un `ScanSnapshot` a la interfaz, encola el reporte si cambió la firma de hallazgos y envía heartbeat cada 30 s.
+8. `MonitoringService` publica un `ScanSnapshot` a la interfaz, encola el reporte si cambió la firma de hallazgos (o cada 30 min si sigue CLEAN) y envía heartbeat cada 180 s (más un envío inmediato al abrir/cerrar CS). El backend omite reescribir `clients` si el heartbeat no cambió nada.
 9. `UpdateService` consulta el manifiesto cada 6 h; si hay versión nueva, descarga, verifica SHA-256 y lanza un script de reemplazo.
 
 ## Puntaje

@@ -24,6 +24,12 @@
 
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_EVENTS = 80;
+const ONLINE_WINDOW_SECONDS = 240;
+// Los clientes viejos siguen mandando heartbeat cada 60 s. Para no gastar
+// rows_written de D1, el Worker solo actualiza clients si cambio algun dato
+// relevante o si paso este intervalo (los clientes nuevos usan 180 s).
+const HEARTBEAT_WRITE_INTERVAL_MS = 130 * 1000;
+const MAX_STORED_EVENTS = 20;
 const LEVELS = new Set(["CLEAN", "WARNING", "SUSPICIOUS", "DETECTED"]);
 const SEVERITIES = new Set(["INFO", "WARNING", "SUSPICIOUS", "CRITICAL"]);
 
@@ -216,7 +222,7 @@ async function route(request, env) {
 async function onlineUsers(env) {
   if (!env.DB) return json({ ok: true, users: [], count: 0 });
 
-  const cutoff = new Date(Date.now() - 90 * 1000).toISOString();
+  const cutoff = new Date(Date.now() - ONLINE_WINDOW_SECONDS * 1000).toISOString();
 
   let rows;
   try {
@@ -256,7 +262,7 @@ async function onlineUsers(env) {
   });
 
   return json(
-    { ok: true, users, count: users.length, onlineWindowSeconds: 90 },
+    { ok: true, users, count: users.length, onlineWindowSeconds: ONLINE_WINDOW_SECONDS },
     200,
     { "Cache-Control": "no-store" }
   );
@@ -1221,6 +1227,16 @@ async function receiveReport(request, env) {
   const effectiveSummary =
     effectiveStatus !== report.status ? "Falso positivo ignorado" : report.summary;
 
+  // La tabla events es un indice de apoyo: el payload crudo ya queda en
+  // reports.payload_json. No guardar eventos de reportes CLEAN (la mayoria)
+  // y, en los demas, solo los relevantes. Esto corta miles de rows_written/dia.
+  const storedEvents =
+    effectiveStatus === "CLEAN"
+      ? []
+      : report.events
+          .filter((event) => event.severity !== "INFO")
+          .slice(0, MAX_STORED_EVENTS);
+
   const inserted = await env.DB.prepare(
     `INSERT INTO reports (
         install_id, machine_hash, steam_id, received_at, client_version,
@@ -1242,7 +1258,7 @@ async function receiveReport(request, env) {
       report.game.process,
       report.game.path,
       report.game.installation,
-      report.events.length,
+      storedEvents.length,
       report.findings.length,
       country,
       JSON.stringify(body).slice(0, MAX_BODY_BYTES)
@@ -1302,7 +1318,7 @@ async function receiveReport(request, env) {
      VALUES (?, ?, ?, ?, ?, ?, ?)`
   );
 
-  for (const event of report.events) {
+  for (const event of storedEvents) {
     statements.push(
       eventStatement.bind(
         reportId,
@@ -1385,6 +1401,42 @@ async function receiveHeartbeat(request, env) {
   const windowsVersion = clean(body.windowsVersion, 160);
   const isElevated = body.isElevated ? 1 : 0;
   const clientVersion = clean(body.clientVersion, 32);
+
+  // Leer antes de escribir: si el heartbeat no cambio nada y el ultimo
+  // registro es reciente, evitar el UPSERT (cada heartbeat de un cliente
+  // viejo costaba 1 row_written por minuto).
+  let existing = null;
+  try {
+    existing = await env.DB.prepare(
+      "SELECT * FROM clients WHERE install_id = ? LIMIT 1"
+    ).bind(installId).first();
+  } catch {
+    existing = null;
+  }
+
+  if (existing) {
+    const lastSeenMs = Date.parse(existing.last_seen ?? "");
+    const unchanged =
+      (existing.machine_hash ?? "") === machineHash &&
+      (steamId === null || String(existing.steam_id ?? "") === steamId) &&
+      (playerName === null || String(existing.player_name ?? "") === playerName) &&
+      (existing.client_version ?? "") === (clientVersion ?? "") &&
+      String(existing.last_status ?? "CLEAN").toUpperCase() === status &&
+      Number(existing.last_score ?? 100) === score &&
+      Number(existing.game_found ?? 0) === gameFound &&
+      String(existing.game_pid ?? "") === String(gamePid ?? "") &&
+      (existing.game_process ?? "") === (gameProcess ?? "") &&
+      (existing.game_path ?? "") === (gamePath ?? "") &&
+      (existing.installation ?? "") === (installation ?? "") &&
+      (windowsVersion === null || String(existing.windows_version ?? "") === windowsVersion) &&
+      Number(existing.is_elevated ?? 0) === isElevated &&
+      (existing.last_country ?? "") === (country ?? "");
+
+    if (unchanged && Number.isFinite(lastSeenMs) &&
+        Date.now() - lastSeenMs < HEARTBEAT_WRITE_INTERVAL_MS) {
+      return json({ ok: true, serverTime: now, throttled: true });
+    }
+  }
 
   try {
     await env.DB.prepare(

@@ -14,7 +14,7 @@ public sealed class AppSettings
     public string DiscordUrl { get; set; } = string.Empty;
     public int ScanIntervalSeconds { get; set; } = 15;
     public int DeepScanIntervalSeconds { get; set; } = 90;
-    public int HeartbeatIntervalSeconds { get; set; } = 60;
+    public int HeartbeatIntervalSeconds { get; set; } = 180;
     public bool ReportingEnabled { get; set; } = true;
     public bool InjectionEnabled { get; set; } = true;
     public bool AllowSteamInjection { get; set; } = false;
