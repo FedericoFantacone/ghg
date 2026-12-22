@@ -65,6 +65,14 @@ public sealed class MemoryInspector
         string.Equals(moduleName, "vgui.dll", StringComparison.OrdinalIgnoreCase) &&
         string.Equals(importedModule, "Steam.dll", StringComparison.OrdinalIgnoreCase);
 
+    // Steam/overlays/legacy wrappers pueden redirigir DirectDrawCreate (hw.dll
+    // o sw.dll -> DDRAW.dll) a un stub privado. Un unico thunk de DirectDraw
+    // no alcanza para marcar cheat; si hay otros hooks mezclados, se reportan.
+    public static bool IsKnownLegacyDirectDrawIat(string moduleName, string importedModule) =>
+        (string.Equals(moduleName, "hw.dll", StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(moduleName, "sw.dll", StringComparison.OrdinalIgnoreCase)) &&
+        string.Equals(importedModule, "DDRAW.dll", StringComparison.OrdinalIgnoreCase);
+
     public MemoryScanResult Scan(GameInfo game, IReadOnlyList<ModuleSnapshot> modules)
     {
         var result = new MemoryScanResult();
@@ -593,7 +601,8 @@ public sealed class MemoryInspector
             // En clientes No-Steam, vgui.dll suele importar una tabla completa
             // de stubs de un emulador Steam.dll (direcciones bajas y contiguas
             // que no pertenecen a un módulo PE normal). No es un cheat.
-            if (IsKnownSteamEmulatorIat(module.Name, importedModule))
+            if (IsKnownSteamEmulatorIat(module.Name, importedModule) ||
+                IsKnownLegacyDirectDrawIat(module.Name, importedModule))
                 continue;
 
             var iatAddress = module.BaseAddress + firstThunk;

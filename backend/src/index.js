@@ -1924,6 +1924,12 @@ function isKnownFalsePositive(finding, clientVersion) {
     const arrows = (detail.match(/ -> /g) ?? []).length;
     const steamStubs = (detail.match(/vgui\.dll -> steam\.dll/g) ?? []).length;
     if (arrows > 0 && arrows === steamStubs) return true;
+
+    // Steam/overlay/wrappers legacy pueden redirigir DirectDrawCreate
+    // (hw.dll o sw.dll -> DDRAW.dll) a un stub privado. Solo se ignora si
+    // todas las entradas reportadas son de ese tipo.
+    const legacyDdraw = (detail.match(/(?:hw|sw)\.dll -> ddraw\.dll/g) ?? []).length;
+    if (arrows > 0 && arrows === legacyDdraw) return true;
   }
 
   // OpenGL/DDRAW: falso positivo corregido en el cliente 1.0.32.

@@ -1,8 +1,8 @@
 {
-    "version": "1.0.43",
-    "publishedAt": "2026-12-20T22:20:35.922Z",
-    "sha256": "7bd21afa435cfad178350eecdb826782170cce0a94747026b5321d1a5526e1d6",
-    "notes": "Cliente 1.0.43: menor gasto de D1. Heartbeat cada 180 s (antes 60 s) con envio inmediato al abrir/cerrar CS para mantener presencia; reporte CLEAN sin cambios cada 30 min (antes 5 min). El backend omite eventos CLEAN/INFO en la tabla events, limita los eventos relevantes y no reescribe el cliente en cada heartbeat si no cambio nada (ventana online 240 s).",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.43/GHG-AntiCheat.exe",
-    "size": 61708933
+    "version": "1.0.44",
+    "publishedAt": "2026-12-22T22:43:39.264Z",
+    "sha256": "ea5c8bdebb5111953a63f69027f84087956042417c59f256d8a114f3461edd07",
+    "notes": "Cliente 1.0.44: ignora el thunk legacy hw.dll/sw.dll -> DDRAW.dll (DirectDrawCreate) como falso positivo de overlays/wrappers; si hay otros hooks IAT mezclados se siguen reportando. Backend filtra el mismo patron y se limpio la deteccion falsa #15 (Legolas, reporte 8214).",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.44/GHG-AntiCheat.exe",
+    "size": 61708997
 }

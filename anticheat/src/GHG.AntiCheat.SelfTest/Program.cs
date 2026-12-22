@@ -697,6 +697,12 @@ internal static class Program
               !MemoryInspector.IsKnownSteamEmulatorIat("vgui.dll", "kernel32.dll"),
             "Otros IAT no se confunden con el emulador Steam de No-Steam.",
             "Se ignoró un IAT no relacionado con el emulador Steam.");
+        Check(MemoryInspector.IsKnownLegacyDirectDrawIat("hw.dll", "DDRAW.dll") &&
+              MemoryInspector.IsKnownLegacyDirectDrawIat("sw.dll", "ddraw.dll") &&
+              !MemoryInspector.IsKnownLegacyDirectDrawIat("hw.dll", "OPENGL32.dll") &&
+              !MemoryInspector.IsKnownLegacyDirectDrawIat("client.dll", "DDRAW.dll"),
+            "El thunk legacy de DirectDraw en hw/sw se reconoce como no concluyente.",
+            "No se reconoció el thunk legacy de DirectDraw.");
     }
 
     private static void TestLiveSystem()    {
