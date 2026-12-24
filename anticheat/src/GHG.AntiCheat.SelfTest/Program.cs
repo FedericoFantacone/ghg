@@ -652,7 +652,8 @@ internal static class Program
                  {
                      "revolver.dll", "evolution.dll", "client.dll", "next_engine_mini.dll", "steam_api.dll",
                      "WCChromeNativeMessagingHost.exe", "ScreenClippingHost.exe", "mighost.exe",
-                     "rsDNSResolver.exe", "DNSResolver.exe", "PredatorSense.exe"
+                     "rsDNSResolver.exe", "DNSResolver.exe", "PredatorSense.exe",
+                     "mDNSResponder.exe", "mDNSResponder"
                  })
         {
             Check(CheatSignatures.Match(name) is null,
@@ -666,6 +667,13 @@ internal static class Program
         Check(CheatSignatures.Match("resolver.dll")?.Token == "resolver",
             "resolver.dll se sigue detectando como cheat.",
             "resolver.dll ya no se detecta.");
+        Check(CheatSignatures.Match("esp.dll")?.Token == "esp" &&
+              CheatSignatures.Match("my_esp.exe")?.Token == "esp",
+            "esp.dll y my_esp.exe se siguen detectando como cheat.",
+            "esp.dll/my_esp.exe ya no se detectan.");
+        Check(CheatSignatures.Match("myesp.dll") is null,
+            "myesp.dll ya no coincide por el fragmento esp dentro de la palabra.",
+            "myesp.dll se marcó por error.");
 
         Check(ModuleInspector.IsTrustedVendorPath(@"C:\Program Files\AVG\Antivirus\x86\ashook.dll"),
             "ashook.dll dentro de AVG se reconoce como componente de seguridad.",

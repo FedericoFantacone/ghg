@@ -1916,6 +1916,12 @@ function isKnownFalsePositive(finding, clientVersion) {
     ) {
       return true;
     }
+
+    // Bonjour (Apple) usa mDNSResponder.exe; "esp" aparece dentro de
+    // "Responder" y clientes anteriores a 1.0.45 lo marcaban por error.
+    if (detail.includes("mdnsresponder.exe") && detail.includes("\\bonjour\\")) {
+      return true;
+    }
   }
 
   // No-Steam: vgui.dll importa la tabla completa de stubs del emulador

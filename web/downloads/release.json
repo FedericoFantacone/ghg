@@ -1,8 +1,8 @@
 {
-    "version": "1.0.44",
-    "publishedAt": "2026-12-22T22:43:39.264Z",
-    "sha256": "ea5c8bdebb5111953a63f69027f84087956042417c59f256d8a114f3461edd07",
-    "notes": "Cliente 1.0.44: ignora el thunk legacy hw.dll/sw.dll -> DDRAW.dll (DirectDrawCreate) como falso positivo de overlays/wrappers; si hay otros hooks IAT mezclados se siguen reportando. Backend filtra el mismo patron y se limpio la deteccion falsa #15 (Legolas, reporte 8214).",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.44/GHG-AntiCheat.exe",
-    "size": 61708997
+    "version": "1.0.45",
+    "publishedAt": "2026-12-24T02:22:23.752Z",
+    "sha256": "e0815ead89952926c86afcfc39131a52fea8dfa7bf681e63d4212fac9b5f04be",
+    "notes": "Cliente 1.0.45: el fragmento esp ahora solo coincide como palabra delimitada; mDNSResponder.exe (Bonjour) deja de marcarse como cheat. Se mantiene la deteccion de esp.dll/my_esp.exe. Backend filtra el falso positivo de Bonjour en clientes viejos y se limpio la deteccion falsa #16 (MOKOZINHO, reporte 8368).",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.45/GHG-AntiCheat.exe",
+    "size": 61709013
 }
