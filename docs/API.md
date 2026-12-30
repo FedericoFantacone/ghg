@@ -92,7 +92,7 @@ Lista los clientes con **Counter-Strike abierto** y heartbeat en los últimos 24
 {
   "ok": true,
   "count": 1,
-  "onlineWindowSeconds": 90,
+  "onlineWindowSeconds": 240,
   "users": [
     {
       "name": "liminalplayer'fanta",
@@ -101,6 +101,7 @@ Lista los clientes con **Counter-Strike abierto** y heartbeat en los últimos 24
       "score": 100,
       "gameFound": true,
       "installation": "Steam",
+      "clientVersion": "1.0.46",
       "lastSeen": "2026-12-07T04:32:50.099Z"
     }
   ]

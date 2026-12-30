@@ -925,16 +925,18 @@
                   <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="2*" />
-                      <ColumnDefinition Width="1.2*" />
-                      <ColumnDefinition Width="1.2*" />
-                      <ColumnDefinition Width="1.2*" />
+                      <ColumnDefinition Width="1.1*" />
+                      <ColumnDefinition Width="1*" />
+                      <ColumnDefinition Width="1.1*" />
+                      <ColumnDefinition Width="1.1*" />
                       <ColumnDefinition Width="1*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="JUGADOR" Style="{StaticResource SectionLabel}" />
                     <TextBlock Grid.Column="1" Text="ESTADO" Style="{StaticResource SectionLabel}" />
                     <TextBlock Grid.Column="2" Text="CS" Style="{StaticResource SectionLabel}" />
-                    <TextBlock Grid.Column="3" Text="INSTALACIÓN" Style="{StaticResource SectionLabel}" />
-                    <TextBlock Grid.Column="4" Text="VISTO" Style="{StaticResource SectionLabel}" HorizontalAlignment="Right" />
+                    <TextBlock Grid.Column="3" Text="VERSIÓN" Style="{StaticResource SectionLabel}" />
+                    <TextBlock Grid.Column="4" Text="INSTALACIÓN" Style="{StaticResource SectionLabel}" />
+                    <TextBlock Grid.Column="5" Text="VISTO" Style="{StaticResource SectionLabel}" HorizontalAlignment="Right" />
                   </Grid>
 
                   <ItemsControl ItemsSource="{Binding OnlineUsers}">
@@ -944,9 +946,10 @@
                           <Grid>
                             <Grid.ColumnDefinitions>
                               <ColumnDefinition Width="2*" />
-                              <ColumnDefinition Width="1.2*" />
-                              <ColumnDefinition Width="1.2*" />
-                              <ColumnDefinition Width="1.2*" />
+                              <ColumnDefinition Width="1.1*" />
+                              <ColumnDefinition Width="1*" />
+                              <ColumnDefinition Width="1.1*" />
+                              <ColumnDefinition Width="1.1*" />
                               <ColumnDefinition Width="1*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
@@ -965,9 +968,11 @@
                             </TextBlock>
                             <TextBlock Grid.Column="2" Text="{Binding GameText}" FontSize="11.5"
                                        Foreground="{StaticResource Text2Brush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="{Binding InstallationText}" FontSize="11.5"
+                            <TextBlock Grid.Column="3" Text="{Binding VersionText}" Style="{StaticResource MonoText}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="{Binding InstallationText}" FontSize="11.5"
                                        Foreground="{StaticResource Text2Brush}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Text="{Binding LastSeenText}" Style="{StaticResource MonoText}"
+                            <TextBlock Grid.Column="5" Text="{Binding LastSeenText}" Style="{StaticResource MonoText}"
                                        HorizontalAlignment="Right" VerticalAlignment="Center" />
                           </Grid>
                         </Border>

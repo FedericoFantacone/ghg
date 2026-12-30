@@ -390,6 +390,13 @@ internal static class Program
                 "El bloque de seguridad no es válido.");
             Check(json.Length > 200, "El reporte contiene todos los bloques esperados.",
                 "El reporte es demasiado corto.");
+
+            var online = new OnlineUser { ClientVersion = "1.0.45" };
+            Check(online.VersionText == "v1.0.45" &&
+                  new OnlineUser { ClientVersion = "v1.0.46" }.VersionText == "v1.0.46" &&
+                  new OnlineUser().VersionText == "-",
+                "La lista online muestra la versión activa del cliente.",
+                "La versión online no se formateó correctamente.");
         }
         catch (Exception ex)
         {

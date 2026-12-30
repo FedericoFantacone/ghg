@@ -836,6 +836,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 Score = SecurityScore,
                 GameFound = true,
                 Installation = InstallationText,
+                ClientVersion = ClientVersion,
                 LastSeen = DateTimeOffset.Now
             });
 
@@ -858,6 +859,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 Score = SecurityScore,
                 GameFound = true,
                 Installation = InstallationText,
+                ClientVersion = ClientVersion,
                 LastSeen = DateTimeOffset.Now
             });
             users = users.Append(OnlineUsers[0]).ToList();
