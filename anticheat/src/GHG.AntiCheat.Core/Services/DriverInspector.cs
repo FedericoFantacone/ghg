@@ -23,6 +23,17 @@ public sealed class DriverInspector
         "cheat", "hack", "aimbot", "wallhack", "triggerbot", "multihack", "inject", "xenos"
     };
 
+    private static readonly HashSet<string> IgnoredDriverNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "EasyAntiCheat.sys", "EasyAntiCheat_EOS.sys"
+    };
+
+    public static bool IsIgnoredDriverName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        return IgnoredDriverNames.Contains(name.Trim());
+    }
+
     public DriverScanResult Scan()
     {
         var result = new DriverScanResult();
@@ -34,6 +45,8 @@ public sealed class DriverInspector
 
             foreach (var name in names)
             {
+                if (IsIgnoredDriverName(name)) continue;
+
                 var token = CheatDriverFragments.FirstOrDefault(f =>
                     name.Contains(f, StringComparison.OrdinalIgnoreCase));
 

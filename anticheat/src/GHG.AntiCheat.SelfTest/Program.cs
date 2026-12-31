@@ -704,6 +704,18 @@ internal static class Program
               !ProcessScanner.IsIgnoredProcessName("CheatEngine"),
             "La excepción no alcanza a otros nombres con 'cheat'.",
             "La excepción de EasyCheatDetector es demasiado amplia.");
+        Check(ProcessScanner.IsIgnoredProcessName("EasyAntiCheat_EOS") &&
+              ProcessScanner.IsIgnoredProcessName("EasyAntiCheat_EOS.exe") &&
+              ProcessScanner.IsIgnoredProcessName("EasyAntiCheat.exe") &&
+              !ProcessScanner.IsIgnoredProcessName("EasyAntiCheat_EOS_Fake") &&
+              !ProcessScanner.IsIgnoredProcessName("EasyAntiCheatX"),
+            "EasyAntiCheat/EOS se ignoran como procesos legítimos.",
+            "EasyAntiCheat/EOS se sigue marcando o la excepción es demasiado amplia.");
+        Check(DriverInspector.IsIgnoredDriverName("EasyAntiCheat_EOS.sys") &&
+              DriverInspector.IsIgnoredDriverName("EasyAntiCheat.sys") &&
+              !DriverInspector.IsIgnoredDriverName("EasyAntiCheat_EOS_Cheat.sys"),
+            "El driver de EasyAntiCheat/EOS se ignora por nombre exacto.",
+            "El driver de EasyAntiCheat/EOS no se ignora correctamente.");
 
         Check(MemoryInspector.IsKnownSteamEmulatorIat("vgui.dll", "Steam.dll"),
             "El IAT de vgui.dll hacia Steam.dll en No-Steam se reconoce como emulador.",

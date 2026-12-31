@@ -332,7 +332,11 @@ public sealed class MonitoringService : IDisposable
                 ? _moduleInspector.Scan(game)
                 : new ModuleScanResult();
 
+            var modulesReadyForDeep = !game.Found ||
+                                      moduleResult.CouldNotReadModules ||
+                                      moduleResult.Modules.Count >= 80;
             var deepDue = game.Found &&
+                          modulesReadyForDeep &&
                           (forceDeep ||
                            _forceDeepNext ||
                            _deepScanPid != game.Pid ||

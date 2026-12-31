@@ -1910,7 +1910,9 @@ function isKnownFalsePositive(finding, clientVersion) {
 
   // Excepción puntual: EasyCheatDetector contiene "cheat" en el nombre pero
   // es una herramienta legítima. Solo ese nombre exacto.
-  if (code.startsWith("PROC_")) {
+    // EasyAntiCheat_EOS es un anticheat legítimo: contiene "cheat" en el
+    // nombre. Solo se excluyen nombres exactos, no otros que contengan cheat.
+    if (code.startsWith("PROC_")) {
     if (
       detail.startsWith("easycheatdetector.exe") ||
       detail.includes("\\easycheatdetector.exe")
@@ -1918,9 +1920,27 @@ function isKnownFalsePositive(finding, clientVersion) {
       return true;
     }
 
+    if (
+      detail.startsWith("easyanticheat_eos.exe") ||
+      detail.startsWith("easyanticheat.exe") ||
+      detail.includes("\\easyanticheat_eos\\easyanticheat_eos.exe") ||
+      detail.includes("\\easyanticheat\\easyanticheat.exe")
+    ) {
+      return true;
+    }
+
     // Bonjour (Apple) usa mDNSResponder.exe; "esp" aparece dentro de
     // "Responder" y clientes anteriores a 1.0.45 lo marcaban por error.
     if (detail.includes("mdnsresponder.exe") && detail.includes("\\bonjour\\")) {
+      return true;
+    }
+  }
+
+  if (code.startsWith("DRV_")) {
+    if (
+      detail.startsWith("easyanticheat_eos.sys") ||
+      detail.startsWith("easyanticheat.sys")
+    ) {
       return true;
     }
   }
@@ -1945,6 +1965,17 @@ function isKnownFalsePositive(finding, clientVersion) {
       detail.includes("hw.dll -> opengl32.dll") ||
       detail.includes("sw.dll -> ddraw.dll")
     ) {
+      return true;
+    }
+  }
+
+  // Arranque temprano de CS: hw.dll todavía muestra la IAT de OpenGL con
+  // direcciones bajas transitorias (0x0012Bxxx). Se corrigió en 1.0.47
+  // esperando a que el juego termine de cargar módulos.
+  if (code === "MEM_IAT_HOOK" && versionLessThan(clientVersion, "1.0.47")) {
+    const arrows = (detail.match(/ -> /g) ?? []).length;
+    const opengl = (detail.match(/hw\.dll -> opengl32\.dll/g) ?? []).length;
+    if (arrows > 0 && arrows === opengl && /0x0012b[0-9a-f]{3}/i.test(detail)) {
       return true;
     }
   }

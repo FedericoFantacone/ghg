@@ -1,8 +1,8 @@
 {
-    "version": "1.0.46",
-    "publishedAt": "2026-12-30T23:35:44.710Z",
-    "sha256": "b9cb45409dea4cbed6fe472b35af14062349a2d83019f205e8b9b3e5c4913522",
-    "notes": "Cliente 1.0.46: el panel Usuarios online muestra la version activa del anticheat de cada jugador (columna VERSION). El backend incluye clientVersion en /api/v1/online.",
-    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.46/GHG-AntiCheat.exe",
-    "size": 61709643
+    "version": "1.0.47",
+    "publishedAt": "2026-12-31T00:19:24.497Z",
+    "sha256": "202e5b0da9744737424aedefcf7cc1d772d0d02ec759be5d62cff7cc754a158b",
+    "notes": "Cliente 1.0.47: EasyAntiCheat/EasyAntiCheat_EOS (proceso y driver) dejan de marcarse como cheat. Se evita el falso positivo de IAT hw.dll -> OPENGL32.dll durante el arranque temprano de CS (escaneo profundo espera a que carguen los modulos; memoria ignora IAT con menos de 80 modulos). Backend filtra ambos falsos positivos y se limpiaron las detecciones #17, #19, #20 y #21.",
+    "url": "https://github.com/FedericoFantacone/ghg/releases/download/v1.0.47/GHG-AntiCheat.exe",
+    "size": 61709815
 }

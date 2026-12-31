@@ -85,7 +85,12 @@ public sealed class MemoryInspector
 
         ScanThreads(game, ranges, result);
         ScanRegions(game, ranges, result);
-        ScanIatHooks(game, modules, ranges, result);
+        // Durante el arranque temprano de CS (pocos módulos cargados) la IAT
+        // de hw.dll todavía puede mostrar valores transitorios que no
+        // pertenecen a ningún módulo. No reportar hooks hasta que el juego
+        // termine de cargar.
+        if (modules.Count >= 80)
+            ScanIatHooks(game, modules, ranges, result);
         CheckCodeSections(game, modules, result);
         CheckDebugger(game, result);
         CheckParent(game, result);

@@ -58,6 +58,8 @@ Web ◄── API ◄─────────────────┘
 - En GSClient 1.6 se reconocen como componentes propios (solo si la instalación se identifica como GSClient) `appcore.dll`, `apprun.dll`, `engine.dll`, `client_s.dll`, `video.dll`, `crashhandler.dll`, `tier0_d.dll`, `vstdlib_d.dll`, `libcurl.dll` y los codecs libav; se evitan avisos internos repetidos sin habilitar DLLs desconocidas ni el proxy OpenGL local.
 - El thunk legacy `hw.dll`/`sw.dll` hacia `DDRAW.dll` (`DirectDrawCreate`) se ignora si es la única entrada IAT redirigida; es un falso positivo típico de overlays/wrappers. Si hay otros hooks IAT mezclados, se siguen reportando.
 - El fragmento `esp` se busca solo como palabra delimitada: `esp.dll`/`my_esp.exe` se detectan, pero `mDNSResponder.exe` (Bonjour) no.
+- `EasyAntiCheat_EOS.exe` / `EasyAntiCheat.exe` y sus drivers no se marcan como cheat (excepción por nombre exacto).
+- Para no confundir la carga inicial de CS con un hook IAT, el escaneo profundo espera a que el juego tenga al menos 80 módulos cargados; el falso positivo `hw.dll -> OPENGL32.dll` con direcciones `0x0012Bxxx` durante el arranque quedó filtrado.
 - Se ignora el IAT de `vgui.dll` hacia `Steam.dll` de los emuladores No-Steam (falso positivo conocido); el resto de hooks IAT se siguen reportando.
 - Las instalaciones de CS/No-Steam en ubicaciones arbitrarias se detectan al iniciar (registro, historial de ejecución, bibliotecas Steam y recorrido acotado de carpetas comunes) para escribir el `setinfo` antes de abrir el juego.
 - Si hay una versión nueva del anticheat y el estado sería CLEAN, el panel muestra **UPDATE REQUIRED** en ámbar con la versión disponible en lugar de CLEAN.

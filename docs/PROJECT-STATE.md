@@ -31,9 +31,9 @@ La web muestra servidores en vivo, últimos mixes 5 vs 5 y descarga del cliente.
 | D1 database_id | `263dc7d3-b57e-41b9-92ef-c5848087d50b` |
 | Cuenta Cloudflare | `11ea54674a9949aaa98035950303f323` |
 | GitHub | `FedericoFantacone/ghg` |
-| Release actual | `v1.0.46` |
-| Cliente | `GHG.AntiCheat.exe` 1.0.46, 61.709.643 bytes |
-| SHA-256 cliente 1.0.46 | `B9CB45409DEA4CBED6FE472B35AF14062349A2D83019F205E8B9B3E5C4913522` |
+| Release actual | `v1.0.47` |
+| Cliente | `GHG.AntiCheat.exe` 1.0.47, 61.709.815 bytes |
+| SHA-256 cliente 1.0.47 | `202E5B0DA9744737424AEDEFCF7CC1D772D0D02EC759BE5D62CFF7CC754A158B` |
 
 - El dominio viejo **sigue activo** como alias. No retirarlo hasta actualizar app/plugins viejos.
 - HTTP plano y el puerto **8080** funcionan en la zona nueva (`Always Use HTTPS` desactivado).
@@ -337,12 +337,12 @@ Build publicado:
 
 ```text
 anticheat/publish-next/GHG.AntiCheat.exe
-versión 1.0.46.0
-61.709.643 bytes
-SHA-256 B9CB45409DEA4CBED6FE472B35AF14062349A2D83019F205E8B9B3E5C4913522
+versión 1.0.47.0
+61.709.815 bytes
+SHA-256 202E5B0DA9744737424AEDEFCF7CC1D772D0D02EC759BE5D62CFF7CC754A158B
 ```
 
-Publicado en GitHub (`v1.0.46`) y activo en D1/API. El botón de descarga y el updater ya entregan la versión actual.
+Publicado en GitHub (`v1.0.47`) y activo en D1/API. El botón de descarga y el updater ya entregan la versión actual.
 
 Al salir, el cliente cierra **cualquier** proceso de CS 1.6 (`hl`, `cstrike`, `cs`, `counter-strike`), no solo el `hl.exe` de Steam. Para `cs` exige una ruta que parezca una instalación de CS, así no mata procesos homónimos.
 
@@ -391,9 +391,9 @@ Interfaz 1.0.17: la ventana usa una **imagen de fondo** con el mismo estilo de l
 
 ## 8. Release del .exe
 
-- Cliente actual: 1.0.46; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
+- Cliente actual: 1.0.47; `appsettings.json` apunta a `https://api.granhermanogaming.com`.
 - Manifiesto del updater: `GET /api/v1/version/latest`.
-- Release en GitHub: `v1.0.46` con asset `GHG-AntiCheat.exe` (61.709.643 bytes).
+- Release en GitHub: `v1.0.47` con asset `GHG-AntiCheat.exe` (61.709.815 bytes).
 - Script de publicación: `scripts/release.ps1`.
 - Guía corta: `docs/RELEASE.md`.
 - **Importante:** el `.exe` de release se compila con la `backendApiKey` real en `appsettings.json` (sin commitearla) y después se revierte el archivo. Sin esa clave, `/reports` y `/heartbeat` devuelven **401** y el panel no recibe datos.
@@ -404,7 +404,7 @@ $env:GITHUB_TOKEN = "..."
 $env:GHG_ADMIN_KEY = "..."
 
 .\scripts\release.ps1 `
-  -Version 1.0.46 `
+  -Version 1.0.47 `
   -Exe .\anticheat\publish\GHG.AntiCheat.exe `
   -Notes "Correcciones"
 ```
@@ -554,7 +554,7 @@ WHERE id = 5;
 ## 15. Changelog reciente
 
 - Migración a `granhermanogaming.com` (web/API) manteniendo aliases viejos.
-- App 1.0.46 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
+- App 1.0.47 publicada en GitHub y activa en D1/API; botón de descarga siempre al último release.
 - Anticheat 1.0.1: aviso de ingreso con Steam/No-Steam + Anticheat ON/OFF; se agregó `new Trie:g_tInfo;` al `.sma` (faltaba y por eso no compilaba). Detección sin cambios. El binario original de 6.875 queda como backup.
 - Live Players 1.1.3: recorre los slots directamente para enviar la lista de jugadores; corrige el `players: []` que dejaba la web en 0 jugadores.
 - Need 1.0.4: `/ghgneed` con CT/TT/SPEC; mensaje entre servidores ahora texto plano (fix backend).
@@ -625,6 +625,7 @@ WHERE id = 5;
 - Cliente 1.0.44: ignora el thunk legacy `hw.dll`/`sw.dll` -> `DDRAW.dll` (`DirectDrawCreate`) como falso positivo de overlays/wrappers; solo lo ignora si todas las entradas IAT reportadas son de ese tipo. Backend aplica el mismo filtro. Se eliminó la detección falsa #15 (Legolas, reporte 8214, cliente 1.0.37): era una sola entrada IAT transitoria que desapareció 15 s después con el mismo PID y no volvió a aparecer tras actualizar a 1.0.43.
 - Cliente 1.0.45: el fragmento `esp` ahora solo coincide como palabra delimitada (`esp.dll`, `my_esp.exe`), no dentro de `mDNSResponder` (Bonjour) ni `responder`. Backend filtra también `mDNSResponder.exe` de `Program Files\Bonjour` en clientes viejos. Se eliminó la detección falsa #16 (MOKOZINHO, reporte 8368) y se corrigió el reporte/cliente a CLEAN.
 - Cliente 1.0.46: el panel **Usuarios online** muestra la versión activa de cada jugador en una columna `VERSIÓN` (`v1.0.46`, `v1.0.44`, etc.). `/api/v1/online` incluye `clientVersion` leído de `clients.client_version`.
+- Cliente 1.0.47: `EasyAntiCheat.exe`, `EasyAntiCheat_EOS.exe` y sus drivers `EasyAntiCheat*.sys` se ignoran por nombre exacto (son anticheats legítimos, no cheats). Se evita el falso positivo de IAT `hw.dll -> OPENGL32.dll` (45 entradas con direcciones `0x0012Bxxx`) durante el arranque temprano de CS: el escaneo profundo espera a que el proceso cargue al menos 80 módulos (el juego cargado tiene ~140) y `MemoryInspector` no revisa IAT con menos de 80 módulos. Backend filtra ambos casos en clientes viejos; se limpiaron las detecciones falsas #17, #19, #20 y #21 y sus reportes/clientes quedaron CLEAN.
 
 ## 16. Documentos relacionados
 

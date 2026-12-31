@@ -157,10 +157,14 @@ public sealed class ProcessScanner
                normalized.Equals("GHGClient", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// Excepción puntual por nombre exacto: EasyCheatDetector contiene "cheat"
-    /// en el nombre y se marcaba como proceso de cheat sin serlo.
-    /// </summary>
+    private static readonly HashSet<string> IgnoredProcessNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // EasyAntiCheat es un anticheat legítimo de terceros; contiene la
+        // palabra "cheat" pero no es un cheat. Se excluyen solo nombres exactos.
+        "EasyCheatDetector", "EasyAntiCheat", "EasyAntiCheat_EOS",
+        "EasyAntiCheat_EOS_Setup"
+    };
+
     public static bool IsIgnoredProcessName(string? processName)
     {
         if (string.IsNullOrWhiteSpace(processName)) return false;
@@ -168,7 +172,7 @@ public sealed class ProcessScanner
         if (normalized.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             normalized = normalized[..^4];
 
-        return normalized.Equals("EasyCheatDetector", StringComparison.OrdinalIgnoreCase);
+        return IgnoredProcessNames.Contains(normalized);
     }
 
     private static Rule? Match(string processName)
